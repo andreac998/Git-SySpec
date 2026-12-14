@@ -6,7 +6,7 @@
   "author": "Andrea Cozzolino",
   "repository": {
     "type": "git",
-    "url": "https://github.com/andreac998/Git-SySpec.git"
+    "url": "git+https://github.com/andreac998/Git-SySpec.git"
   },
   "homepage": "https://github.com/andreac998/Git-SySpec#readme",
   "keywords": [
@@ -20,7 +20,7 @@
     "cli"
   ],
   "bin": {
-    "git-syspec": "./bin/git-syspec.js"
+    "git-syspec": "bin/git-syspec.js"
   },
   "files": [
     "bin/git-syspec.js",

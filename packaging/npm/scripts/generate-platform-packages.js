@@ -84,7 +84,7 @@ for (const t of TARGETS) {
     author: "Andrea Cozzolino",
     repository: {
       type: "git",
-      url: "https://github.com/andreac998/Git-SySpec.git"
+      url: "git+https://github.com/andreac998/Git-SySpec.git"
     },
     os: [t.os],
     cpu: [t.cpu],

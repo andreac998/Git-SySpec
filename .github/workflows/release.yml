@@ -110,6 +110,11 @@ jobs:
         run: |
           node packaging/npm/scripts/generate-platform-packages.js --version "$REL_VER" --dist dist --out dist/npm --out-root dist/npm/git-syspec
           for dir in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64 win32-arm64 git-syspec; do
+            pkg_name="$(node -p "require('./dist/npm/$dir/package.json').name")"
+            if npm view "${pkg_name}@${REL_VER}" version >/dev/null 2>&1; then
+              echo "Skipping ${pkg_name}@${REL_VER} (already published)."
+              continue
+            fi
             (cd "dist/npm/$dir" && npm publish --access public --provenance)
           done
 

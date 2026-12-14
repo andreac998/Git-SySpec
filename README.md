@@ -81,11 +81,19 @@ Verify installation:
 git syspec version --json
 ```
 
-### Package Managers (Coming Soon)
+### Package Managers
 
-Automated packaging pipelines for **Homebrew** (`andreac998/tap/git-syspec`), **npm** (`git-syspec`), and **PyPI** (`git-syspec`) are built and verified in CI, and will be enabled on public registries soon. In the meantime, use **Prebuilt Release Binaries** or **`go install`** above.
+- **Homebrew (macOS / Linux):**
+  ```bash
+  brew install andreac998/tap/git-syspec
+  ```
+- **npm (macOS / Linux / Windows — zero-postinstall platform packages):**
+  ```bash
+  npm install -g git-syspec
+  ```
+- **PyPI (`pip` / `uvx`):** *Coming soon* (wheel builder already verified in CI).
 
-For maintainers: see [packaging/README.md](packaging/README.md) to enable opt-in automated publishing (`HOMEBREW_TAP_GITHUB_TOKEN`, `NPM_TOKEN`, `PYPI_API_TOKEN`).
+For maintainers: see [packaging/README.md](packaging/README.md) for registry automation details (`HOMEBREW_TAP_GITHUB_TOKEN`, `NPM_TOKEN`, `PYPI_API_TOKEN`).
 
 ### Troubleshooting: `git: 'syspec' is not a git command`
 
