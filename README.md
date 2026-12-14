@@ -55,23 +55,6 @@ Download the archive for your OS/architecture (`linux`/`darwin`/`windows` × `am
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-### Package Manager Shims (Optional)
-
-- **Homebrew (macOS / Linux):**
-  ```bash
-  brew install andreac998/tap/git-syspec
-  ```
-- **npm (zero-postinstall platform packages):**
-  ```bash
-  npm install -g git-syspec
-  ```
-- **PyPI (`pip` / `uvx`):**
-  ```bash
-  pip install git-syspec
-  ```
-
-For maintainers: see [packaging/README.md](packaging/README.md) to enable opt-in automated publishing (`NPM_TOKEN`, `PYPI_API_TOKEN`, `HOMEBREW_TAP_GITHUB_TOKEN`).
-
 ### Install with Go
 
 ```bash
@@ -97,6 +80,12 @@ Verify installation:
 ```bash
 git syspec version --json
 ```
+
+### Package Managers (Coming Soon)
+
+Automated packaging pipelines for **Homebrew** (`andreac998/tap/git-syspec`), **npm** (`git-syspec`), and **PyPI** (`git-syspec`) are built and verified in CI, and will be enabled on public registries soon. In the meantime, use **Prebuilt Release Binaries** or **`go install`** above.
+
+For maintainers: see [packaging/README.md](packaging/README.md) to enable opt-in automated publishing (`HOMEBREW_TAP_GITHUB_TOKEN`, `NPM_TOKEN`, `PYPI_API_TOKEN`).
 
 ### Troubleshooting: `git: 'syspec' is not a git command`
 
