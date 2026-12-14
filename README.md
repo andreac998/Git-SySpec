@@ -11,7 +11,7 @@
 -->
 [![CI](https://github.com/andreac998/Git-SySpec/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andreac998/Git-SySpec/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/andreac998/Git-SySpec?sort=semver&label=release&color=blue)](https://github.com/andreac998/Git-SySpec/releases/latest)
-[![License: MIT](https://img.shields.io/github/license/andreac998/Git-SySpec?color=green)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/andreac998/Git-SySpec?label=license&color=green)](LICENSE)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/andreac998/Git-SySpec?logo=go&logoColor=white)](go.mod)
 
 > Git-native, language-agnostic CLI extension for keeping canonical specifications synchronized with one or more code repositories (`1:N` topology) in agentic development workflows.
