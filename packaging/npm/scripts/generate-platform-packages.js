@@ -94,6 +94,13 @@ for (const t of TARGETS) {
   console.log(`Generated ${pkgName}@${version} -> ${pkgDir}`);
 }
 
+function rewriteReadmeForRegistry(raw, ver) {
+  const ref = `v${ver}`;
+  return raw
+    .replace(/src="assets\/([^"]+)"/g, `src="https://raw.githubusercontent.com/andreac998/Git-SySpec/${ref}/assets/$1"`)
+    .replace(/\]\((LICENSE|go\.mod|packaging\/README\.md)\)/g, `](https://github.com/andreac998/Git-SySpec/blob/${ref}/$1)`);
+}
+
 if (outRoot) {
   const rootDir = path.resolve(outRoot);
   mkdirp(path.join(rootDir, "bin"));
@@ -106,5 +113,10 @@ if (outRoot) {
   fs.writeFileSync(path.join(rootDir, "package.json"), JSON.stringify(rootPkg, null, 2) + "\n", "utf8");
   fs.copyFileSync(path.join(srcRoot, "bin", "git-syspec.js"), path.join(rootDir, "bin", "git-syspec.js"));
   fs.copyFileSync(licensePath, path.join(rootDir, "LICENSE"));
+  const readmePath = path.resolve("README.md");
+  if (fs.existsSync(readmePath)) {
+    const readmeContent = rewriteReadmeForRegistry(fs.readFileSync(readmePath, "utf8"), version);
+    fs.writeFileSync(path.join(rootDir, "README.md"), readmeContent, "utf8");
+  }
   console.log(`Stamped root wrapper git-syspec@${version} -> ${rootDir}`);
 }

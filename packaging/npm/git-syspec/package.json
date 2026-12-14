@@ -14,7 +14,9 @@
     "syspec",
     "specs",
     "drift",
-    "agentic-development",
+    "agentic-coding",
+    "agents-md",
+    "spec-driven-development",
     "cli"
   ],
   "bin": {
@@ -22,7 +24,8 @@
   },
   "files": [
     "bin/git-syspec.js",
-    "LICENSE"
+    "LICENSE",
+    "README.md"
   ],
   "engines": {
     "node": ">=16"

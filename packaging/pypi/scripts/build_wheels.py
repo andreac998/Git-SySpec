@@ -58,6 +58,14 @@ def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag:
 
     init_code = init_src.read_text(encoding="utf-8").replace('__version__ = "0.3.0"', f'__version__ = "{version}"').encode("utf-8")
 
+    readme_text = (
+        readme_src.read_text(encoding="utf-8")
+        .replace('src="assets/', f'src="https://raw.githubusercontent.com/andreac998/Git-SySpec/v{version}/assets/')
+        .replace("](LICENSE)", f"](https://github.com/andreac998/Git-SySpec/blob/v{version}/LICENSE)")
+        .replace("](go.mod)", f"](https://github.com/andreac998/Git-SySpec/blob/v{version}/go.mod)")
+        .replace("](packaging/README.md)", f"](https://github.com/andreac998/Git-SySpec/blob/v{version}/packaging/README.md)")
+    )
+
     metadata = (
         "Metadata-Version: 2.1\n"
         "Name: git-syspec\n"
@@ -67,7 +75,7 @@ def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag:
         "License: MIT\n"
         "Requires-Python: >=3.8\n"
         "Description-Content-Type: text/markdown\n\n"
-        + readme_src.read_text(encoding="utf-8")
+        + readme_text
     ).encode("utf-8")
 
     wheel_meta = (

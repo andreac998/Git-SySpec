@@ -200,6 +200,9 @@ jobs:
           mkdir -p tap-repo/Formula
           cp dist/Formula/git-syspec.rb tap-repo/Formula/git-syspec.rb
           cd tap-repo
+          if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
+            git symbolic-ref HEAD refs/heads/main
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet Formula/git-syspec.rb || [ -n "$(git status --porcelain Formula/git-syspec.rb)" ]; then
