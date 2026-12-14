@@ -14,120 +14,96 @@
 [![License: MIT](https://img.shields.io/github/license/andreac998/Git-SySpec?label=license&color=green)](LICENSE)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/andreac998/Git-SySpec?logo=go&logoColor=white)](go.mod)
 
-> Git-native, language-agnostic CLI extension for keeping canonical specifications synchronized with one or more code repositories (`1:N` topology) in agentic development workflows.
+> **Specifications silently rot while code moves on — and AI coding agents build on stale requirements.**
+> `git-syspec` is a zero-cloud, Git-native CLI extension (`git syspec`) and built-in MCP server that keeps canonical specifications cryptographically synchronized with one or more code repositories (`1:N`).
 
 <p align="center">
   <img src="assets/demo.svg" alt="git-syspec workflow demo: detect SPEC_DRIFT, commit implementation, mark spec aligned, and verify zero drift" width="860" />
 </p>
 
-## Overview
+<p align="center">
+  <a href="docs/quickstart.md"><strong>5-Minute Quickstart</strong></a> &nbsp;·&nbsp;
+  <a href="docs/how-it-works.md"><strong>How It Works (1:N)</strong></a> &nbsp;·&nbsp;
+  <a href="examples/README.md"><strong>Verified Examples</strong></a> &nbsp;·&nbsp;
+  <a href="docs/mcp.md"><strong>Native MCP Server</strong></a> &nbsp;·&nbsp;
+  <a href="docs/ci-cd.md"><strong>CI/CD &amp; Hooks</strong></a>
+</p>
 
-`git-syspec` binds every specification (identified by canonical `specPath` + streaming `specSha256`) to a specific `commitSha` inside each code repository's `.syspec.json` without requiring any cloud service or language runtime.
+---
 
-Installing `git-syspec` in your `PATH` automatically exposes it as a native Git subcommand:
+## Why `git-syspec`
+
+- **Instant visibility over every spec:** Auto-discover specs via globs (`specs/**/*.md`) and see at a glance which specs are `ALIGNED`, `BUILDING` (claimed by a teammate via `git syspec start`), `UNKNOWN` (not started yet), or `SPEC_DRIFT` (changed upstream).
+- **Zero-checkout `1:N` inspection:** Read (`git syspec show`) and diff (`git syspec diff`) specifications directly from a shared bare Git cache without submodules or dirty trees.
+- **Built for humans, CI, and AI agents:** Colored TTY output, strict `--json`, `--format markdown|github` PR gates (`exit code 2`), multi-agent presets (`AGENTS.md`, `CLAUDE.md`, Copilot, Cursor, Windsurf), portable [SKILL.md](skills/git-syspec/SKILL.md), and a zero-dependency native MCP server (`git syspec mcp`).
+- **Deterministic & secure by construction:** Cross-OS canonical streaming SHA-256 (`CRLF`/`LF`, UTF-8 BOM, Unicode NFC), atomic `.syspec.json` writes with PID+UTC locks, `GIT_TERMINAL_PROMPT=0`, and zero credentials in URLs.
+
+## 5-Minute Quickstart
+
+Try `git-syspec` offline in a fresh repository (full walkthrough with expected outputs and PowerShell notes in [docs/quickstart.md](docs/quickstart.md)):
 
 ```bash
-git syspec init --mode remote --remote <specs-repo-url> --ref v1.0.0 --json
-git syspec drift --fetch --fail-on-drift --json
-git syspec mark --spec specs/auth.md --commit <commit-sha> --stage --json
-git syspec propose --spec specs/auth.md --content-file updated.md --message "Clarify auth flow" --json
+# 1. Initialize an isolated embedded specs repository with glob auto-discovery
+git syspec init --mode embedded --embedded-dir .specs --specs "specs/**/*.md"
+
+# 2. Add a specification in .specs/specs/greeting.md and commit it inside .specs
+mkdir -p .specs/specs && printf '# Greeting\nPrint Hello, World!\n' > .specs/specs/greeting.md
+git -C .specs add specs/greeting.md && git -C .specs commit -m "docs: add greeting spec"
+
+# 3. Inspect status (UNKNOWN), optionally claim work (BUILDING), implement, commit code, then mark aligned
+git syspec drift
+git syspec start --spec specs/greeting.md --stage
+# ... implement code & commit code first ...
+git syspec mark --spec specs/greeting.md --commit HEAD --files-mode merge --stage
+git commit -m "chore(syspec): mark greeting spec aligned"
+
+# 4. Verify zero drift (exit code 0)
+git syspec drift --fail-on-drift
 ```
 
-## Core Guarantees
+## Installation
 
-- **Strict CLI Contract:** with `--json`, `stdout` emits exclusively valid JSON; diagnostics go to `stderr`. Deterministic exit codes: `0` (success), `1` (error), `2` (blocking drift under `--fail-on-drift`).
-- **CLI Security & Non-Interactivity:** forces `GIT_TERMINAL_PROMPT=0`, separates pathspecs with `--`, validates arguments (`INVALID_ARGUMENT`), confines paths (`PATH_OUT_OF_BOUNDS`), and rejects plaintext credentials in URLs (`CREDENTIALS_IN_URL_FORBIDDEN`).
-- **Dual `specs-repo` Modes:**
-  - `remote` (recommended): shared bare cache in `git rev-parse --git-common-dir`, zero-checkout streaming reads via `git ls-tree` + `git cat-file --batch`, tag dereferencing (`^{commit}`), and `REF_DIVERGED` detection.
-  - `embedded`: isolated local Git repo (`git -C <specsDir>`) automatically ignored in parent `.gitignore` with separate `codeRepoDirty` and `specsDirty` states.
-  - Seamless migration `embedded` ↔ `remote` preserving mappings and history.
-- **Canonical Streaming SHA-256:** O(1) memory single-pass hashing with Unicode NFC POSIX paths, 8 KB NUL + UTF-8 text/binary detection, UTF-8 BOM stripping, `CRLF` → `LF` normalization, Git LFS pointer detection, symlink policy, multi-file canonical framing (`<relPath_NFC_POSIX>\0<fileSha256>\n`), and `FILTER_CHANGED` fingerprinting.
-- **Resilient Local State:** `.syspec.json` with `schemaVersion`, deterministic key/list ordering, atomic temp+fsync+rename writes, and PID+UTC lock files with automatic stale recovery (`STALE_LOCK_RECOVERED`).
-- **Agent Continuity (`AGENTS.md` + `openProposals`):** idempotent injection of `<!-- syspec:start -->` / `<!-- syspec:end -->` directives and cross-session anti-loop proposal tracking.
+### Package Managers
+- **Homebrew (macOS / Linux):** `brew install andreac998/tap/git-syspec`
+- **npm (macOS / Linux / Windows):** `npm install -g git-syspec`
+- **PyPI (`pip` / `uvx`):** `pip install git-syspec`
+- **Go:** `go install github.com/andreac998/Git-SySpec/cmd/git-syspec@latest`
 
-## Installation & PATH Setup
-
-### Prebuilt Release Binaries (Recommended)
-
-Download the archive for your OS/architecture (`linux`/`darwin`/`windows` × `amd64`/`arm64`) from [GitHub Releases](https://github.com/andreac998/Git-SySpec/releases), verify against `SHA256SUMS`, and place `git-syspec` (`git-syspec.exe` on Windows) in a directory on your `PATH`.
+### Prebuilt Static Binaries
+Download archives for `linux`/`darwin`/`windows` (`amd64`/`arm64`) from [GitHub Releases](https://github.com/andreac998/Git-SySpec/releases), verify against `SHA256SUMS`, and place `git-syspec` (`git-syspec.exe` on Windows) on your `PATH`:
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
-```
-
-### Install with Go
-
-```bash
-go install github.com/andreac998/Git-SySpec/cmd/git-syspec@latest
-```
-
-Or build and install from a local clone:
-
-```bash
-go install ./cmd/git-syspec
-```
-
-### Build from Source
-
-```bash
-go build -o git-syspec ./cmd/git-syspec
-```
-
-Place the compiled `git-syspec` (`git-syspec.exe` on Windows) binary in any directory listed in your `PATH` (for example `$HOME/go/bin`, `/usr/local/bin`, or `%USERPROFILE%\go\bin`). Git automatically discovers any executable named `git-syspec` in `PATH` and exposes it as `git syspec`.
-
-Verify installation:
-
-```bash
 git syspec version --json
+git syspec doctor
 ```
 
-### Package Managers
+*(If Git reports `git: 'syspec' is not a git command`, restart your terminal/IDE so the updated `PATH` is inherited. Run `git syspec completion <bash|zsh|fish|powershell>` for shell completions.)*
 
-- **Homebrew (macOS / Linux):**
-  ```bash
-  brew install andreac998/tap/git-syspec
-  ```
-- **npm (macOS / Linux / Windows — zero-postinstall platform packages):**
-  ```bash
-  npm install -g git-syspec
-  ```
-- **PyPI (`pip` / `uvx`):**
-  ```bash
-  pip install git-syspec
-  ```
+## Core Commands at a Glance
 
-For maintainers: see [packaging/README.md](packaging/README.md) for registry automation details (`HOMEBREW_TAP_GITHUB_TOKEN`, `NPM_TOKEN`, `PYPI_API_TOKEN`).
+| Command | Purpose |
+| :--- | :--- |
+| `git syspec init` | Configure `remote`/`embedded` specs, glob `specRoots`, and `--agent-preset` files |
+| `git syspec drift` | List all specs (`ALIGNED`, `BUILDING`, `UNKNOWN`, `SPEC_DRIFT`), `openProposals`, `--format markdown\|github` |
+| `git syspec start` | Claim a spec as `BUILDING` (`--assignee`, `--branch`, `--note`) or release with `--cancel` |
+| `git syspec show` / `diff` | Read canonical spec content or unified diff against the marked revision zero-checkout |
+| `git syspec mark` | Bind a spec to a code commit (`--files-mode merge --stage`), clearing `BUILDING` |
+| `git syspec propose` | Create an isolated spec proposal branch + `.patch` (optional `--new --push --create-pr`) |
+| `git syspec sync` / `prune` | Advance `resolvedCommit` and clean up merged local proposal artifacts |
+| `git syspec doctor` | Diagnose Git version, PATH, `.syspec.json`, locks, agent markers, and remote access |
+| `git syspec mcp` | Start the built-in stdio JSON-RPC 2.0 MCP server (`--repo`, `--read-only`) |
 
-### Troubleshooting: `git: 'syspec' is not a git command`
+Run `git syspec <command> --help` (or `--help --json`) for full flag documentation.
 
-If Git reports `git: 'syspec' is not a git command` right after installing Go or `git-syspec`, your current terminal (or IDE integrated terminal) is still holding an older `PATH` snapshot:
+## Documentation Map
 
-1. **Recommended (permanent):** close and reopen your terminal — and **restart your IDE** if you are using an integrated terminal — so the updated `PATH` (including `$GOPATH/bin` / `%USERPROFILE%\go\bin`) is inherited.
-2. **Immediate refresh in the current session:**
-   - **Windows PowerShell:**
-     ```powershell
-     $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
-     git syspec version --json
-     ```
-   - **Windows Git Bash:**
-     ```bash
-     export PATH="$PATH:$HOME/go/bin"
-     git syspec version --json
-     ```
-   - **Linux / macOS (`bash` / `zsh`):**
-     ```bash
-     export PATH="$PATH:$(go env GOPATH)/bin"
-     git syspec version --json
-     ```
+- **Getting Started:** [5-Minute Quickstart](docs/quickstart.md) · [Verified Examples Catalog](examples/README.md)
+- **Architecture & Workflow:** [How It Works (`1:N` & Hashing)](docs/how-it-works.md) · [Greenfield & Brownfield Adoption Guide](docs/adoption-guide.md) · [Edge Cases Playbook](docs/edge-cases.md) · [Tool Comparisons](docs/comparisons.md)
+- **AI Agents & MCP:** [Multi-Agent Presets Guide](docs/agents/README.md) · [Portable Agent Skill (`SKILL.md`)](skills/git-syspec/SKILL.md) · [Native MCP Server (`docs/mcp.md`)](docs/mcp.md)
+- **CI/CD & Tooling:** [CI/CD & Local Hooks (`docs/ci-cd.md`)](docs/ci-cd.md) · [`.syspec.json` JSON Schema](schemas/syspec.v1.schema.json) · [Packaging & Registries](packaging/README.md)
 
-### Cross-Compilation
+## Contributing, Security & License
 
-```bash
-GOOS=linux   GOARCH=amd64 CGO_ENABLED=0 go build -o dist/git-syspec-linux-amd64 ./cmd/git-syspec
-GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 go build -o dist/git-syspec-darwin-arm64 ./cmd/git-syspec
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o dist/git-syspec-windows-amd64.exe ./cmd/git-syspec
-```
-
-## License
-
-MIT License — `Copyright (c) 2026 Andrea Cozzolino`. See [LICENSE](LICENSE) for full text.
+- See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md).
+- MIT License — `Copyright (c) 2026 Andrea Cozzolino`. See [LICENSE](LICENSE) for full text.
