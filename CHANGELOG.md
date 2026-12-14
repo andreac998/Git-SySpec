@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
 ### Added
 - **Glob auto-discovery in `specs.specRoots`** (`specs/*.md`, `specs/**/*.md`) across both `remote` and `embedded` modes without changing `filterFingerprint` or triggering `FILTER_CHANGED`.
 - **Lifecycle states `UNKNOWN` and `BUILDING`** in `git syspec drift`, collaborative `git syspec start` (`--assignee`, `--branch`, `--note`, `--force`, `--cancel`, `--stage`), `--fail-on-unknown`, and `--status` display filtering.

@@ -98,10 +98,10 @@ Run `git syspec <command> --help` (or `--help --json`) for full flag documentati
 
 ## Documentation Map
 
-- **Getting Started:** [5-Minute Quickstart](docs/quickstart.md) · [Verified Examples Catalog](examples/README.md)
+- **Getting Started:** [5-Minute Quickstart](docs/quickstart.md) · [Try It Now Template (`git-syspec-starter`)](https://github.com/andreac998/git-syspec-starter) · [Verified Examples Catalog](examples/README.md)
 - **Architecture & Workflow:** [How It Works (`1:N` & Hashing)](docs/how-it-works.md) · [Greenfield & Brownfield Adoption Guide](docs/adoption-guide.md) · [Edge Cases Playbook](docs/edge-cases.md) · [Tool Comparisons](docs/comparisons.md)
 - **AI Agents & MCP:** [Multi-Agent Presets Guide](docs/agents/README.md) · [Portable Agent Skill (`SKILL.md`)](skills/git-syspec/SKILL.md) · [Native MCP Server (`docs/mcp.md`)](docs/mcp.md)
-- **CI/CD & Tooling:** [CI/CD & Local Hooks (`docs/ci-cd.md`)](docs/ci-cd.md) · [`.syspec.json` JSON Schema](schemas/syspec.v1.schema.json) · [Packaging & Registries](packaging/README.md)
+- **CI/CD, Editor & Tooling:** [GitHub Action (`git-syspec-action@v1`)](https://github.com/andreac998/git-syspec-action) · [VS Code & Open VSX Extension (`git-syspec-vscode`)](https://github.com/andreac998/git-syspec-vscode) · [CI/CD & Local Hooks (`docs/ci-cd.md`)](docs/ci-cd.md) · [`.syspec.json` JSON Schema](schemas/syspec.v1.schema.json) · [Packaging & Registries](packaging/README.md)
 
 ## Contributing, Security & License
 
