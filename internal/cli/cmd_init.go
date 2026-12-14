@@ -23,6 +23,7 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--specs", Repeatable: true},
 		{Name: "--base-branch"},
 		{Name: "--agent-file"},
+		{Name: "--agent-preset", Repeatable: true},
 		{Name: "--template"},
 		{Name: "--shared-files", Repeatable: true},
 		{Name: "--include", Repeatable: true},
@@ -311,19 +312,44 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 	}
 	warnings = append(warnings, idxRes.Warnings...)
 
-	// Atomically write .syspec.json
-	if err := config.Save(codeCtx.TopLevel, &cfg); err != nil {
-		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
-		})
+	// Validate --agent-preset early before mutating config
+	rawPresets := SplitCommaOrRepeat(pf.Multi["--agent-preset"])
+	if len(rawPresets) > 0 {
+		if _, pErr := agentmd.ExpandPresets(rawPresets); pErr != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(pErr),
+			})
+		}
 	}
 
-	// Idempotently inject/update AGENTS.md (or legacy AGENT.md / explicit --agent-file) with strict marker validation
-	agentRes, err := agentmd.InjectWithOptions(codeCtx.TopLevel, agentmd.InjectOptions{
-		AgentFile: cfg.AgentFile,
-		Template:  templateName,
-	})
-	if err != nil {
+	// Atomically write .syspec.json after agent preset injection determines agentFiles
+	var agentRes agentmd.InjectResult
+	var agentResults []agentmd.InjectResult
+	if len(rawPresets) > 0 {
+		var relPaths []string
+		agentRes, agentResults, relPaths, err = agentmd.InjectPresets(codeCtx.TopLevel, rawPresets, cfg.AgentFile, templateName)
+		if err != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+			})
+		}
+		cfg.AgentFiles = relPaths
+		cfg.Normalize()
+	} else {
+		agentRes, err = agentmd.InjectWithOptions(codeCtx.TopLevel, agentmd.InjectOptions{
+			AgentFile: cfg.AgentFile,
+			Template:  templateName,
+		})
+		if err != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+			})
+		}
+		agentResults = []agentmd.InjectResult{agentRes}
+	}
+
+	// Atomically write .syspec.json
+	if err := config.Save(codeCtx.TopLevel, &cfg); err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
 		})
@@ -347,6 +373,7 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 			"preservedMappings": len(cfg.Mappings),
 			"indexedSpecs":      idxRes.Specs,
 			"agentMd":           agentRes,
+			"agentFiles":        agentResults,
 		},
 	})
 }

@@ -101,20 +101,40 @@ func Analyze(
 		})
 	}
 
-	// Check AGENTS.md (or legacy AGENT.md / configured agentFile) managed block presence
-	hasAgentBlock, ambiguousAgent, resolvedAgentFile, _ := agentmd.InspectMarkersForFile(codeCtx.TopLevel, cfg.AgentFile)
-	if ambiguousAgent {
-		rep.Warnings = append(rep.Warnings, errs.Warning{
-			Code:    errs.ErrAgentMarkersAmbiguous,
-			Message: resolvedAgentFile + " contains ambiguous syspec:start/syspec:end markers",
-			Details: map[string]any{"agentFile": resolvedAgentFile},
-		})
-	} else if !hasAgentBlock {
-		rep.Warnings = append(rep.Warnings, errs.Warning{
-			Code:    errs.WarnAgentBlockMissing,
-			Message: resolvedAgentFile + " is missing the managed syspec:start/syspec:end block; run 'git syspec init'",
-			Details: map[string]any{"agentFile": resolvedAgentFile},
-		})
+	// Check AGENTS.md (or configured agentFile / multi-agent agentFiles) managed block presence
+	var agentTargets []string
+	if len(cfg.AgentFiles) > 0 {
+		seenAgent := make(map[string]struct{}, len(cfg.AgentFiles)+1)
+		for _, f := range cfg.AgentFiles {
+			if _, dup := seenAgent[f]; !dup {
+				seenAgent[f] = struct{}{}
+				agentTargets = append(agentTargets, f)
+			}
+		}
+		if cfg.AgentFile != "" {
+			if _, dup := seenAgent[cfg.AgentFile]; !dup {
+				agentTargets = append(agentTargets, cfg.AgentFile)
+			}
+		}
+		sort.Strings(agentTargets)
+	} else {
+		agentTargets = []string{cfg.AgentFile}
+	}
+	for _, targetFile := range agentTargets {
+		hasAgentBlock, ambiguousAgent, resolvedAgentFile, _ := agentmd.InspectMarkersForFile(codeCtx.TopLevel, targetFile)
+		if ambiguousAgent {
+			rep.Warnings = append(rep.Warnings, errs.Warning{
+				Code:    errs.ErrAgentMarkersAmbiguous,
+				Message: resolvedAgentFile + " contains ambiguous syspec:start/syspec:end markers",
+				Details: map[string]any{"agentFile": resolvedAgentFile},
+			})
+		} else if !hasAgentBlock {
+			rep.Warnings = append(rep.Warnings, errs.Warning{
+				Code:    errs.WarnAgentBlockMissing,
+				Message: resolvedAgentFile + " is missing the managed syspec:start/syspec:end block; run 'git syspec init'",
+				Details: map[string]any{"agentFile": resolvedAgentFile},
+			})
+		}
 	}
 
 	// Resolve optional baseBranch once
