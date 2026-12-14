@@ -257,8 +257,8 @@
       "kind": "file",
       "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
-      "markedAt": "2026-12-14T16:16:04Z",
+      "commitSha": "1df5b6df3a753230c12bf9542a18f34e040ff657",
+      "markedAt": "2026-12-14T17:24:20Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
@@ -270,10 +270,16 @@
         "assets/social-preview.svg",
         "packaging/README.md",
         "packaging/homebrew/scripts/generate-formula.js",
+        "packaging/npm/git-syspec/package.json",
         "packaging/npm/scripts/generate-platform-packages.js",
         "packaging/pypi/scripts/build_wheels.py"
       ],
       "history": [
+        {
+          "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
+          "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
+          "markedAt": "2026-12-14T16:16:04Z"
+        },
         {
           "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
           "commitSha": "0dbccab0193f00d1fa6a2b3e06d993fc95d3d73b",
@@ -344,8 +350,8 @@
       "kind": "file",
       "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
-      "markedAt": "2026-12-14T16:16:06Z",
+      "commitSha": "1df5b6df3a753230c12bf9542a18f34e040ff657",
+      "markedAt": "2026-12-14T17:24:22Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
@@ -356,6 +362,7 @@
         "assets/social-preview.svg",
         "packaging/README.md",
         "packaging/homebrew/scripts/generate-formula.js",
+        "packaging/npm/git-syspec/package.json",
         "packaging/npm/scripts/generate-platform-packages.js",
         "packaging/pypi/scripts/build_wheels.py"
       ],
@@ -364,6 +371,11 @@
         "packaging/**"
       ],
       "history": [
+        {
+          "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
+          "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
+          "markedAt": "2026-12-14T16:16:06Z"
+        },
         {
           "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
           "commitSha": "0dbccab0193f00d1fa6a2b3e06d993fc95d3d73b",
