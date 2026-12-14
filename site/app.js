@@ -33,8 +33,13 @@
     var metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc && t.metaDesc) metaDesc.setAttribute('content', t.metaDesc);
 
-    var selectEl = document.getElementById('lang-select');
-    if (selectEl) selectEl.value = lang;
+    var codeEl = document.getElementById('lang-current-code');
+    if (codeEl) codeEl.textContent = lang.toUpperCase();
+    document.querySelectorAll('.lang-option').forEach(function (opt) {
+      var isAct = opt.getAttribute('data-lang') === lang;
+      opt.classList.toggle('active', isAct);
+      opt.setAttribute('aria-checked', isAct ? 'true' : 'false');
+    });
 
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var key = el.getAttribute('data-i18n');
@@ -332,12 +337,43 @@
     });
   });
 
-  var langSelect = document.getElementById('lang-select');
-  if (langSelect) {
-    langSelect.addEventListener('change', function () {
-      applyLanguage(langSelect.value, true);
+  var langDropdown = document.getElementById('lang-dropdown');
+  var langTrigger = document.getElementById('lang-trigger');
+  var langOptions = document.querySelectorAll('.lang-option');
+
+  function setLangMenuOpen(open) {
+    if (!langDropdown || !langTrigger) return;
+    langDropdown.classList.toggle('open', open);
+    langTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  if (langTrigger) {
+    langTrigger.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var isOpen = langDropdown && langDropdown.classList.contains('open');
+      setLangMenuOpen(!isOpen);
     });
   }
+
+  langOptions.forEach(function (opt) {
+    opt.addEventListener('click', function () {
+      var chosen = opt.getAttribute('data-lang');
+      applyLanguage(chosen, true);
+      setLangMenuOpen(false);
+    });
+  });
+
+  document.addEventListener('click', function (ev) {
+    if (langDropdown && !langDropdown.contains(ev.target)) {
+      setLangMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      setLangMenuOpen(false);
+    }
+  });
 
   renderStep(0);
   scheduleNext();

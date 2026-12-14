@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -36,18 +36,22 @@
         <a href="#ecosystem" data-i18n="navEcosystem">Ecosystem</a>
       </nav>
       <div class="nav-actions">
-        <div class="lang-picker" title="Language">
-          <svg class="lang-globe" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM5.78 8.75a9.64 9.64 0 0 0 1.363 4.177c.255.426.542.832.857 1.215.245-.296.551-.705.857-1.215A9.64 9.64 0 0 0 10.22 8.75Zm4.44-1.5a9.64 9.64 0 0 0-1.363-4.177c-.307-.51-.612-.919-.857-1.215a9.927 9.927 0 0 0-.857 1.215A9.64 9.64 0 0 0 5.78 7.25Zm-5.944 1.5H1.543a6.507 6.507 0 0 0 4.666 5.5c-.123-.181-.24-.365-.352-.552-.715-1.192-1.437-2.874-1.581-4.948Zm-2.733-1.5h2.733c.144-2.074.866-3.756 1.58-4.948.12-.197.237-.381.353-.552a6.507 6.507 0 0 0-4.666 5.5Zm10.181 1.5c-.144 2.074-.866 3.756-1.58 4.948-.12.197-.237.381-.353.552a6.507 6.507 0 0 0 4.666-5.5Zm2.733-1.5a6.507 6.507 0 0 0-4.666-5.5c.123.181.24.365.353.552.714 1.192 1.436 2.874 1.58 4.948Z"/></svg>
-          <select id="lang-select" class="lang-select" aria-label="Select language">
-            <option value="en">EN · English</option>
-            <option value="it">IT · Italiano</option>
-            <option value="fr">FR · Français</option>
-            <option value="de">DE · Deutsch</option>
-            <option value="es">ES · Español</option>
-            <option value="ru">RU · Русский</option>
-            <option value="zh">ZH · 中文</option>
-            <option value="ja">JA · 日本語</option>
-          </select>
+        <div class="lang-dropdown" id="lang-dropdown">
+          <button id="lang-trigger" class="lang-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Change language">
+            <svg class="lang-globe" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM5.78 8.75a9.64 9.64 0 0 0 1.363 4.177c.255.426.542.832.857 1.215.245-.296.551-.705.857-1.215A9.64 9.64 0 0 0 10.22 8.75Zm4.44-1.5a9.64 9.64 0 0 0-1.363-4.177c-.307-.51-.612-.919-.857-1.215a9.927 9.927 0 0 0-.857 1.215A9.64 9.64 0 0 0 5.78 7.25Zm-5.944 1.5H1.543a6.507 6.507 0 0 0 4.666 5.5c-.123-.181-.24-.365-.352-.552-.715-1.192-1.437-2.874-1.581-4.948Zm-2.733-1.5h2.733c.144-2.074.866-3.756 1.58-4.948.12-.197.237-.381.353-.552a6.507 6.507 0 0 0-4.666 5.5Zm10.181 1.5c-.144 2.074-.866 3.756-1.58 4.948-.12.197-.237.381-.353.552a6.507 6.507 0 0 0 4.666-5.5Zm2.733-1.5a6.507 6.507 0 0 0-4.666-5.5c.123.181.24.365.353.552.714 1.192 1.436 2.874 1.58 4.948Z"/></svg>
+            <span id="lang-current-code" class="lang-code">EN</span>
+            <svg class="lang-chevron" width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12.78 5.22a.749.749 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.06 0L3.22 6.28a.749.749 0 1 1 1.06-1.06L8 8.939l3.72-3.719a.749.749 0 0 1 1.06 0Z"/></svg>
+          </button>
+          <div id="lang-menu" class="lang-menu" role="menu" aria-label="Language options">
+            <button class="lang-option active" role="menuitemradio" aria-checked="true" data-lang="en"><span class="opt-code">EN</span><span class="opt-name">English</span><span class="opt-check" aria-hidden="true">✓</span></button>
+            <button class="lang-option" role="menuitemradio" aria-checked="false" data-lang="it"><span class="opt-code">IT</span><span class="opt-name">Italiano</span><span class="opt-check" aria-hidden="true">✓</span></button>
+            <button class="lang-option" role="menuitemradio" aria-checked="false" data-lang="fr"><span class="opt-code">FR</span><span class="opt-name">Français</span><span class="opt-check" aria-hidden="true">✓</span></button>
+            <button class="lang-option" role="menuitemradio" aria-checked="false" data-lang="de"><span class="opt-code">DE</span><span class="opt-name">Deutsch</span><span class="opt-check" aria-hidden="true">✓</span></button>
+            <button class="lang-option" role="menuitemradio" aria-checked="false" data-lang="es"><span class="opt-code">ES</span><span class="opt-name">Español</span><span class="opt-check" aria-hidden="true">✓</span></button>
+            <button class="lang-option" role="menuitemradio" aria-checked="false" data-lang="ru"><span class="opt-code">RU</span><span class="opt-name">Русский</span><span class="opt-check" aria-hidden="true">✓</span></button>
+            <button class="lang-option" role="menuitemradio" aria-checked="false" data-lang="zh"><span class="opt-code">ZH</span><span class="opt-name">中文</span><span class="opt-check" aria-hidden="true">✓</span></button>
+            <button class="lang-option" role="menuitemradio" aria-checked="false" data-lang="ja"><span class="opt-code">JA</span><span class="opt-name">日本語</span><span class="opt-check" aria-hidden="true">✓</span></button>
+          </div>
         </div>
         <a class="btn btn-ghost btn-sm nav-docs-btn" href="https://github.com/andreac998/Git-SySpec/blob/main/docs/quickstart.md" target="_blank" rel="noopener" data-i18n="navDocs">Docs</a>
         <a class="btn btn-primary btn-sm" href="https://github.com/andreac998/Git-SySpec" target="_blank" rel="noopener">
@@ -454,7 +458,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js"></script>
-  <script src="app.js"></script>
+  <script src="i18n.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
