@@ -233,8 +233,8 @@
       "kind": "file",
       "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
-      "markedAt": "2026-12-14T15:32:46Z",
+      "commitSha": "0dbccab0193f00d1fa6a2b3e06d993fc95d3d73b",
+      "markedAt": "2026-12-14T15:35:32Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
@@ -246,6 +246,11 @@
         "packaging/pypi/scripts/build_wheels.py"
       ],
       "history": [
+        {
+          "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
+          "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
+          "markedAt": "2026-12-14T15:32:46Z"
+        },
         {
           "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
           "commitSha": "3e2558dde50ab9319a2ee4217ee0b57aac2ddc9d",
@@ -301,8 +306,8 @@
       "kind": "file",
       "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
-      "markedAt": "2026-12-14T15:32:43Z",
+      "commitSha": "0dbccab0193f00d1fa6a2b3e06d993fc95d3d73b",
+      "markedAt": "2026-12-14T15:35:31Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
@@ -315,6 +320,13 @@
       "watchedFiles": [
         ".github/workflows/release.yml",
         "packaging/**"
+      ],
+      "history": [
+        {
+          "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
+          "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
+          "markedAt": "2026-12-14T15:32:43Z"
+        }
       ]
     }
   ]
