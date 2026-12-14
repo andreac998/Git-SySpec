@@ -1,0 +1,63 @@
+name: Bug Report
+description: Report an unexpected error, drift mismatch, or cross-OS issue in git-syspec
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please sanitize any private URLs, tokens, or internal paths before submitting.
+        For security vulnerabilities, use our [Security Policy](https://github.com/andreac998/Git-SySpec/security/policy) instead.
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux
+        - macOS
+        - Windows (PowerShell)
+        - Windows (Git Bash / WSL)
+    validations:
+      required: true
+
+  - type: input
+    id: git_version
+    attributes:
+      label: Git Version
+      placeholder: "e.g. git version 2.43.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: syspec_version
+    attributes:
+      label: Output of `git syspec version --json`
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal sequence of commands from a clean repository
+      placeholder: |
+        1. git syspec init --mode embedded ...
+        2. git syspec drift --json
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized JSON Output / Logs
+      description: Paste relevant `--json` output or stderr diagnostics (NEVER include credentials or tokens)
+      render: text

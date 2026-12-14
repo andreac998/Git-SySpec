@@ -1,0 +1,34 @@
+name: Feature Request
+description: Propose a new capability, CLI command, or workflow improvement
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement / Use Case
+      description: Describe the workflow gap or friction you encountered
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the expected CLI flags, JSON contract, or behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: cli_contract
+    attributes:
+      label: Impact on CLI / `--json` Contract & Cross-OS Compatibility
+      description: Note any exit code, schemaVersion 1 compatibility, or Windows/macOS/Linux considerations
+      placeholder: "Backward compatible with schemaVersion 1; works on Linux, macOS, and Windows."
+
+  - type: checkboxes
+    id: deps
+    attributes:
+      label: Constraints Check
+      options:
+        - label: Can be implemented without adding new external Go dependencies

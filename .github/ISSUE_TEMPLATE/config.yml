@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Reporting)
+    url: https://github.com/andreac998/Git-SySpec/security/advisories/new
+    about: Privately report a security vulnerability (do not open a public issue)
+  - name: Documentation & Quickstart
+    url: https://github.com/andreac998/Git-SySpec/blob/main/docs/quickstart.md
+    about: Check the 5-minute quickstart and documentation before filing a question
