@@ -41,6 +41,13 @@ Enforce a strict unidirectional dependency graph (no circular imports):
   - Never run destructive commands (`git reset --hard`, `git clean -fd`, `git checkout -- .`) without explicit user confirmation.
   - Check `git status` before committing and stage explicit paths (`git add <file>...`) rather than blind `git add -A` on dirty trees.
 
+## 6. Release, Badges & Repo Presentation Hygiene
+- **Keep README badges dynamic (zero drift):** The top-of-README badges in `README.md` are live endpoints backed by `.github/workflows/ci.yml` (`CI`), GitHub Releases `v*.*.*` (`Latest Release`), `LICENSE` (`MIT`), and `go.mod` (`Go Version`). Never replace them with hardcoded version strings. Update badge URLs only if repository owner/name, default branch (`main`), or workflow filename (`ci.yml`) changes.
+- **Pre-release presentation check:**
+  - If human CLI output (`internal/cli/human.go`) for `drift`, `mark`, or `propose` changes, update `assets/demo.svg` so the README demo stays faithful to the real CLI.
+  - If positioning, tagline, or headline features change, update `assets/social-preview.svg`, regenerate `assets/social-preview.png` (`1280x640`, < 1 MB), and re-upload it in GitHub **Settings → General → Social preview**.
+  - Keep GitHub **About** description/topics aligned with current capabilities, and keep `packaging/README.md` dry-run snippets parameterized (`$VER`) rather than hardcoded to an old tag.
+
 <!-- syspec:start -->
 ## git-syspec Operational Protocol
 

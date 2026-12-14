@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="git-syspec — Sync canonical specs with 1:N code repositories">
+  <title>git-syspec — GitHub Social Preview</title>
+  <defs>
+    <!-- Ambient gradients -->
+    <radialGradient id="glowBlue" cx="22%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#1f6feb" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#1f6feb" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowGreen" cx="80%" cy="68%" r="46%">
+      <stop offset="0%" stop-color="#238636" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#238636" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentTitle" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#58a6ff" />
+      <stop offset="100%" stop-color="#3fb950" />
+    </linearGradient>
+    <linearGradient id="topStripe" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#58a6ff" />
+      <stop offset="50%" stop-color="#3fb950" />
+      <stop offset="100%" stop-color="#58a6ff" stop-opacity="0.3" />
+    </linearGradient>
+
+    <!-- Clip path for outer rounded frame -->
+    <clipPath id="frameClip">
+      <rect x="28" y="28" width="1224" height="584" rx="22" />
+    </clipPath>
+
+    <!-- Subtle developer grid pattern -->
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#30363d" stroke-width="1" stroke-opacity="0.28" />
+    </pattern>
+
+    <!-- Soft drop shadow for terminal card -->
+    <filter id="cardShadow" x="-10%" y="-10%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#010409" flood-opacity="0.72" />
+    </filter>
+
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    </style>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="1280" height="640" fill="#0b0f17" />
+  <rect width="1280" height="640" fill="url(#grid)" />
+  <rect width="1280" height="640" fill="url(#glowBlue)" />
+  <rect width="1280" height="640" fill="url(#glowGreen)" />
+
+  <!-- Subtle outer frame inside safe area -->
+  <g clip-path="url(#frameClip)">
+    <rect x="28" y="28" width="1224" height="4" fill="url(#topStripe)" opacity="0.9" />
+  </g>
+  <rect x="28" y="28" width="1224" height="584" rx="22" fill="none" stroke="#30363d" stroke-width="1.5" stroke-opacity="0.75" />
+
+  <!-- LEFT COLUMN: Branding & Value Proposition -->
+  <!-- Eyebrow pill -->
+  <g transform="translate(76, 86)">
+    <rect x="0" y="0" width="268" height="36" rx="18" fill="#161b22" stroke="#30363d" stroke-width="1.2" />
+    <circle cx="22" cy="18" r="5" fill="#3fb950" />
+    <text x="38" y="23" class="mono" font-size="13.5" font-weight="700" fill="#c9d1d9" letter-spacing="0.9">GIT-NATIVE CLI · GO · MIT</text>
+  </g>
+
+  <!-- Hero Title -->
+  <text x="74" y="216" class="sans" font-size="82" font-weight="800" letter-spacing="-2.4">
+    <tspan fill="#f0f6fc">git-</tspan><tspan fill="url(#accentTitle)">syspec</tspan>
+  </text>
+
+  <!-- Subtitle (2 crisp lines) -->
+  <text x="76" y="278" class="sans" font-size="28" font-weight="600" fill="#e6edf3">
+    Sync canonical specs with
+  </text>
+  <text x="76" y="316" class="sans" font-size="28" font-weight="600" fill="#e6edf3">
+    1:N code repositories — zero cloud.
+  </text>
+
+  <!-- Supporting line -->
+  <text x="76" y="366" class="sans" font-size="19" font-weight="400" fill="#8b949e">
+    Deterministic drift detection for AI agents &amp; CI pipelines.
+  </text>
+
+  <!-- Feature chips (2 rows for airy, readable balance) -->
+  <g transform="translate(76, 404)">
+    <!-- Chip 1 -->
+    <rect x="0" y="0" width="248" height="40" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.2" />
+    <circle cx="20" cy="20" r="4.5" fill="#f85149" />
+    <text x="35" y="25" class="mono" font-size="14" font-weight="600" fill="#e6edf3">SPEC_DRIFT &amp; CI Gate</text>
+
+    <!-- Chip 2 -->
+    <rect x="264" y="0" width="222" height="40" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.2" />
+    <circle cx="284" cy="20" r="4.5" fill="#58a6ff" />
+    <text x="299" y="25" class="mono" font-size="14" font-weight="600" fill="#e6edf3">Streaming SHA-256</text>
+
+    <!-- Chip 3 -->
+    <rect x="0" y="54" width="234" height="40" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.2" />
+    <circle cx="20" cy="74" r="4.5" fill="#3fb950" />
+    <text x="35" y="79" class="mono" font-size="14" font-weight="600" fill="#e6edf3">AGENTS.md &amp; --json</text>
+
+    <!-- Chip 4 -->
+    <rect x="250" y="54" width="236" height="40" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.2" />
+    <circle cx="270" cy="74" r="4.5" fill="#d29922" />
+    <text x="285" y="79" class="mono" font-size="14" font-weight="600" fill="#e6edf3">Remote &amp; Embedded</text>
+  </g>
+
+  <!-- Repo URL Footer -->
+  <g transform="translate(76, 542)">
+    <rect x="0" y="0" width="24" height="24" rx="6" fill="#21262d" stroke="#30363d" stroke-width="1" />
+    <circle cx="9" cy="9" r="2.2" fill="#58a6ff" />
+    <circle cx="15" cy="15" r="2.2" fill="#3fb950" />
+    <path d="M9 11.2 V15 H12.8" fill="none" stroke="#8b949e" stroke-width="1.6" stroke-linecap="round" />
+    <text x="36" y="17.5" class="mono" font-size="16" font-weight="600" fill="#8b949e">github.com/andreac998/Git-SySpec</text>
+  </g>
+
+  <!-- RIGHT COLUMN: Terminal Visual Card -->
+  <g transform="translate(658, 86)" filter="url(#cardShadow)">
+    <!-- Terminal body -->
+    <rect x="0" y="0" width="546" height="476" rx="16" fill="#0d1117" stroke="#30363d" stroke-width="1.5" />
+    <!-- Title bar -->
+    <path d="M0,16 A16,16 0 0,1 16,0 L530,0 A16,16 0 0,1 546,16 L546,44 L0,44 Z" fill="#161b22" />
+    <line x1="0" y1="44" x2="546" y2="44" stroke="#21262d" stroke-width="1.2" />
+
+    <!-- Traffic lights -->
+    <circle cx="24" cy="22" r="6" fill="#ff5f56" />
+    <circle cx="44" cy="22" r="6" fill="#ffbd2e" />
+    <circle cx="64" cy="22" r="6" fill="#27c93f" />
+    <text x="273" y="26.5" text-anchor="middle" class="mono" font-size="13" font-weight="600" fill="#8b949e">git syspec</text>
+
+    <!-- Command 1: drift -->
+    <text x="26" y="80" class="mono" font-size="15.5">
+      <tspan fill="#58a6ff" font-weight="700">$</tspan>
+      <tspan fill="#f0f6fc" font-weight="600"> git syspec drift </tspan>
+      <tspan fill="#79c0ff">--fetch</tspan>
+    </text>
+
+    <!-- Table header -->
+    <text y="112" class="mono" font-size="13" font-weight="700" fill="#8b949e">
+      <tspan x="26">SPEC PATH</tspan>
+      <tspan x="240">STATUS</tspan>
+      <tspan x="412">COMMIT</tspan>
+    </text>
+
+    <!-- Highlighted drift row -->
+    <rect x="18" y="122" width="510" height="32" rx="6" fill="#f85149" fill-opacity="0.14" stroke="#f85149" stroke-opacity="0.35" stroke-width="1" />
+    <text y="143" class="mono" font-size="14.5">
+      <tspan x="26" fill="#f0f6fc">specs/auth.md</tspan>
+      <tspan x="240" fill="#f85149" font-weight="700">✗ SPEC_DRIFT</tspan>
+      <tspan x="412" fill="#8b949e">a1b2c3d4</tspan>
+    </text>
+
+    <!-- Aligned rows -->
+    <text y="177" class="mono" font-size="14.5">
+      <tspan x="26" fill="#c9d1d9">specs/billing.md</tspan>
+      <tspan x="240" fill="#3fb950" font-weight="700">✓ ALIGNED</tspan>
+      <tspan x="412" fill="#8b949e">8f9e0d1c</tspan>
+    </text>
+    <text y="206" class="mono" font-size="14.5">
+      <tspan x="26" fill="#c9d1d9">specs/cli.md</tspan>
+      <tspan x="240" fill="#3fb950" font-weight="700">✓ ALIGNED</tspan>
+      <tspan x="412" fill="#8b949e">0d53154f</tspan>
+    </text>
+
+    <!-- Divider -->
+    <line x1="24" y1="232" x2="522" y2="232" stroke="#21262d" stroke-width="1.2" />
+
+    <!-- Command 2: mark -->
+    <text x="26" y="266" class="mono" font-size="15">
+      <tspan fill="#58a6ff" font-weight="700">$</tspan>
+      <tspan fill="#f0f6fc" font-weight="600"> git syspec mark </tspan>
+      <tspan fill="#79c0ff">--spec</tspan>
+      <tspan fill="#e6edf3"> specs/auth.md </tspan>
+      <tspan fill="#79c0ff">--stage</tspan>
+    </text>
+
+    <text x="26" y="298" class="mono" font-size="14.5">
+      <tspan fill="#3fb950" font-weight="700">✓ marked</tspan>
+      <tspan fill="#e6edf3"> specs/auth.md -&gt; </tspan>
+      <tspan fill="#58a6ff">9e4f1a2b3c</tspan>
+    </text>
+    <text y="324" class="mono" font-size="13.5">
+      <tspan x="44" fill="#8b949e">specSha256: </tspan><tspan fill="#c9d1d9">e7a9c1f042</tspan>
+      <tspan dx="16" fill="#8b949e">staged: </tspan><tspan fill="#3fb950" font-weight="700">true</tspan>
+    </text>
+
+    <!-- Divider -->
+    <line x1="24" y1="350" x2="522" y2="350" stroke="#21262d" stroke-width="1.2" />
+
+    <!-- Command 3: CI verify -->
+    <text x="26" y="384" class="mono" font-size="15.5">
+      <tspan fill="#58a6ff" font-weight="700">$</tspan>
+      <tspan fill="#f0f6fc" font-weight="600"> git syspec drift </tspan>
+      <tspan fill="#79c0ff">--fail-on-drift</tspan>
+    </text>
+
+    <!-- Success confirmation banner -->
+    <rect x="24" y="404" width="498" height="46" rx="10" fill="#238636" fill-opacity="0.22" stroke="#3fb950" stroke-width="1.2" />
+    <text x="44" y="432" class="mono" font-size="15.5" font-weight="700" fill="#3fb950">✓ 3/3 specs ALIGNED</text>
+    <text x="502" y="432" text-anchor="end" class="mono" font-size="14" font-weight="600" fill="#8b949e">exit 0 · .syspec.json</text>
+  </g>
+</svg>

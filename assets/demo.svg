@@ -1,0 +1,300 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 452" width="860" height="452" role="img" aria-label="git-syspec CLI demo: detect SPEC_DRIFT, commit implementation, mark spec aligned, and verify zero drift">
+  <title>git-syspec workflow demo</title>
+  <defs>
+    <style>
+      .bg { fill: #0d1117; }
+      .bar { fill: #161b22; }
+      .frame { fill: none; stroke: #30363d; stroke-width: 1.5; }
+      .divider { stroke: #21262d; stroke-width: 1; }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 13.5px;
+      }
+      .title-text {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        font-size: 12.5px;
+        font-weight: 600;
+        fill: #8b949e;
+      }
+      .pill-text {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .prompt { fill: #58a6ff; font-weight: 700; }
+      .cmd { fill: #f0f6fc; font-weight: 600; }
+      .flag { fill: #79c0ff; }
+      .str { fill: #a5d6ff; }
+      .bold { fill: #f0f6fc; font-weight: 700; }
+      .header { fill: #8b949e; font-weight: 700; }
+      .text { fill: #c9d1d9; }
+      .muted { fill: #8b949e; }
+      .red { fill: #f85149; font-weight: 700; }
+      .green { fill: #3fb950; font-weight: 700; }
+      .yellow { fill: #d29922; font-weight: 600; }
+      .cyan { fill: #58a6ff; }
+      .row-drift { fill: #f85149; fill-opacity: 0.11; }
+      .row-aligned { fill: #3fb950; fill-opacity: 0.11; }
+
+      /* 15s looping sequence */
+      .cmd1 {
+        clip-path: inset(0 100% 0 0);
+        animation: type1 15s linear infinite;
+      }
+      .out1 {
+        opacity: 0;
+        animation: show1 15s linear infinite;
+      }
+      .cmd2a {
+        clip-path: inset(0 100% 0 0);
+        animation: type2a 15s linear infinite;
+      }
+      .out2a {
+        opacity: 0;
+        animation: show2a 15s linear infinite;
+      }
+      .cmd2b {
+        clip-path: inset(0 100% 0 0);
+        animation: type2b 15s linear infinite;
+      }
+      .out2b {
+        opacity: 0;
+        animation: show2b 15s linear infinite;
+      }
+      .cmd3 {
+        clip-path: inset(0 100% 0 0);
+        animation: type3 15s linear infinite;
+      }
+      .out3 {
+        opacity: 0;
+        animation: show3 15s linear infinite;
+      }
+      .badge-done {
+        opacity: 0;
+        animation: showBadge 15s linear infinite;
+      }
+      .cursor-end {
+        opacity: 0;
+        animation: blinkEnd 15s step-end infinite;
+      }
+
+      @keyframes type1 {
+        0%, 2% { clip-path: inset(0 100% 0 0); }
+        10%, 96% { clip-path: inset(0 0% 0 0); }
+        99%, 100% { clip-path: inset(0 100% 0 0); }
+      }
+      @keyframes show1 {
+        0%, 11.5% { opacity: 0; }
+        12.5%, 96% { opacity: 1; }
+        99%, 100% { opacity: 0; }
+      }
+      @keyframes type2a {
+        0%, 25% { clip-path: inset(0 100% 0 0); }
+        35%, 96% { clip-path: inset(0 0% 0 0); }
+        99%, 100% { clip-path: inset(0 100% 0 0); }
+      }
+      @keyframes show2a {
+        0%, 36.5% { opacity: 0; }
+        37.5%, 96% { opacity: 1; }
+        99%, 100% { opacity: 0; }
+      }
+      @keyframes type2b {
+        0%, 41% { clip-path: inset(0 100% 0 0); }
+        52%, 96% { clip-path: inset(0 0% 0 0); }
+        99%, 100% { clip-path: inset(0 100% 0 0); }
+      }
+      @keyframes show2b {
+        0%, 53.5% { opacity: 0; }
+        54.5%, 96% { opacity: 1; }
+        99%, 100% { opacity: 0; }
+      }
+      @keyframes type3 {
+        0%, 63% { clip-path: inset(0 100% 0 0); }
+        71%, 96% { clip-path: inset(0 0% 0 0); }
+        99%, 100% { clip-path: inset(0 100% 0 0); }
+      }
+      @keyframes show3 {
+        0%, 72.5% { opacity: 0; }
+        73.5%, 96% { opacity: 1; }
+        99%, 100% { opacity: 0; }
+      }
+      @keyframes showBadge {
+        0%, 74.5% { opacity: 0; }
+        76%, 96% { opacity: 1; }
+        99%, 100% { opacity: 0; }
+      }
+      @keyframes blinkEnd {
+        0%, 75% { opacity: 0; }
+        76%, 80%, 84%, 88%, 92% { opacity: 1; }
+        78%, 82%, 86%, 90%, 94%, 100% { opacity: 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cmd1, .cmd2a, .cmd2b, .cmd3 { clip-path: none; animation: none; }
+        .out1, .out2a, .out2b, .out3, .badge-done { opacity: 1; animation: none; }
+        .cursor-end { opacity: 0; animation: none; }
+      }
+    </style>
+  </defs>
+
+  <!-- Window background -->
+  <rect x="1" y="1" width="858" height="450" rx="12" class="bg" />
+
+  <!-- macOS-style title bar -->
+  <path d="M1,13 A12,12 0 0,1 13,1 L847,1 A12,12 0 0,1 859,13 L859,39 L1,39 Z" class="bar" />
+  <line x1="1" y1="39" x2="859" y2="39" class="divider" />
+
+  <!-- Window controls -->
+  <circle cx="22" cy="20" r="6" fill="#ff5f56" />
+  <circle cx="42" cy="20" r="6" fill="#ffbd2e" />
+  <circle cx="62" cy="20" r="6" fill="#27c93f" />
+
+  <!-- Title & subtle feature tag -->
+  <text x="430" y="24" text-anchor="middle" class="title-text">git-syspec — 1:N spec-to-code sync</text>
+  <rect x="664" y="10" width="180" height="20" rx="10" fill="#21262d" stroke="#30363d" stroke-width="1" />
+  <text x="754" y="23.5" text-anchor="middle" class="pill-text" fill="#8b949e">pure Git · zero cloud</text>
+
+  <!-- STEP 1: drift fetch -->
+  <g class="cmd1">
+    <text x="26" y="65" class="mono">
+      <tspan class="prompt">$</tspan>
+      <tspan class="cmd"> git syspec drift </tspan>
+      <tspan class="flag">--fetch</tspan>
+    </text>
+  </g>
+
+  <g class="out1">
+    <text x="26" y="86" class="mono">
+      <tspan class="bold">git-syspec drift</tspan>
+      <tspan dx="10" class="muted">mode=</tspan><tspan class="text">remote</tspan>
+      <tspan dx="10" class="muted">ref=</tspan><tspan class="text">main</tspan>
+      <tspan dx="10" class="muted">commit=</tspan><tspan class="cyan">346b22c597</tspan>
+    </text>
+    <text x="42" y="104" class="mono">
+      <tspan class="muted">code repo: </tspan><tspan class="text">clean</tspan>
+    </text>
+
+    <text y="128" class="mono header">
+      <tspan x="26">SPEC PATH</tspan>
+      <tspan x="246">STATUS</tspan>
+      <tspan x="404">COMMIT</tspan>
+      <tspan x="524">SIGNALS / DETAILS</tspan>
+    </text>
+
+    <rect x="20" y="134" width="820" height="20" rx="4" class="row-drift" />
+    <text y="148" class="mono">
+      <tspan x="26" class="text">specs/auth.md</tspan>
+      <tspan x="246" class="red">✗ SPEC_DRIFT</tspan>
+      <tspan x="404" class="muted">a1b2c3d4e5</tspan>
+      <tspan x="524" class="muted">spec updated upstream</tspan>
+    </text>
+
+    <text y="167" class="mono">
+      <tspan x="26" class="text">specs/billing.md</tspan>
+      <tspan x="246" class="green">✓ ALIGNED</tspan>
+      <tspan x="404" class="muted">8f9e0d1c2b</tspan>
+      <tspan x="524" class="muted">-</tspan>
+    </text>
+
+    <text y="186" class="mono">
+      <tspan x="26" class="text">specs/cli-contract.md</tspan>
+      <tspan x="246" class="green">✓ ALIGNED</tspan>
+      <tspan x="404" class="muted">0d53154fc9</tspan>
+      <tspan x="524" class="muted">-</tspan>
+    </text>
+  </g>
+
+  <!-- STEP 2: commit implementation & mark aligned -->
+  <g class="cmd2a">
+    <text x="26" y="216" class="mono">
+      <tspan class="prompt">$</tspan>
+      <tspan class="cmd"> git commit </tspan>
+      <tspan class="flag">-m</tspan>
+      <tspan class="str"> "feat(auth): enforce PKCE token rotation"</tspan>
+    </text>
+  </g>
+
+  <g class="out2a">
+    <text x="26" y="235" class="mono">
+      <tspan class="muted">[main </tspan><tspan class="cyan">9e4f1a2</tspan><tspan class="muted">] feat(auth): enforce PKCE token rotation</tspan>
+    </text>
+  </g>
+
+  <g class="cmd2b">
+    <text x="26" y="261" class="mono">
+      <tspan class="prompt">$</tspan>
+      <tspan class="cmd"> git syspec mark </tspan>
+      <tspan class="flag">--spec</tspan>
+      <tspan class="text"> specs/auth.md </tspan>
+      <tspan class="flag">--commit</tspan>
+      <tspan class="text"> HEAD </tspan>
+      <tspan class="flag">--stage</tspan>
+    </text>
+  </g>
+
+  <g class="out2b">
+    <text x="26" y="281" class="mono">
+      <tspan class="green">✓ marked</tspan>
+      <tspan class="text"> specs/auth.md -&gt; </tspan>
+      <tspan class="cyan">9e4f1a2b3c</tspan>
+    </text>
+    <text y="299" class="mono">
+      <tspan x="42" class="muted">specSha256:</tspan><tspan x="148" class="text">e7a9c1f042</tspan>
+    </text>
+    <text y="317" class="mono">
+      <tspan x="42" class="muted">staged:</tspan><tspan x="148" class="green">true</tspan><tspan dx="10" class="muted">(configDirty=true)</tspan>
+    </text>
+  </g>
+
+  <!-- STEP 3: verify aligned under fail-on-drift -->
+  <g class="cmd3">
+    <text x="26" y="347" class="mono">
+      <tspan class="prompt">$</tspan>
+      <tspan class="cmd"> git syspec drift </tspan>
+      <tspan class="flag">--fail-on-drift</tspan>
+    </text>
+  </g>
+
+  <g class="out3">
+    <text y="370" class="mono header">
+      <tspan x="26">SPEC PATH</tspan>
+      <tspan x="246">STATUS</tspan>
+      <tspan x="404">COMMIT</tspan>
+      <tspan x="524">SIGNALS / DETAILS</tspan>
+    </text>
+
+    <rect x="20" y="376" width="820" height="20" rx="4" class="row-aligned" />
+    <text y="390" class="mono">
+      <tspan x="26" class="text">specs/auth.md</tspan>
+      <tspan x="246" class="green">✓ ALIGNED</tspan>
+      <tspan x="404" class="cyan">9e4f1a2b3c</tspan>
+      <tspan x="524" class="muted">-</tspan>
+    </text>
+
+    <text y="409" class="mono">
+      <tspan x="26" class="text">specs/billing.md</tspan>
+      <tspan x="246" class="green">✓ ALIGNED</tspan>
+      <tspan x="404" class="muted">8f9e0d1c2b</tspan>
+      <tspan x="524" class="muted">-</tspan>
+    </text>
+
+    <text y="428" class="mono">
+      <tspan x="26" class="text">specs/cli-contract.md</tspan>
+      <tspan x="246" class="green">✓ ALIGNED</tspan>
+      <tspan x="404" class="muted">0d53154fc9</tspan>
+      <tspan x="524" class="muted">-</tspan>
+    </text>
+  </g>
+
+  <!-- Exit 0 confirmation pill -->
+  <g class="badge-done">
+    <rect x="646" y="408" width="192" height="26" rx="6" fill="#238636" fill-opacity="0.22" stroke="#3fb950" stroke-width="1" />
+    <text x="742" y="425" text-anchor="middle" class="pill-text" fill="#3fb950">✓ exit 0 · 3/3 ALIGNED</text>
+  </g>
+
+  <!-- Blinking cursor at bottom left once complete -->
+  <rect x="26" y="435" width="8" height="12" rx="1" fill="#58a6ff" class="cursor-end" />
+
+  <!-- Outer border -->
+  <rect x="1" y="1" width="858" height="450" rx="12" class="frame" />
+</svg>

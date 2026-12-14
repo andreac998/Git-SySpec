@@ -19,15 +19,17 @@ Configure any of the following repository secrets under **Settings → Secrets a
 All packaging scripts are verified automatically in CI (`packaging-dry-run`), and can also be tested locally:
 
 ```powershell
+$VER = "0.5.0" # set to the target SemVer release (without leading "v")
+
 # 1. Cross-compile all 6 binaries + archives + SHA256SUMS
-powershell -ExecutionPolicy Bypass -File .\packaging\scripts\verify-release.ps1 -Version 0.4.1 -OutDir dist
+powershell -ExecutionPolicy Bypass -File .\packaging\scripts\verify-release.ps1 -Version $VER -OutDir dist
 
 # 2. Generate npm platform packages + root wrapper
-node .\packaging\npm\scripts\generate-platform-packages.js --version 0.4.1 --dist dist --out dist\npm --out-root dist\npm\git-syspec
+node .\packaging\npm\scripts\generate-platform-packages.js --version $VER --dist dist --out dist\npm --out-root dist\npm\git-syspec
 
 # 3. Generate Homebrew formula from SHA256SUMS
-node .\packaging\homebrew\scripts\generate-formula.js --version 0.4.1 --sums dist\SHA256SUMS --out dist\Formula\git-syspec.rb
+node .\packaging\homebrew\scripts\generate-formula.js --version $VER --sums dist\SHA256SUMS --out dist\Formula\git-syspec.rb
 
 # 4. Build PEP-427 platform wheels (requires Python 3.8+)
-python3 .\packaging\pypi\scripts\build_wheels.py --version 0.4.1 --dist dist --out dist\wheels
+python3 .\packaging\pypi\scripts\build_wheels.py --version $VER --dist dist --out dist\wheels
 ```
