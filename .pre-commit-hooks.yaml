@@ -1,0 +1,17 @@
+- id: git-syspec-drift
+  name: git-syspec drift check
+  description: Verify canonical specifications are aligned before pushing (exits 2 on blocking drift).
+  entry: git-syspec drift --fail-on-drift
+  language: system
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]
+
+- id: git-syspec-drift-strict
+  name: git-syspec drift check (strict heuristics)
+  description: Verify canonical specifications are aligned and treat CODE_SHIFTED / REVERTED_COMMIT as blocking.
+  entry: git-syspec drift --fail-on-drift --strict-heuristics
+  language: system
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]
