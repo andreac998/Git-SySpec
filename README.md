@@ -29,13 +29,57 @@ git syspec propose --spec specs/auth.md --content-file updated.md --message "Cla
 - **Resilient Local State:** `.syspec.json` with `schemaVersion`, deterministic key/list ordering, atomic temp+fsync+rename writes, and PID+UTC lock files with automatic stale recovery (`STALE_LOCK_RECOVERED`).
 - **Agent Continuity (`AGENT.md` + `openProposals`):** idempotent injection of `<!-- syspec:start -->` / `<!-- syspec:end -->` directives and cross-session anti-loop proposal tracking.
 
-## Build from Source
+## Installation & PATH Setup
+
+### Install with Go
+
+```bash
+go install github.com/andreac998/Git-SySpec/cmd/git-syspec@latest
+```
+
+Or build and install from a local clone:
+
+```bash
+go install ./cmd/git-syspec
+```
+
+### Build from Source
 
 ```bash
 go build -o git-syspec ./cmd/git-syspec
 ```
 
-Cross-compilation examples:
+Place the compiled `git-syspec` (`git-syspec.exe` on Windows) binary in any directory listed in your `PATH` (for example `$HOME/go/bin`, `/usr/local/bin`, or `%USERPROFILE%\go\bin`). Git automatically discovers any executable named `git-syspec` in `PATH` and exposes it as `git syspec`.
+
+Verify installation:
+
+```bash
+git syspec version --json
+```
+
+### Troubleshooting: `git: 'syspec' is not a git command`
+
+If Git reports `git: 'syspec' is not a git command` right after installing Go or `git-syspec`, your current terminal (or IDE integrated terminal) is still holding an older `PATH` snapshot:
+
+1. **Recommended (permanent):** close and reopen your terminal — and **restart your IDE** if you are using an integrated terminal — so the updated `PATH` (including `$GOPATH/bin` / `%USERPROFILE%\go\bin`) is inherited.
+2. **Immediate refresh in the current session:**
+   - **Windows PowerShell:**
+     ```powershell
+     $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+     git syspec version --json
+     ```
+   - **Windows Git Bash:**
+     ```bash
+     export PATH="$PATH:$HOME/go/bin"
+     git syspec version --json
+     ```
+   - **Linux / macOS (`bash` / `zsh`):**
+     ```bash
+     export PATH="$PATH:$(go env GOPATH)/bin"
+     git syspec version --json
+     ```
+
+### Cross-Compilation
 
 ```bash
 GOOS=linux   GOARCH=amd64 CGO_ENABLED=0 go build -o dist/git-syspec-linux-amd64 ./cmd/git-syspec
