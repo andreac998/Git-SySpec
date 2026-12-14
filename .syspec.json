@@ -257,19 +257,28 @@
       "kind": "file",
       "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "0dbccab0193f00d1fa6a2b3e06d993fc95d3d73b",
-      "markedAt": "2026-12-14T15:35:32Z",
+      "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
+      "markedAt": "2026-12-14T16:16:04Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
         ".goreleaser.yaml",
+        "AGENTS.md",
         "README.md",
+        "assets/demo.svg",
+        "assets/social-preview.png",
+        "assets/social-preview.svg",
         "packaging/README.md",
         "packaging/homebrew/scripts/generate-formula.js",
         "packaging/npm/scripts/generate-platform-packages.js",
         "packaging/pypi/scripts/build_wheels.py"
       ],
       "history": [
+        {
+          "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
+          "commitSha": "0dbccab0193f00d1fa6a2b3e06d993fc95d3d73b",
+          "markedAt": "2026-12-14T15:35:32Z"
+        },
         {
           "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
           "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
@@ -335,12 +344,16 @@
       "kind": "file",
       "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "0dbccab0193f00d1fa6a2b3e06d993fc95d3d73b",
-      "markedAt": "2026-12-14T15:35:31Z",
+      "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
+      "markedAt": "2026-12-14T16:16:06Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
+        "AGENTS.md",
         "README.md",
+        "assets/demo.svg",
+        "assets/social-preview.png",
+        "assets/social-preview.svg",
         "packaging/README.md",
         "packaging/homebrew/scripts/generate-formula.js",
         "packaging/npm/scripts/generate-platform-packages.js",
@@ -353,6 +366,11 @@
       "history": [
         {
           "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
+          "commitSha": "0dbccab0193f00d1fa6a2b3e06d993fc95d3d73b",
+          "markedAt": "2026-12-14T15:35:31Z"
+        },
+        {
+          "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
           "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
           "markedAt": "2026-12-14T15:32:43Z"
         }
@@ -363,20 +381,32 @@
       "kind": "file",
       "specSha256": "64348837690286157106f8481c993d2b85fd18d7417beca009f9639b40953384",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
-      "markedAt": "2026-12-14T15:53:45Z",
+      "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
+      "markedAt": "2026-12-14T16:16:07Z",
       "files": [
         "AGENTS.md",
+        "README.md",
+        "assets/demo.svg",
+        "assets/social-preview.png",
+        "assets/social-preview.svg",
         "internal/agentmd/injector.go",
         "internal/agentmd/injector_test.go",
         "internal/cli/cmd_init.go",
         "internal/config/schema.go",
         "internal/drift/analyzer.go",
+        "packaging/README.md",
         "test/integration/integration_test.go"
       ],
       "watchedFiles": [
         "AGENTS.md",
         "internal/agentmd/**"
+      ],
+      "history": [
+        {
+          "specSha256": "64348837690286157106f8481c993d2b85fd18d7417beca009f9639b40953384",
+          "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
+          "markedAt": "2026-12-14T15:53:45Z"
+        }
       ]
     }
   ]
