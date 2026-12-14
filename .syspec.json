@@ -518,6 +518,27 @@
       ]
     },
     {
+      "specPath": "specs/15-v07-examples-starter-templates.md",
+      "kind": "file",
+      "specSha256": "9a2423ef598640fc623e7a508f5ca4809a4abc89589f6dff8350f982c10c48c2",
+      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "02a41b29dc742681e2803a117e1ac508f441ca63",
+      "markedAt": "2026-12-14T21:34:56Z",
+      "files": [
+        "examples/01-embedded-quickstart/README.md",
+        "examples/01-embedded-quickstart/run.sh",
+        "examples/02-remote-1-to-n/README.md",
+        "examples/02-remote-1-to-n/run.sh",
+        "examples/03-monorepo-scoped/README.md",
+        "examples/03-monorepo-scoped/run.sh",
+        "examples/04-api-refactoring-propose/README.md",
+        "examples/04-api-refactoring-propose/run.sh",
+        "examples/README.md",
+        "test/integration/spec15_examples_test.go"
+      ]
+    },
+    {
       "specPath": "specs/16-v08-mcp-server.md",
       "kind": "file",
       "specSha256": "aa675041eec453dc2168a746eec04316e66c12efe27be780f66fae1ae347c28f",
