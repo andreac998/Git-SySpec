@@ -14,7 +14,7 @@
   --amber: #d29922;
   --red: #f85149;
   --purple: #a371f7;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei', 'Meiryo', Helvetica, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius: 14px;
 }
@@ -131,6 +131,46 @@ pre code {
 .nav-links a:hover { color: var(--text); }
 
 .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+.lang-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0 9px;
+  height: 34px;
+  color: var(--text-muted);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.lang-picker:hover,
+.lang-picker:focus-within {
+  border-color: var(--blue);
+  color: var(--text);
+}
+
+.lang-globe { flex-shrink: 0; color: var(--blue); }
+
+.lang-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  padding-right: 4px;
+}
+
+.lang-select option {
+  background: #111722;
+  color: #e6edf3;
+}
 
 /* Buttons */
 .btn {
@@ -926,4 +966,5 @@ pre code {
   .trust-strip, .agent-grid, .eco-grid, .lifecycle-tabs { grid-template-columns: 1fr; }
   .life-tab { border-right: none; border-bottom: 1px solid var(--border); }
   .hero { padding-top: 40px; }
+  .nav-docs-btn { display: none; }
 }
