@@ -58,6 +58,8 @@ const (
 	ErrAmbiguousSpec            = "AMBIGUOUS_SPEC"
 	ErrSpecNotFound             = "SPEC_NOT_FOUND"
 	ErrSpecAlreadyBuilding      = "SPEC_ALREADY_BUILDING"
+	ErrDiffBaseUnavailable      = "DIFF_BASE_UNAVAILABLE"
+	ErrReadOnlyMode             = "READ_ONLY_MODE"
 	ErrAgentMarkersAmbiguous    = "AGENT_MARKERS_AMBIGUOUS"
 	ErrSpecsWorktreeBusy        = "SPECS_WORKTREE_BUSY"
 	ErrBranchInUse              = "BRANCH_IN_USE"

@@ -28,9 +28,11 @@ const (
 
 // Config represents the persisted `.syspec.json` file in the code repository.
 type Config struct {
+	Schema        string      `json:"$schema,omitempty"`
 	SchemaVersion int         `json:"schemaVersion"`
 	BaseBranch    string      `json:"baseBranch,omitempty"`
 	AgentFile     string      `json:"agentFile,omitempty"`
+	AgentFiles    []string    `json:"agentFiles,omitempty"`
 	Specs         SpecsConfig `json:"specs"`
 	SharedFiles   []string    `json:"sharedFiles,omitempty"`
 	HistoryLimit  int         `json:"historyLimit"`
@@ -63,6 +65,7 @@ type Mapping struct {
 	SpecPath          string         `json:"specPath"`
 	Kind              string         `json:"kind"`
 	SpecSHA256        string         `json:"specSha256"`
+	SpecCommitSHA     string         `json:"specCommitSha,omitempty"`
 	FilterFingerprint string         `json:"filterFingerprint,omitempty"`
 	CommitSHA         string         `json:"commitSha,omitempty"`
 	MarkedAt          string         `json:"markedAt,omitempty"`
@@ -77,9 +80,10 @@ type Mapping struct {
 
 // HistoryEntry records a historical specSha256 <-> commitSha completion in UTC ISO-8601.
 type HistoryEntry struct {
-	SpecSHA256 string `json:"specSha256"`
-	CommitSHA  string `json:"commitSha"`
-	MarkedAt   string `json:"markedAt"`
+	SpecSHA256    string `json:"specSha256"`
+	SpecCommitSHA string `json:"specCommitSha,omitempty"`
+	CommitSHA     string `json:"commitSha"`
+	MarkedAt      string `json:"markedAt"`
 }
 
 // Normalize sorts all keys, paths, mappings, and history entries deterministically
@@ -93,6 +97,7 @@ func (c *Config) Normalize() {
 	}
 	c.BaseBranch = strings.TrimSpace(c.BaseBranch)
 	c.AgentFile = norm.NFC.String(strings.ReplaceAll(strings.TrimSpace(c.AgentFile), "\\", "/"))
+	c.AgentFiles = dedupeSortedNFC(c.AgentFiles)
 	c.Specs.Filters = c.Specs.Filters.Normalized()
 	c.Specs.FilterFingerprint = c.Specs.Filters.Fingerprint()
 

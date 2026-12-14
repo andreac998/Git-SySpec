@@ -238,6 +238,7 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		SpecPath:          specCand.SpecPath,
 		Kind:              specCand.Kind,
 		SpecSHA256:        specCand.SpecSHA256,
+		SpecCommitSHA:     idxRes.ResolvedCommit,
 		FilterFingerprint: cfg.Specs.Filters.Fingerprint(),
 		CommitSHA:         commitSHA,
 		MarkedAt:          nowUTC,
@@ -257,9 +258,10 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		newMapping.History = append(newMapping.History, prev.History...)
 		if prev.CommitSHA != "" && (prev.CommitSHA != commitSHA || prev.SpecSHA256 != specCand.SpecSHA256) {
 			newMapping.History = append([]config.HistoryEntry{{
-				SpecSHA256: prev.SpecSHA256,
-				CommitSHA:  prev.CommitSHA,
-				MarkedAt:   prev.MarkedAt,
+				SpecSHA256:    prev.SpecSHA256,
+				SpecCommitSHA: prev.SpecCommitSHA,
+				CommitSHA:     prev.CommitSHA,
+				MarkedAt:      prev.MarkedAt,
 			}}, newMapping.History...)
 		}
 	}

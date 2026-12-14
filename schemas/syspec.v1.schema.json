@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/andreac998/Git-SySpec/main/schemas/syspec.v1.schema.json",
+  "title": "git-syspec Configuration (.syspec.json)",
+  "description": "Repository-local specification synchronization state for git-syspec (schemaVersion 1).",
+  "type": "object",
+  "required": ["schemaVersion", "specs", "mappings"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema URI for editor validation and autocomplete."
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "Schema format version supported by git-syspec."
+    },
+    "baseBranch": {
+      "type": "string",
+      "description": "Optional code repository base branch used to compute informational UNMERGED_COMMIT signals."
+    },
+    "agentFile": {
+      "type": "string",
+      "description": "Optional explicit relative path to the primary agent instructions file (defaults to AGENTS.md with legacy AGENT.md fallback)."
+    },
+    "agentFiles": {
+      "type": "array",
+      "description": "Optional sorted list of managed multi-agent instruction files configured via --agent-preset.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "specs": {
+      "type": "object",
+      "description": "Canonical specification repository configuration and indexing filters.",
+      "required": ["mode", "filters"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["remote", "embedded"],
+          "description": "Specification storage mode: shared bare remote cache or isolated local embedded Git repository."
+        },
+        "url": {
+          "type": "string",
+          "description": "Remote Git repository URL for remote mode (plaintext credentials forbidden)."
+        },
+        "embeddedDir": {
+          "type": "string",
+          "description": "Relative directory path for embedded mode (automatically ignored in parent .gitignore)."
+        },
+        "pinnedRef": {
+          "type": "string",
+          "description": "Pinned branch, tag, or commit ref in the remote specifications repository."
+        },
+        "resolvedCommit": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{40}$",
+          "description": "Exact 40-character Git commit SHA currently pinned for deterministic specification hashing."
+        },
+        "specRoots": {
+          "type": "array",
+          "description": "Optional spec roots: exact file paths, explicit directories (trailing '/'), or relative globs (e.g. specs/**/*.md). Empty enables full-repo auto-discovery.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "filters": {
+          "type": "object",
+          "description": "Include/exclude glob filters and symlink policy applied during specification indexing.",
+          "additionalProperties": false,
+          "properties": {
+            "include": {
+              "type": "array",
+              "description": "Glob patterns included in indexing.",
+              "items": { "type": "string" }
+            },
+            "exclude": {
+              "type": "array",
+              "description": "Glob patterns excluded from indexing.",
+              "items": { "type": "string" }
+            },
+            "symlinkPolicy": {
+              "type": "string",
+              "enum": ["exclude", "hash-target"],
+              "description": "Handling policy for symbolic links inside the specs repository."
+            }
+          }
+        },
+        "filterFingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Deterministic SHA-256 fingerprint of specs.filters used to detect FILTER_CHANGED."
+        }
+      }
+    },
+    "sharedFiles": {
+      "type": "array",
+      "description": "Global glob patterns (supporting !negation) excluded from CODE_SHIFTED heuristics.",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "historyLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Maximum number of compact historical entries retained per specification mapping."
+    },
+    "mappings": {
+      "type": "array",
+      "description": "Canonical mappings binding specifications to code commits and optional collaborative BUILDING state.",
+      "items": {
+        "type": "object",
+        "required": ["specPath", "kind", "specSha256"],
+        "additionalProperties": false,
+        "properties": {
+          "specPath": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Normalized Unicode NFC POSIX specification path."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["file", "directory"],
+            "description": "Whether the mapping represents an individual file or a multi-file directory unit."
+          },
+          "specSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Canonical streaming SHA-256 of the specification when marked."
+          },
+          "specCommitSha": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{40}$",
+            "description": "Specs repository commit SHA at the time of marking (enables O(1) git syspec diff)."
+          },
+          "filterFingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Filter fingerprint recorded when this mapping was marked."
+          },
+          "commitSha": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{40}$",
+            "description": "Code repository commit SHA implementing this specification."
+          },
+          "markedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC RFC3339 timestamp when the mapping was last marked."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["building"],
+            "description": "Optional active lifecycle override ('building' while claimed via git syspec start)."
+          },
+          "building": {
+            "type": "object",
+            "description": "Collaborative in-progress metadata populated by git syspec start.",
+            "required": ["startedAt"],
+            "additionalProperties": false,
+            "properties": {
+              "assignee": {
+                "type": "string",
+                "description": "Team member or agent currently implementing the specification."
+              },
+              "branch": {
+                "type": "string",
+                "description": "Working Git branch where implementation is underway."
+              },
+              "startedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC RFC3339 timestamp when work started."
+              },
+              "targetSpecSha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "Canonical SHA-256 of the specification revision being built."
+              },
+              "note": {
+                "type": "string",
+                "description": "Optional short note describing current implementation progress."
+              }
+            }
+          },
+          "files": {
+            "type": "array",
+            "description": "Code files associated with the marked implementation commit.",
+            "items": { "type": "string" }
+          },
+          "watchedFiles": {
+            "type": "array",
+            "description": "Per-spec glob patterns actively watched for CODE_SHIFTED heuristics.",
+            "items": { "type": "string" }
+          },
+          "sharedFiles": {
+            "type": "array",
+            "description": "Per-spec shared file ignore patterns (supporting !negation).",
+            "items": { "type": "string" }
+          },
+          "lfsPointer": {
+            "type": "boolean",
+            "description": "True when the specification was hashed as a deterministic Git LFS pointer."
+          },
+          "history": {
+            "type": "array",
+            "description": "Compact reverse-chronological history of prior marked states.",
+            "items": {
+              "type": "object",
+              "required": ["specSha256", "commitSha", "markedAt"],
+              "additionalProperties": false,
+              "properties": {
+                "specSha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "specCommitSha": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{40}$"
+                },
+                "commitSha": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{40}$"
+                },
+                "markedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

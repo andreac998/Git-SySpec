@@ -10,6 +10,7 @@ import (
 	"github.com/andreac998/Git-SySpec/internal/drift"
 	"github.com/andreac998/Git-SySpec/internal/errs"
 	"github.com/andreac998/Git-SySpec/internal/propose"
+	"github.com/andreac998/Git-SySpec/internal/specs"
 )
 
 const (
@@ -108,6 +109,21 @@ func renderHuman(stdout, stderr io.Writer, env Envelope) int {
 	case "prune":
 		if res, ok := env.Data.(*drift.PruneResult); ok && res != nil {
 			renderHumanPrune(stdout, st, res)
+			return env.ExitCode
+		}
+	case "show":
+		if res, ok := env.Data.(*specs.ShowResult); ok && res != nil {
+			renderHumanShow(stdout, st, res)
+			return env.ExitCode
+		}
+	case "diff":
+		if res, ok := env.Data.(*specs.DiffResult); ok && res != nil {
+			renderHumanDiff(stdout, st, res)
+			return env.ExitCode
+		}
+	case "doctor":
+		if res, ok := env.Data.(*drift.DoctorReport); ok && res != nil {
+			renderHumanDoctor(stdout, st, res)
 			return env.ExitCode
 		}
 	case "init":
@@ -345,6 +361,90 @@ func renderHumanPrune(w io.Writer, st styler, res *drift.PruneResult) {
 			label = k.PatchPath
 		}
 		fmt.Fprintf(w, "  - keep   %s [%s]\n", label, k.Reason)
+	}
+}
+
+func renderHumanShow(w io.Writer, st styler, res *specs.ShowResult) {
+	if res.Kind == "directory" {
+		fmt.Fprintf(w, "%s %s (sha256=%s, commit=%s, files=%d)\n\n",
+			st.wrap(ansiBold, "spec directory:"),
+			res.SpecPath,
+			shortSHA(res.SpecSHA256),
+			shortSHA(res.ResolvedCommit),
+			len(res.Entries),
+		)
+		tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", "REL PATH", "SHA256", "BYTES", "BINARY")
+		for _, e := range res.Entries {
+			fmt.Fprintf(tw, "%s\t%s\t%d\t%v\n", e.RelPath, shortSHA(e.SHA256), e.Size, e.IsBinary)
+		}
+		_ = tw.Flush()
+		return
+	}
+	if res.IsBinary {
+		fmt.Fprintf(w, "[binary specification: %s, size=%d bytes, sha256=%s]\n", res.SpecPath, res.Size, shortSHA(res.SpecSHA256))
+		return
+	}
+	if res.Truncated {
+		fmt.Fprintf(w, "[truncated specification: %s, size=%d bytes exceeds --max-bytes, sha256=%s]\n", res.SpecPath, res.Size, shortSHA(res.SpecSHA256))
+		return
+	}
+	fmt.Fprint(w, res.Content)
+	if len(res.Content) > 0 && !strings.HasSuffix(res.Content, "\n") {
+		fmt.Fprintln(w)
+	}
+}
+
+func renderHumanDiff(w io.Writer, st styler, res *specs.DiffResult) {
+	fmt.Fprintf(w, "%s %s [%s] (%s -> %s)\n",
+		st.wrap(ansiBold, "git-syspec diff:"),
+		res.SpecPath,
+		st.status(res.Status),
+		shortSHA(res.BaseCommit),
+		shortSHA(res.TargetCommit),
+	)
+	if !res.HasChanges {
+		fmt.Fprintln(w, "  (no changes)")
+		return
+	}
+	if res.IsBinary {
+		fmt.Fprintln(w, "  [binary specification differs]")
+		return
+	}
+	for _, line := range strings.Split(strings.TrimSuffix(res.UnifiedDiff, "\n"), "\n") {
+		switch {
+		case strings.HasPrefix(line, "+++") || strings.HasPrefix(line, "---"):
+			fmt.Fprintln(w, st.wrap(ansiBold, line))
+		case strings.HasPrefix(line, "@@"):
+			fmt.Fprintln(w, st.wrap(ansiCyan, line))
+		case strings.HasPrefix(line, "+"):
+			fmt.Fprintln(w, st.wrap(ansiGreen, line))
+		case strings.HasPrefix(line, "-"):
+			fmt.Fprintln(w, st.wrap(ansiRed, line))
+		default:
+			fmt.Fprintln(w, line)
+		}
+	}
+}
+
+func renderHumanDoctor(w io.Writer, st styler, rep *drift.DoctorReport) {
+	summary := st.wrap(ansiGreen, "✓ healthy")
+	if !rep.Healthy {
+		summary = st.wrap(ansiRed, "✗ issues detected")
+	}
+	fmt.Fprintf(w, "%s  %s\n\n", st.wrap(ansiBold, "git-syspec doctor"), summary)
+	for _, c := range rep.Checks {
+		badge := st.wrap(ansiGreen, "✓ ok")
+		switch c.Status {
+		case "warn":
+			badge = st.wrap(ansiYellow, "! warn")
+		case "fail":
+			badge = st.wrap(ansiRed, "✗ fail")
+		}
+		fmt.Fprintf(w, "  %-20s %-8s %s\n", c.Name, badge, c.Message)
+		if c.Remediation != "" {
+			fmt.Fprintf(w, "  %-20s          fix: %s\n", "", c.Remediation)
+		}
 	}
 }
 

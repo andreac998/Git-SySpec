@@ -46,12 +46,20 @@ func WriteResponse(stdout, stderr io.Writer, jsonMode bool, env Envelope) int {
 }
 
 // HasJSONFlag scans raw CLI args before "--" so even argument parsing errors emit valid JSON.
+// Recognizes both `--json` and `--format json` / `--format=json`.
 func HasJSONFlag(args []string) bool {
-	for _, a := range args {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
 		if a == "--" {
 			break
 		}
 		if a == "--json" || a == "--json=true" {
+			return true
+		}
+		if strings.EqualFold(a, "--format=json") {
+			return true
+		}
+		if a == "--format" && i+1 < len(args) && strings.EqualFold(strings.TrimSpace(args[i+1]), "json") {
 			return true
 		}
 	}

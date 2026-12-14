@@ -41,8 +41,14 @@ func (a *App) Run(ctx context.Context, args []string) int {
 
 	switch cmd {
 	case "help", "--help", "-h":
+		if sub, ok := validSubcommandHelpArg(rest); ok {
+			return a.runCommandHelp(sub, jsonMode)
+		}
 		return a.runHelp(jsonMode)
 	case "version", "--version":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("version", jsonMode)
+		}
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command:  "version",
 			OK:       true,
@@ -54,25 +60,66 @@ func (a *App) Run(ctx context.Context, args []string) int {
 			},
 		})
 	case "init":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("init", jsonMode)
+		}
 		return a.runInit(ctx, rest, jsonMode)
 	case "drift":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("drift", jsonMode)
+		}
 		return a.runDrift(ctx, rest, jsonMode)
 	case "start":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("start", jsonMode)
+		}
 		return a.runStart(ctx, rest, jsonMode)
 	case "mark":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("mark", jsonMode)
+		}
 		return a.runMark(ctx, rest, jsonMode)
 	case "propose":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("propose", jsonMode)
+		}
 		return a.runPropose(ctx, rest, jsonMode)
 	case "sync":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("sync", jsonMode)
+		}
 		return a.runSync(ctx, rest, jsonMode)
 	case "prune":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("prune", jsonMode)
+		}
 		return a.runPrune(ctx, rest, jsonMode)
+	case "show":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("show", jsonMode)
+		}
+		return a.runShow(ctx, rest, jsonMode)
+	case "diff":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("diff", jsonMode)
+		}
+		return a.runDiff(ctx, rest, jsonMode)
+	case "doctor":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("doctor", jsonMode)
+		}
+		return a.runDoctor(ctx, rest, jsonMode)
+	case "completion":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("completion", jsonMode)
+		}
+		return a.runCompletion(rest, jsonMode)
 	default:
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command:  cmd,
 			OK:       false,
 			ExitCode: errs.ExitError,
-			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, mark, propose, sync, prune, version, help)"),
+			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, start, mark, propose, sync, prune, show, diff, doctor, completion, version, help)"),
 		})
 	}
 }
@@ -84,18 +131,8 @@ func (a *App) runHelp(jsonMode bool) int {
 			OK:       true,
 			ExitCode: errs.ExitOK,
 			Data: map[string]any{
-				"usage": "git syspec <command> [flags]",
-				"commands": []string{
-					"init",
-					"drift",
-					"start",
-					"mark",
-					"propose",
-					"sync",
-					"prune",
-					"version",
-					"help",
-				},
+				"usage":    "git syspec <command> [flags]",
+				"commands": sortedCommandNames(),
 			},
 		})
 	}
@@ -112,8 +149,12 @@ Commands:
   propose   Prepare an isolated spec update proposal (branch + patch, optional --push --create-pr)
   sync      Fetch and advance specs resolvedCommit (with optional --ref, --stage, --prune)
   prune     Remove merged or orphaned local proposal patches and syspec/* branches
+  show      Display canonical specification content or directory manifest zero-checkout
+  diff      Show unified diff between marked and current/upstream specification
+  doctor    Run non-destructive environment and repository health diagnostics
+  completion Generate shell completion script (bash, zsh, fish, powershell)
   version   Print version information
-  help      Show this help message
+  help      Show this help message (or 'git syspec help <command>')
 
 Global Flags:
   --json             Emit strictly valid JSON to stdout (diagnostics on stderr)

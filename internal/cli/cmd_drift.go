@@ -17,6 +17,7 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--fail-on-unknown", IsBool: true},
 		{Name: "--strict-heuristics", IsBool: true},
 		{Name: "--status", Repeatable: true},
+		{Name: "--format"},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
 		{Name: "--json", IsBool: true},
@@ -33,12 +34,36 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
+	format := strings.ToLower(strings.TrimSpace(pf.Strings["--format"]))
+	if format == "" {
+		if pf.Bools["--json"] {
+			format = "json"
+		} else {
+			format = "human"
+		}
+	}
+	switch format {
+	case "human", "json", "markdown", "github":
+	default:
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "drift", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrInvalidArgument, "invalid --format value: "+pf.Strings["--format"]+" (expected human, json, markdown, or github)"),
+		})
+	}
+	if pf.Bools["--json"] && format != "json" {
+		return WriteResponse(a.Stdout, a.Stderr, true, Envelope{
+			Command: "drift", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrInvalidArgument, "--json cannot be combined with --format "+format),
+		})
+	}
+	effectiveJSON := jsonMode || format == "json"
+
 	rawStatuses := SplitCommaOrRepeat(pf.Multi["--status"])
 	statusFilter := make([]string, 0, len(rawStatuses))
 	for _, rs := range rawStatuses {
 		up := strings.ToUpper(strings.TrimSpace(rs))
 		if !errs.IsValidDriftStatus(up) {
-			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			return WriteResponse(a.Stdout, a.Stderr, effectiveJSON, Envelope{
 				Command: "drift", OK: false, ExitCode: errs.ExitError,
 				Error: errs.New(errs.ErrInvalidArgument, "invalid --status value: "+rs),
 			})
@@ -97,7 +122,16 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 		ok = false
 	}
 
-	return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+	if format == "markdown" {
+		renderMarkdownDrift(a.Stdout, report, report.Warnings)
+		return exitCode
+	}
+	if format == "github" {
+		renderGitHubDrift(a.Stdout, report, report.Warnings)
+		return exitCode
+	}
+
+	return WriteResponse(a.Stdout, a.Stderr, effectiveJSON, Envelope{
 		Command:  "drift",
 		OK:       ok,
 		ExitCode: exitCode,

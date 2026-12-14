@@ -158,3 +158,88 @@ func (b *BatchObjectReader) Close() error {
 	_ = b.stdin.Close()
 	return b.cmd.Wait()
 }
+
+// EmptyTreeSHA is Git's universal canonical empty tree SHA-1 object ID.
+const EmptyTreeSHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+// DiffUnified computes a unified diff between baseCommit and targetCommit restricted to pathspec
+// via `git diff --no-ext-diff --no-color -U<context> <base> <target> -- <pathspec>`.
+func (r *Runner) DiffUnified(ctx context.Context, opts RunOptions, baseCommit, targetCommit, pathspec string, contextLines int) (string, []string, error) {
+	if contextLines < 0 {
+		contextLines = 3
+	}
+	if baseCommit == "" {
+		baseCommit = EmptyTreeSHA
+	}
+	args := []string{"diff", "--no-ext-diff", "--no-color", fmt.Sprintf("-U%d", contextLines), baseCommit, targetCommit}
+	res, err := r.RunWithPathspecs(ctx, opts, args, []string{pathspec})
+	if err != nil {
+		return "", nil, errs.Wrap(errs.ErrGitCommandFailed, "git diff failed: "+res.StderrStr(), err)
+	}
+	nameRes, nameErr := r.RunWithPathspecs(ctx, opts, []string{"diff", "--no-ext-diff", "--name-only", "-z", baseCommit, targetCommit}, []string{pathspec})
+	var changed []string
+	if nameErr == nil && len(nameRes.Stdout) > 0 {
+		for _, tok := range bytes.Split(nameRes.Stdout, []byte{0}) {
+			if len(tok) == 0 {
+				continue
+			}
+			changed = append(changed, norm.NFC.String(strings.ReplaceAll(string(tok), "\\", "/")))
+		}
+	}
+	return string(res.Stdout), changed, nil
+}
+
+// LogCommitsForPath lists up to maxCount commit SHAs touching pathspec reachable from targetCommit.
+func (r *Runner) LogCommitsForPath(ctx context.Context, opts RunOptions, targetCommit, pathspec string, maxCount int) ([]string, error) {
+	if maxCount <= 0 {
+		maxCount = 50
+	}
+	args := []string{"log", fmt.Sprintf("-n%d", maxCount), "--format=%H", targetCommit}
+	res, err := r.RunWithPathspecs(ctx, opts, args, []string{pathspec})
+	if err != nil {
+		return nil, errs.Wrap(errs.ErrGitCommandFailed, "git log failed: "+res.StderrStr(), err)
+	}
+	var commits []string
+	for _, line := range strings.Split(strings.TrimSpace(string(res.Stdout)), "\n") {
+		sha := strings.TrimSpace(line)
+		if sha != "" {
+			commits = append(commits, sha)
+		}
+	}
+	return commits, nil
+}
+
+// GitVersion returns the raw version string and parsed (major, minor) from `git --version`.
+func (r *Runner) GitVersion(ctx context.Context) (raw string, major, minor int, err error) {
+	res, runErr := r.Run(ctx, RunOptions{}, "--version")
+	if runErr != nil {
+		return "", 0, 0, errs.Wrap(errs.ErrGitCommandFailed, "git executable unavailable: "+res.StderrStr(), runErr)
+	}
+	raw = res.StdoutStr()
+	// Expected format: "git version 2.43.0..."
+	fields := strings.Fields(raw)
+	for _, f := range fields {
+		parts := strings.Split(f, ".")
+		if len(parts) >= 2 {
+			maj, e1 := strconv.Atoi(parts[0])
+			min, e2 := strconv.Atoi(parts[1])
+			if e1 == nil && e2 == nil {
+				return raw, maj, min, nil
+			}
+		}
+	}
+	return raw, 0, 0, nil
+}
+
+// CheckRemoteAccess probes remote URL reachability non-interactively via `git ls-remote --heads <url>`.
+func (r *Runner) CheckRemoteAccess(ctx context.Context, remoteURL string) error {
+	res, err := r.Run(ctx, RunOptions{Network: true}, "ls-remote", "--heads", remoteURL)
+	if err != nil {
+		stderr := res.StderrStr()
+		if ClassifyAuthError(stderr) {
+			return errs.Wrap(errs.ErrAuthRequired, "remote authentication failed: "+stderr, err)
+		}
+		return errs.Wrap(errs.ErrGitCommandFailed, "remote access failed: "+stderr, err)
+	}
+	return nil
+}
