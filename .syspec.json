@@ -5,7 +5,7 @@
     "mode": "remote",
     "url": "https://github.com/andreac998/Git-SySpec-specs.git",
     "pinnedRef": "main",
-    "resolvedCommit": "a87df1bf314bc1c47cb0ad1b5a343cd06a6bba5f",
+    "resolvedCommit": "f6d8a5c2cbd76e7cf81f0f819c022055ad8d2c70",
     "specRoots": [
       "specs/00-architecture.md",
       "specs/01-cli-contract.md",
@@ -182,15 +182,22 @@
     {
       "specPath": "specs/07-v03-distribution.md",
       "kind": "file",
-      "specSha256": "f1565bd057c2dae4602d34f33fa7ab5c5fe78be50f0c2001dff57c8d6d259c59",
+      "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
-      "markedAt": "2026-12-14T14:52:08Z",
+      "commitSha": "3e2558dde50ab9319a2ee4217ee0b57aac2ddc9d",
+      "markedAt": "2026-12-14T15:17:42Z",
       "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
         ".goreleaser.yaml",
         "README.md"
       ],
       "history": [
+        {
+          "specSha256": "f1565bd057c2dae4602d34f33fa7ab5c5fe78be50f0c2001dff57c8d6d259c59",
+          "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
+          "markedAt": "2026-12-14T14:52:08Z"
+        },
         {
           "specSha256": "f1565bd057c2dae4602d34f33fa7ab5c5fe78be50f0c2001dff57c8d6d259c59",
           "commitSha": "5b5f562cc5244d475db4161b82f1040581b2dab6",
