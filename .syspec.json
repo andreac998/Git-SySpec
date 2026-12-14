@@ -5,19 +5,9 @@
     "mode": "remote",
     "url": "https://github.com/andreac998/Git-SySpec-specs.git",
     "pinnedRef": "main",
-    "resolvedCommit": "346b22c5975f44da58684959ad9725aac8e73a0f",
+    "resolvedCommit": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
     "specRoots": [
-      "specs/00-architecture.md",
-      "specs/01-cli-contract.md",
-      "specs/02-git-context.md",
-      "specs/03-canon-hashing.md",
-      "specs/04-storage-locking.md",
-      "specs/05-commands-core.md",
-      "specs/06-v02-ergonomics-pr.md",
-      "specs/07-v03-distribution.md",
-      "specs/08-v04-workflow-ergonomics.md",
-      "specs/09-v04-registry-publishing.md",
-      "specs/10-v05-agents-md-guidelines.md"
+      "specs/**/*.md"
     ],
     "filters": {
       "include": [
@@ -439,6 +429,34 @@
           "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
           "markedAt": "2026-12-14T15:53:45Z"
         }
+      ]
+    },
+    {
+      "specPath": "specs/19-v06-spec-lifecycle-discovery.md",
+      "kind": "file",
+      "specSha256": "dc95883d67f98fc0347003641bffd054fcda68ac29ba61cb4378b7136384d0f5",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "ee9473e1a6d480f4daed6606869ff102040e5a2b",
+      "markedAt": "2026-12-14T21:21:31Z",
+      "files": [
+        "internal/agentmd/injector.go",
+        "internal/cli/app.go",
+        "internal/cli/cmd_drift.go",
+        "internal/cli/cmd_init.go",
+        "internal/cli/cmd_start.go",
+        "internal/cli/human.go",
+        "internal/cli/human_test.go",
+        "internal/config/schema.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/start.go",
+        "internal/errs/codes.go",
+        "internal/gitx/context.go",
+        "internal/security/path.go",
+        "internal/security/security_test.go",
+        "internal/specs/index.go",
+        "internal/specs/remote.go",
+        "test/integration/integration_test.go",
+        "test/integration/spec19_test.go"
       ]
     }
   ]
