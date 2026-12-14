@@ -55,7 +55,7 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS --ignore-missing)
 
       - name: Upload release dist artifact for opt-in publish jobs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-dist
           path: |
