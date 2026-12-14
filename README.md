@@ -54,6 +54,8 @@ sha256sum -c SHA256SUMS --ignore-missing
   pip install git-syspec
   ```
 
+For maintainers: see [packaging/README.md](packaging/README.md) to enable opt-in automated publishing (`NPM_TOKEN`, `PYPI_API_TOKEN`, `HOMEBREW_TAP_GITHUB_TOKEN`).
+
 ### Install with Go
 
 ```bash

@@ -43,3 +43,76 @@ jobs:
           echo "$OUT"
           echo "$OUT" | grep -q '"version": "ci-smoke"'
           echo "$OUT" | grep -q '"license": "MIT"'
+
+  packaging-dry-run:
+    name: Packaging Dry-Run (npm, PyPI, Homebrew)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Setup Node & Python
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cross-compile 6 static targets & generate SHA256SUMS
+        run: |
+          VER="0.0.0-ci"
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            OS="${target%/*}"
+            ARCH="${target#*/}"
+            BIN="git-syspec"
+            if [[ "$OS" == "windows" ]]; then BIN="git-syspec.exe"; fi
+            SUB="dist/${OS}_${ARCH}"
+            mkdir -p "$SUB"
+            CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -ldflags "-s -w -X github.com/andreac998/Git-SySpec/internal/cli.Version=$VER" -o "$SUB/$BIN" ./cmd/git-syspec
+            cp LICENSE README.md "$SUB/"
+            if [[ "$OS" == "windows" ]]; then
+              (cd "$SUB" && zip -q "../git-syspec_${VER}_${OS}_${ARCH}.zip" .)
+            else
+              tar -czf "dist/git-syspec_${VER}_${OS}_${ARCH}.tar.gz" -C "$SUB" .
+            fi
+          done
+          (cd dist && sha256sum git-syspec_${VER}_*.tar.gz git-syspec_${VER}_*.zip > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+      - name: Verify npm platform packages generator
+        run: |
+          node packaging/npm/scripts/generate-platform-packages.js --version 0.0.0-ci --dist dist --out dist/npm --out-root dist/npm/git-syspec
+          for pkg in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64 win32-arm64 git-syspec; do
+            test -f "dist/npm/$pkg/LICENSE"
+            grep -q "Andrea Cozzolino" "dist/npm/$pkg/LICENSE"
+            test -f "dist/npm/$pkg/package.json"
+          done
+
+      - name: Verify PyPI platform wheel builder
+        run: |
+          python3 packaging/pypi/scripts/build_wheels.py --version 0.0.0-ci --dist dist --out dist/wheels
+          python3 -c '
+          import glob, zipfile
+          wheels = sorted(glob.glob("dist/wheels/*.whl"))
+          assert len(wheels) == 6, f"expected 6 wheels, got {len(wheels)}"
+          for w in wheels:
+              with zipfile.ZipFile(w) as zf:
+                  names = zf.namelist()
+                  lic = [n for n in names if n.endswith("/LICENSE")]
+                  assert lic, f"LICENSE missing in {w}"
+                  assert "Andrea Cozzolino" in zf.read(lic[0]).decode("utf-8")
+          print(f"Verified all {len(wheels)} PyPI wheels with MIT LICENSE.")
+          '
+
+      - name: Verify Homebrew formula generator
+        run: |
+          node packaging/homebrew/scripts/generate-formula.js --version 0.0.0-ci --sums dist/SHA256SUMS --out dist/Formula/git-syspec.rb
+          test -f dist/Formula/git-syspec.rb
+          ! grep -q "REPLACE_WITH_" dist/Formula/git-syspec.rb
+          grep -q 'version "0.0.0-ci"' dist/Formula/git-syspec.rb

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Build PEP-427 platform-specific wheels bundling prebuilt native git-syspec binaries.
 
-Zero third-party dependencies (stdlib only).
+Supports both GoReleaser v2 dist layout (`dist/git-syspec_<os>_<arch>*`) and flat
+(`dist/<os>_<arch>`). Zero third-party dependencies (stdlib only).
+
 Usage:
-  python3 packaging/pypi/scripts/build_wheels.py --version 0.3.0 --dist dist --out dist/wheels
+  python3 packaging/pypi/scripts/build_wheels.py --version 0.4.1 --dist dist --out dist/wheels
 """
 
 from __future__ import annotations
@@ -11,7 +13,6 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
-import os
 from pathlib import Path
 import zipfile
 
@@ -30,11 +31,22 @@ def _record_hash(data: bytes) -> str:
     return "sha256=" + base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
-def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag: str, dist_dir: Path, out_dir: Path) -> Path:
-    bin_src = dist_dir / f"{go_os}_{go_arch}" / bin_name
-    if not bin_src.exists():
-        raise FileNotFoundError(f"Missing binary: {bin_src}")
+def _find_binary(dist_dir: Path, go_os: str, go_arch: str, bin_name: str) -> Path:
+    flat = dist_dir / f"{go_os}_{go_arch}" / bin_name
+    if flat.exists():
+        return flat
+    prefix = f"git-syspec_{go_os}_{go_arch}"
+    if dist_dir.exists():
+        for entry in sorted(dist_dir.iterdir()):
+            if entry.is_dir() and (entry.name == prefix or entry.name.startswith(prefix + "_")):
+                cand = entry / bin_name
+                if cand.exists():
+                    return cand
+    raise FileNotFoundError(f"Missing binary for {go_os}/{go_arch} ({bin_name}) under {dist_dir}")
 
+
+def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag: str, dist_dir: Path, out_dir: Path) -> Path:
+    bin_src = _find_binary(dist_dir, go_os, go_arch, bin_name)
     init_src = Path("packaging/pypi/git_syspec/__init__.py")
     license_src = Path("LICENSE")
     readme_src = Path("README.md")
@@ -43,6 +55,8 @@ def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag:
     wheel_name = f"git_syspec-{version}-py3-none-{plat_tag}.whl"
     out_dir.mkdir(parents=True, exist_ok=True)
     wheel_path = out_dir / wheel_name
+
+    init_code = init_src.read_text(encoding="utf-8").replace('__version__ = "0.3.0"', f'__version__ = "{version}"').encode("utf-8")
 
     metadata = (
         "Metadata-Version: 2.1\n"
@@ -66,7 +80,7 @@ def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag:
     entry_points = b"[console_scripts]\ngit-syspec = git_syspec:main\n"
 
     entries: list[tuple[str, bytes, int]] = [
-        ("git_syspec/__init__.py", init_src.read_bytes(), 0o644),
+        ("git_syspec/__init__.py", init_code, 0o644),
         (f"git_syspec/bin/{bin_name}", bin_src.read_bytes(), 0o755),
         (f"{dist_info}/LICENSE", license_src.read_bytes(), 0o644),
         (f"{dist_info}/METADATA", metadata, 0o644),
@@ -91,7 +105,7 @@ def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", default="0.3.0")
+    parser.add_argument("--version", default="0.4.1")
     parser.add_argument("--dist", default="dist")
     parser.add_argument("--out", default="dist/wheels")
     args = parser.parse_args()

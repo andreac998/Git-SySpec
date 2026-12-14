@@ -12,12 +12,18 @@ jobs:
   release:
     name: Build & Publish Multi-OS Release
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Extract SemVer tag
+        id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -36,7 +42,6 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
       - name: Smoke test Linux binary from dist
         run: |
@@ -48,3 +53,157 @@ jobs:
           echo "$OUT" | grep -q "\"version\": \"$TAG_VER\""
           test -f dist/SHA256SUMS
           (cd dist && sha256sum -c SHA256SUMS --ignore-missing)
+
+      - name: Upload release dist artifact for opt-in publish jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dist
+          path: |
+            dist/git-syspec_*/*
+            dist/SHA256SUMS
+          retention-days: 1
+
+  publish-npm:
+    name: Publish npm Packages (opt-in)
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check NPM_TOKEN
+        id: check
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [[ -n "$NPM_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "NPM_TOKEN not configured; skipping npm publish cleanly."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout code
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Download release dist
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist
+          path: dist
+
+      - name: Setup Node.js
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Generate and publish npm packages
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          REL_VER: ${{ needs.release.outputs.version }}
+        run: |
+          node packaging/npm/scripts/generate-platform-packages.js --version "$REL_VER" --dist dist --out dist/npm --out-root dist/npm/git-syspec
+          for dir in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64 win32-arm64 git-syspec; do
+            (cd "dist/npm/$dir" && npm publish --access public --provenance)
+          done
+
+  publish-pypi:
+    name: Publish PyPI Wheels (opt-in)
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check PYPI_API_TOKEN
+        id: check
+        env:
+          PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [[ -n "$PYPI_API_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "PYPI_API_TOKEN not configured; skipping PyPI publish cleanly."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout code
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Download release dist
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist
+          path: dist
+
+      - name: Build platform wheels
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          REL_VER: ${{ needs.release.outputs.version }}
+        run: |
+          python3 packaging/pypi/scripts/build_wheels.py --version "$REL_VER" --dist dist --out dist/wheels
+
+      - name: Publish wheels to PyPI
+        if: steps.check.outputs.enabled == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          packages-dir: dist/wheels
+
+  publish-homebrew:
+    name: Publish Homebrew Tap Formula (opt-in)
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check HOMEBREW_TAP_GITHUB_TOKEN
+        id: check
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+        run: |
+          if [[ -n "$TAP_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "HOMEBREW_TAP_GITHUB_TOKEN not configured; skipping Homebrew tap publish cleanly."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout code
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Download release dist
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist
+          path: dist
+
+      - name: Generate and push Homebrew formula
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+          REL_VER: ${{ needs.release.outputs.version }}
+        run: |
+          node packaging/homebrew/scripts/generate-formula.js --version "$REL_VER" --sums dist/SHA256SUMS --out dist/Formula/git-syspec.rb
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/andreac998/homebrew-tap.git" tap-repo
+          mkdir -p tap-repo/Formula
+          cp dist/Formula/git-syspec.rb tap-repo/Formula/git-syspec.rb
+          cd tap-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet Formula/git-syspec.rb || [ -n "$(git status --porcelain Formula/git-syspec.rb)" ]; then
+            git add Formula/git-syspec.rb
+            git commit -m "git-syspec ${REL_VER}"
+            git push origin HEAD
+          fi

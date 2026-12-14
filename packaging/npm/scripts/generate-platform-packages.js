@@ -3,10 +3,13 @@
 
 /**
  * Generates the 6 immutable platform-specific @git-syspec/<os>-<arch> npm packages
- * from a GoReleaser/build dist directory without any postinstall network downloads.
+ * from either GoReleaser v2 dist layout (`dist/git-syspec_<os>_<arch>*`) or flat
+ * (`dist/<os>_<arch>`) without any postinstall network downloads.
+ *
+ * Optionally copies and stamps the root wrapper package (`git-syspec`) when --out-root is given.
  *
  * Usage:
- *   node packaging/npm/scripts/generate-platform-packages.js --version 0.3.0 --dist dist --out dist/npm
+ *   node packaging/npm/scripts/generate-platform-packages.js --version 0.4.1 --dist dist --out dist/npm [--out-root dist/npm/git-syspec]
  */
 const fs = require("fs");
 const path = require("path");
@@ -32,9 +35,28 @@ function mkdirp(dir) {
   fs.mkdirSync(dir);
 }
 
-const version = argValue("--version", "0.3.0");
+function findBinary(distDir, goOs, goArch, binName) {
+  // 1. Flat layout: dist/<os>_<arch>/<bin>
+  const flat = path.join(distDir, `${goOs}_${goArch}`, binName);
+  if (fs.existsSync(flat)) return flat;
+
+  // 2. GoReleaser v2 layout: dist/git-syspec_<os>_<arch>[_v1|_v8.0]/<bin>
+  if (fs.existsSync(distDir)) {
+    const prefix = `git-syspec_${goOs}_${goArch}`;
+    for (const entry of fs.readdirSync(distDir)) {
+      if (entry === prefix || entry.startsWith(prefix + "_")) {
+        const cand = path.join(distDir, entry, binName);
+        if (fs.existsSync(cand)) return cand;
+      }
+    }
+  }
+  return null;
+}
+
+const version = argValue("--version", "0.4.1");
 const distDir = path.resolve(argValue("--dist", "dist"));
 const outDir = path.resolve(argValue("--out", path.join(distDir, "npm")));
+const outRoot = argValue("--out-root", "");
 const licensePath = path.resolve("LICENSE");
 
 for (const t of TARGETS) {
@@ -43,12 +65,12 @@ for (const t of TARGETS) {
   const binDir = path.join(pkgDir, "bin");
   mkdirp(binDir);
 
-  const candidateSrc = path.join(distDir, `${t.goOs}_${t.goArch}`, t.bin);
-  if (!fs.existsSync(candidateSrc)) {
-    throw new Error(`Missing built binary for ${pkgName}: expected ${candidateSrc}`);
+  const srcBin = findBinary(distDir, t.goOs, t.goArch, t.bin);
+  if (!srcBin) {
+    throw new Error(`Missing built binary for ${pkgName} in ${distDir}`);
   }
   const dstBin = path.join(binDir, t.bin);
-  fs.copyFileSync(candidateSrc, dstBin);
+  fs.copyFileSync(srcBin, dstBin);
   if (t.os !== "win32") {
     fs.chmodSync(dstBin, 0o755);
   }
@@ -70,4 +92,19 @@ for (const t of TARGETS) {
   };
   fs.writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify(pkgJson, null, 2) + "\n", "utf8");
   console.log(`Generated ${pkgName}@${version} -> ${pkgDir}`);
+}
+
+if (outRoot) {
+  const rootDir = path.resolve(outRoot);
+  mkdirp(path.join(rootDir, "bin"));
+  const srcRoot = path.resolve("packaging/npm/git-syspec");
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(srcRoot, "package.json"), "utf8"));
+  rootPkg.version = version;
+  for (const key of Object.keys(rootPkg.optionalDependencies || {})) {
+    rootPkg.optionalDependencies[key] = version;
+  }
+  fs.writeFileSync(path.join(rootDir, "package.json"), JSON.stringify(rootPkg, null, 2) + "\n", "utf8");
+  fs.copyFileSync(path.join(srcRoot, "bin", "git-syspec.js"), path.join(rootDir, "bin", "git-syspec.js"));
+  fs.copyFileSync(licensePath, path.join(rootDir, "LICENSE"));
+  console.log(`Stamped root wrapper git-syspec@${version} -> ${rootDir}`);
 }
