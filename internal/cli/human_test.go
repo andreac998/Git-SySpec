@@ -83,4 +83,45 @@ func TestHumanRendererNoANSIAndReadableOutput(t *testing.T) {
 	if !strings.Contains(stdout.String(), "https://github.com/andreac998/Git-SySpec-specs/pull/1") {
 		t.Fatalf("human propose output missing PR URL:\n%s", stdout.String())
 	}
+
+	// Test sync and prune human output
+	stdout.Reset()
+	stderr.Reset()
+	WriteResponse(&stdout, &stderr, false, Envelope{
+		Command:  "sync",
+		OK:       true,
+		ExitCode: errs.ExitOK,
+		Data: &SyncResult{
+			Mode:           "remote",
+			PinnedRef:      "main",
+			PreviousCommit: "1111111111111111",
+			ResolvedCommit: "2222222222222222",
+			Updated:        true,
+			Staged:         true,
+			ConfigDirty:    true,
+			Pruned: &drift.PruneResult{
+				Removed: []drift.PruneEntry{{Branch: "syspec/old-merged", Reason: "merged"}},
+				Kept:    []drift.PruneEntry{{Branch: "syspec/still-open", Reason: "open"}},
+			},
+		},
+	})
+	if !strings.Contains(stdout.String(), "git-syspec sync:") || !strings.Contains(stdout.String(), "1 removed, 1 kept") {
+		t.Fatalf("human sync output invalid:\n%s", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	WriteResponse(&stdout, &stderr, false, Envelope{
+		Command:  "prune",
+		OK:       true,
+		ExitCode: errs.ExitOK,
+		Data: &drift.PruneResult{
+			DryRun:  true,
+			Removed: []drift.PruneEntry{{Branch: "syspec/old-merged", Reason: "merged"}},
+			Kept:    []drift.PruneEntry{{Branch: "syspec/still-open", Reason: "open"}},
+		},
+	})
+	if !strings.Contains(stdout.String(), "dry-run") || !strings.Contains(stdout.String(), "syspec/old-merged") {
+		t.Fatalf("human prune output invalid:\n%s", stdout.String())
+	}
 }

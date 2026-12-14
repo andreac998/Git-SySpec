@@ -91,6 +91,16 @@ func renderHuman(stdout, stderr io.Writer, env Envelope) int {
 			renderHumanPropose(stdout, st, res)
 			return env.ExitCode
 		}
+	case "sync":
+		if res, ok := env.Data.(*SyncResult); ok && res != nil {
+			renderHumanSync(stdout, st, res)
+			return env.ExitCode
+		}
+	case "prune":
+		if res, ok := env.Data.(*drift.PruneResult); ok && res != nil {
+			renderHumanPrune(stdout, st, res)
+			return env.ExitCode
+		}
 	case "init":
 		if m, ok := env.Data.(map[string]any); ok {
 			renderHumanInit(stdout, st, m)
@@ -239,6 +249,50 @@ func renderHumanPropose(w io.Writer, st styler, res *propose.Result) {
 	}
 	if res.DegradedCode != "" {
 		fmt.Fprintf(w, "  %s %s\n", st.wrap(ansiYellow, "degraded ["+res.DegradedCode+"]:"), res.DegradedMessage)
+	}
+}
+
+func renderHumanSync(w io.Writer, st styler, res *SyncResult) {
+	status := "up-to-date"
+	if res.Updated {
+		status = "updated"
+	}
+	fmt.Fprintf(w, "%s (%s, %s)\n", st.wrap(ansiGreen, "✓ git-syspec sync:"), res.Mode, status)
+	if res.PinnedRef != "" {
+		fmt.Fprintf(w, "  ref:     %s\n", res.PinnedRef)
+	}
+	fmt.Fprintf(w, "  commit:  %s -> %s\n", shortSHA(res.PreviousCommit), shortSHA(res.ResolvedCommit))
+	if res.RefDiverged {
+		fmt.Fprintf(w, "  %s\n", st.wrap(ansiYellow, "warning: non-fast-forward ref divergence accepted (--allow-diverged)"))
+	}
+	fmt.Fprintf(w, "  staged:  %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	if res.Pruned != nil {
+		fmt.Fprintf(w, "  pruned:  %d removed, %d kept\n", len(res.Pruned.Removed), len(res.Pruned.Kept))
+	}
+}
+
+func renderHumanPrune(w io.Writer, st styler, res *drift.PruneResult) {
+	prefix := "✓ git-syspec prune:"
+	if res.DryRun {
+		prefix = "! git-syspec prune (dry-run):"
+	}
+	fmt.Fprintf(w, "%s %d removed, %d kept\n", st.wrap(ansiGreen, prefix), len(res.Removed), len(res.Kept))
+	for _, r := range res.Removed {
+		label := r.Branch
+		if label == "" {
+			label = r.PatchPath
+		}
+		if label == "" {
+			label = r.MetaPath
+		}
+		fmt.Fprintf(w, "  - remove %s [%s]\n", label, r.Reason)
+	}
+	for _, k := range res.Kept {
+		label := k.Branch
+		if label == "" {
+			label = k.PatchPath
+		}
+		fmt.Fprintf(w, "  - keep   %s [%s]\n", label, k.Reason)
 	}
 }
 

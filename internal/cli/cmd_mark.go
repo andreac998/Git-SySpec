@@ -21,6 +21,8 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--spec"},
 		{Name: "--commit"},
 		{Name: "--files", Repeatable: true},
+		{Name: "--files-mode"},
+		{Name: "--watch", Repeatable: true},
 		{Name: "--shared-files", Repeatable: true},
 		{Name: "--stage", IsBool: true},
 		{Name: "--force-unlock", IsBool: true},
@@ -49,6 +51,17 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 	if err := security.ValidateCommitArg(commitArg); err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+		})
+	}
+
+	filesMode := strings.ToLower(strings.TrimSpace(pf.Strings["--files-mode"]))
+	if filesMode == "" {
+		filesMode = "replace"
+	}
+	if filesMode != "replace" && filesMode != "merge" {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrInvalidArgument, "--files-mode must be 'replace' or 'merge'"),
 		})
 	}
 
@@ -193,9 +206,34 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		trackedFiles = filtered
 	}
 
-	// Build updated mapping preserving compact history and optional per-spec sharedFiles
+	// Build updated mapping preserving compact history, optional --files-mode merge, watchedFiles, and per-spec sharedFiles
+	prev := cfg.FindMappingByPath(specCand.SpecPath)
+	if filesMode == "merge" && prev != nil && len(prev.Files) > 0 {
+		mergedSet := make(map[string]struct{}, len(prev.Files)+len(trackedFiles))
+		merged := make([]string, 0, len(prev.Files)+len(trackedFiles))
+		for _, f := range trackedFiles {
+			if _, dup := mergedSet[f]; !dup {
+				mergedSet[f] = struct{}{}
+				merged = append(merged, f)
+			}
+		}
+		for _, oldFile := range prev.Files {
+			if _, dup := mergedSet[oldFile]; dup {
+				continue
+			}
+			// Drop files that no longer exist in HEAD tree
+			if runner.PathExistsInTree(ctx, codeCtx.TopLevel, codeCtx.HeadSHA, oldFile) {
+				mergedSet[oldFile] = struct{}{}
+				merged = append(merged, oldFile)
+			}
+		}
+		sort.Strings(merged)
+		trackedFiles = merged
+	}
+
 	nowUTC := time.Now().UTC().Format(time.RFC3339)
 	perSpecShared := SplitCommaOrRepeat(pf.Multi["--shared-files"])
+	watchedFiles := SplitCommaOrRepeat(pf.Multi["--watch"])
 	newMapping := config.Mapping{
 		SpecPath:          specCand.SpecPath,
 		Kind:              specCand.Kind,
@@ -204,13 +242,17 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		CommitSHA:         commitSHA,
 		MarkedAt:          nowUTC,
 		Files:             trackedFiles,
+		WatchedFiles:      watchedFiles,
 		SharedFiles:       perSpecShared,
 		LFSPointer:        specCand.LFSPointer,
 	}
 
-	if prev := cfg.FindMappingByPath(specCand.SpecPath); prev != nil {
+	if prev != nil {
 		if len(perSpecShared) == 0 {
 			newMapping.SharedFiles = prev.SharedFiles
+		}
+		if len(watchedFiles) == 0 {
+			newMapping.WatchedFiles = prev.WatchedFiles
 		}
 		newMapping.History = append(newMapping.History, prev.History...)
 		if prev.CommitSHA != "" && (prev.CommitSHA != commitSHA || prev.SpecSHA256 != specCand.SpecSHA256) {
@@ -250,14 +292,16 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		ExitCode: errs.ExitOK,
 		Warnings: warnings,
 		Data: map[string]any{
-			"specPath":    newMapping.SpecPath,
-			"specSha256":  newMapping.SpecSHA256,
-			"commitSha":   newMapping.CommitSHA,
-			"markedAt":    newMapping.MarkedAt,
-			"mergeCommit": isMerge,
-			"files":       newMapping.Files,
-			"staged":      staged,
-			"configDirty": configDirty,
+			"specPath":     newMapping.SpecPath,
+			"specSha256":   newMapping.SpecSHA256,
+			"commitSha":    newMapping.CommitSHA,
+			"markedAt":     newMapping.MarkedAt,
+			"mergeCommit":  isMerge,
+			"filesMode":    filesMode,
+			"files":        newMapping.Files,
+			"watchedFiles": newMapping.WatchedFiles,
+			"staged":       staged,
+			"configDirty":  configDirty,
 		},
 	})
 }

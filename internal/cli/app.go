@@ -61,12 +61,16 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		return a.runMark(ctx, rest, jsonMode)
 	case "propose":
 		return a.runPropose(ctx, rest, jsonMode)
+	case "sync":
+		return a.runSync(ctx, rest, jsonMode)
+	case "prune":
+		return a.runPrune(ctx, rest, jsonMode)
 	default:
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command:  cmd,
 			OK:       false,
 			ExitCode: errs.ExitError,
-			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, mark, propose, version, help)"),
+			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, mark, propose, sync, prune, version, help)"),
 		})
 	}
 }
@@ -84,6 +88,8 @@ func (a *App) runHelp(jsonMode bool) int {
 					"drift",
 					"mark",
 					"propose",
+					"sync",
+					"prune",
 					"version",
 					"help",
 				},
@@ -99,7 +105,9 @@ Commands:
   init      Initialize or migrate .syspec.json, specs-repo (remote|embedded), and AGENT.md
   drift     Detect specification drift, open proposals, and repository anomalies
   mark      Bind a canonical specification (path or SHA-256) to a code commit
-  propose   Prepare an isolated spec update proposal (branch + patch, graceful push/PR degradation)
+  propose   Prepare an isolated spec update proposal (branch + patch, optional --push --create-pr)
+  sync      Fetch and advance specs resolvedCommit (with optional --ref, --stage, --prune)
+  prune     Remove merged or orphaned local proposal patches and syspec/* branches
   version   Print version information
   help      Show this help message
 

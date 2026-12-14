@@ -295,20 +295,26 @@ func Analyze(
 				}
 
 				// Heuristic (non-blocking by default, blocking with --strict-heuristics): CODE_SHIFTED
-				if item.Status == errs.StatusAligned && len(m.Files) > 0 {
+				if item.Status == errs.StatusAligned && (len(m.Files) > 0 || len(m.WatchedFiles) > 0) {
 					modifiedAfter, modErr := runner.FilesModifiedAfterCommit(ctx, codeCtx.TopLevel, m.CommitSHA)
 					if modErr == nil && len(modifiedAfter) > 0 {
 						effectiveShared := make([]string, 0, len(cfg.SharedFiles)+len(m.SharedFiles))
 						effectiveShared = append(effectiveShared, cfg.SharedFiles...)
 						effectiveShared = append(effectiveShared, m.SharedFiles...)
 
-						var shifted []string
+						mappedSet := make(map[string]struct{}, len(m.Files))
 						for _, f := range m.Files {
-							if canon.MatchesSharedRules(effectiveShared, f) {
+							mappedSet[f] = struct{}{}
+						}
+
+						var shifted []string
+						for modPath := range modifiedAfter {
+							if canon.MatchesSharedRules(effectiveShared, modPath) {
 								continue
 							}
-							if _, touched := modifiedAfter[f]; touched {
-								shifted = append(shifted, f)
+							_, inFiles := mappedSet[modPath]
+							if inFiles || (len(m.WatchedFiles) > 0 && canon.MatchesAny(m.WatchedFiles, modPath)) {
+								shifted = append(shifted, modPath)
 							}
 						}
 						if len(shifted) > 0 {

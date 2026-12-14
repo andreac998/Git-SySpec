@@ -799,3 +799,146 @@ func TestV020ErgonomicsStrictHeuristicsNegationAndEmbeddedNew(t *testing.T) {
 		t.Fatalf("human drift output failed: code=%d out=%s err=%s", hCode, humanOut.String(), humanErr.String())
 	}
 }
+
+func TestV040WorkflowErgonomicsMarkMergeSyncAndPrune(t *testing.T) {
+	tmp := t.TempDir()
+	specsBare := filepath.Join(tmp, "specs.git")
+	specsWork := filepath.Join(tmp, "specs-work")
+	codeDir := filepath.Join(tmp, "code")
+
+	_ = os.MkdirAll(specsBare, 0755)
+	runGit(t, specsBare, "init", "--bare")
+
+	initGitRepo(t, specsWork)
+	runGit(t, specsWork, "remote", "add", "origin", specsBare)
+	writeFile(t, filepath.Join(specsWork, "specs/a.md"), "# Spec A v1\n")
+	writeFile(t, filepath.Join(specsWork, "specs/b.md"), "# Spec B v1\n")
+	runGit(t, specsWork, "add", ".")
+	runGit(t, specsWork, "commit", "-m", "v1")
+	runGit(t, specsWork, "push", "origin", "main")
+
+	initGitRepo(t, codeDir)
+	writeFile(t, filepath.Join(codeDir, "mod/keep.go"), "package mod\n")
+	writeFile(t, filepath.Join(codeDir, "mod/drop.go"), "package mod\n")
+	writeFile(t, filepath.Join(codeDir, "watched/base.go"), "package watched\n")
+	runGit(t, codeDir, "add", ".")
+	runGit(t, codeDir, "commit", "-m", "c1")
+	c1 := runGit(t, codeDir, "rev-parse", "HEAD")
+
+	code, _, _ := runSyspec(t, codeDir, "init", "--mode", "remote", "--remote", specsBare, "--ref", "main", "--json")
+	if code != 0 {
+		t.Fatal("init failed")
+	}
+
+	// 1. Mark specs/a.md on c1 with --watch "watched/**"
+	code, _, _ = runSyspec(t, codeDir, "mark", "--spec", "specs/a.md", "--commit", c1, "--files", "mod/keep.go,mod/drop.go", "--watch", "watched/**", "--json")
+	if code != 0 {
+		t.Fatal("initial mark failed")
+	}
+
+	// Delete mod/drop.go and add mod/extra.go, then mark with --files-mode merge -> must keep mod/keep.go, add mod/extra.go, and drop deleted mod/drop.go!
+	_ = os.Remove(filepath.Join(codeDir, "mod/drop.go"))
+	writeFile(t, filepath.Join(codeDir, "mod/extra.go"), "package mod\n")
+	runGit(t, codeDir, "add", "-A")
+	runGit(t, codeDir, "commit", "-m", "c2")
+	c2 := runGit(t, codeDir, "rev-parse", "HEAD")
+
+	code, markResp, _ := runSyspec(t, codeDir, "mark", "--spec", "specs/a.md", "--commit", c2, "--files", "mod/extra.go", "--files-mode", "merge", "--json")
+	if code != 0 || markResp.Data["filesMode"] != "merge" {
+		t.Fatalf("mark --files-mode merge failed: code=%d resp=%+v", code, markResp)
+	}
+	mergedFiles, _ := markResp.Data["files"].([]any)
+	if len(mergedFiles) != 2 || mergedFiles[0] != "mod/extra.go" || mergedFiles[1] != "mod/keep.go" {
+		t.Fatalf("expected merged [mod/extra.go mod/keep.go] dropping deleted mod/drop.go, got %+v", mergedFiles)
+	}
+
+	// 2. Add a brand-new file inside watched/** -> must trigger CODE_SHIFTED via watchedFiles!
+	writeFile(t, filepath.Join(codeDir, "watched/brand_new.go"), "package watched\n")
+	runGit(t, codeDir, "add", "watched/brand_new.go")
+	runGit(t, codeDir, "commit", "-m", "c3 watched")
+	_, driftResp, _ := runSyspec(t, codeDir, "drift", "--json")
+	if !hasSignal(findSpec(t, driftResp, "specs/a.md"), errs.StatusCodeShifted) {
+		t.Fatalf("expected CODE_SHIFTED from watchedFiles glob, got %+v", findSpec(t, driftResp, "specs/a.md"))
+	}
+
+	// 3. Create two proposals: one will be merged upstream, one remains open
+	pFileA := filepath.Join(tmp, "p-a.md")
+	pFileB := filepath.Join(tmp, "p-b.md")
+	writeFile(t, pFileA, "# Spec A v2 merged\n")
+	writeFile(t, pFileB, "# Spec B v2 still open\n")
+
+	code, propA, _ := runSyspec(t, codeDir, "propose", "--spec", "specs/a.md", "--content-file", pFileA, "--push", "--json")
+	if code != 0 {
+		t.Fatalf("propose A failed: %+v", propA)
+	}
+	branchA, _ := propA.Data["branch"].(string)
+	patchA, _ := propA.Data["patchPath"].(string)
+
+	code, propB, _ := runSyspec(t, codeDir, "propose", "--spec", "specs/b.md", "--content-file", pFileB, "--push", "--json")
+	if code != 0 {
+		t.Fatalf("propose B failed: %+v", propB)
+	}
+	patchB, _ := propB.Data["patchPath"].(string)
+
+	// Merge branchA into specs main upstream
+	runGit(t, specsWork, "fetch", "origin")
+	runGit(t, specsWork, "merge", "--no-ff", "-m", "merge prop A", "origin/"+branchA)
+	runGit(t, specsWork, "push", "origin", "main")
+
+	// 4. Run `git syspec sync --stage --json` -> advances resolvedCommit fast-forward
+	code, syncResp, _ := runSyspec(t, codeDir, "sync", "--stage", "--json")
+	if code != 0 || syncResp.Data["updated"] != true || syncResp.Data["staged"] != true {
+		t.Fatalf("sync failed: code=%d resp=%+v", code, syncResp)
+	}
+
+	// 5. Run `git syspec prune --dry-run --json` -> reports A removed, B kept, without deleting patchA yet
+	code, dryRes, _ := runSyspec(t, codeDir, "prune", "--dry-run", "--json")
+	if code != 0 {
+		t.Fatalf("prune --dry-run failed: %+v", dryRes)
+	}
+	remDry, _ := dryRes.Data["removed"].([]any)
+	keptDry, _ := dryRes.Data["kept"].([]any)
+	if len(remDry) != 1 || len(keptDry) != 1 {
+		t.Fatalf("expected 1 removed and 1 kept in dry-run, got %+v", dryRes.Data)
+	}
+	if _, err := os.Stat(patchA); err != nil {
+		t.Fatalf("dry-run deleted patchA!")
+	}
+
+	// 6. Run real `git syspec prune --json` -> physically removes patchA, preserves patchB
+	code, pruneRes, _ := runSyspec(t, codeDir, "prune", "--json")
+	if code != 0 {
+		t.Fatalf("prune failed: %+v", pruneRes)
+	}
+	if _, err := os.Stat(patchA); !os.IsNotExist(err) {
+		t.Fatalf("prune did not remove merged patchA")
+	}
+	if _, err := os.Stat(patchB); err != nil {
+		t.Fatalf("prune removed open patchB!")
+	}
+
+	// 7. Run `git syspec prune --all --json` -> removes remaining open patchB too
+	code, _, _ = runSyspec(t, codeDir, "prune", "--all", "--json")
+	if code != 0 {
+		t.Fatalf("prune --all failed")
+	}
+	if _, err := os.Stat(patchB); !os.IsNotExist(err) {
+		t.Fatalf("prune --all did not remove patchB")
+	}
+
+	// 8. Test REF_DIVERGED protection in `sync` vs `--allow-diverged`
+	runGit(t, specsWork, "reset", "--hard", "HEAD~1")
+	writeFile(t, filepath.Join(specsWork, "specs/a.md"), "# Rewritten history\n")
+	runGit(t, specsWork, "commit", "--amend", "-a", "-m", "force rewritten")
+	runGit(t, specsWork, "push", "--force", "origin", "main")
+
+	code, divResp, _ := runSyspec(t, codeDir, "sync", "--json")
+	if code != errs.ExitError || divResp.Error == nil || divResp.Error.Code != errs.CodeRefDiverged {
+		t.Fatalf("expected REF_DIVERGED error on non-ff sync, got code=%d resp=%+v", code, divResp)
+	}
+
+	code, allowResp, _ := runSyspec(t, codeDir, "sync", "--allow-diverged", "--json")
+	if code != 0 || allowResp.Data["refDiverged"] != true || allowResp.Data["updated"] != true {
+		t.Fatalf("expected sync --allow-diverged to succeed, got code=%d resp=%+v", code, allowResp)
+	}
+}
