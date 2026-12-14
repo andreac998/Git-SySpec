@@ -97,14 +97,18 @@
       "kind": "file",
       "specSha256": "f821570de179a7219ec924b72538e1f1806178bcad15ff050f46621cdff527c6",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
-      "markedAt": "2026-12-14T14:01:47Z",
+      "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
+      "markedAt": "2026-12-14T14:38:47Z",
       "files": [
         "internal/canon/canon_test.go",
-        "internal/canon/filters.go",
-        "internal/canon/hasher.go",
-        "internal/canon/lfs.go",
-        "internal/canon/multifile.go"
+        "internal/canon/filters.go"
+      ],
+      "history": [
+        {
+          "specSha256": "f821570de179a7219ec924b72538e1f1806178bcad15ff050f46621cdff527c6",
+          "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+          "markedAt": "2026-12-14T14:01:47Z"
+        }
       ]
     },
     {
@@ -112,18 +116,17 @@
       "kind": "file",
       "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
-      "markedAt": "2026-12-14T14:01:47Z",
+      "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
+      "markedAt": "2026-12-14T14:38:47Z",
       "files": [
-        "internal/config/config_test.go",
-        "internal/config/resolve.go",
-        "internal/config/schema.go",
-        "internal/config/store.go",
-        "internal/lock/atomic.go",
-        "internal/lock/lock.go",
-        "internal/lock/lock_test.go",
-        "internal/lock/proc_unix.go",
-        "internal/lock/proc_windows.go"
+        "internal/config/schema.go"
+      ],
+      "history": [
+        {
+          "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
+          "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+          "markedAt": "2026-12-14T14:01:47Z"
+        }
       ]
     },
     {
