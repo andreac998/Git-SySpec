@@ -483,6 +483,29 @@
       ]
     },
     {
+      "specPath": "specs/16-v08-mcp-server.md",
+      "kind": "file",
+      "specSha256": "aa675041eec453dc2168a746eec04316e66c12efe27be780f66fae1ae347c28f",
+      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "8ac11986573ad81056d74647bbd1d2c8540a8af4",
+      "markedAt": "2026-12-14T21:30:53Z",
+      "files": [
+        "docs/mcp.md",
+        "internal/cli/app.go",
+        "internal/cli/cmd_completion.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/cmd_mcp.go",
+        "internal/cli/cmd_sync.go",
+        "internal/cli/help.go",
+        "internal/cli/human.go",
+        "internal/drift/ops.go",
+        "internal/mcp/server.go",
+        "internal/mcp/server_test.go",
+        "test/integration/spec16_mcp_test.go"
+      ]
+    },
+    {
       "specPath": "specs/19-v06-spec-lifecycle-discovery.md",
       "kind": "file",
       "specSha256": "dc95883d67f98fc0347003641bffd054fcda68ac29ba61cb4378b7136384d0f5",
