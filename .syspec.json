@@ -562,6 +562,23 @@
       ]
     },
     {
+      "specPath": "specs/17-v08-human-first-docs-comparisons.md",
+      "kind": "file",
+      "specSha256": "52fd923fb641d87d0ef439dd44b8d6709058dedded672c5e4b0ffc1cabc1172a",
+      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "2536924b9a337c050b49dbda259aa5c164e08b51",
+      "markedAt": "2026-12-14T21:36:20Z",
+      "files": [
+        "README.md",
+        "docs/adoption-guide.md",
+        "docs/comparisons.md",
+        "docs/edge-cases.md",
+        "docs/how-it-works.md",
+        "test/integration/spec17_docs_links_test.go"
+      ]
+    },
+    {
       "specPath": "specs/19-v06-spec-lifecycle-discovery.md",
       "kind": "file",
       "specSha256": "dc95883d67f98fc0347003641bffd054fcda68ac29ba61cb4378b7136384d0f5",
