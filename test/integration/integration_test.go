@@ -703,3 +703,94 @@ func TestNativeGitSubcommandAndHookInterrupted(t *testing.T) {
 		t.Fatalf("expected HOOK_INTERRUPTED from failing pre-commit hook, got code=%d resp=%+v", code, resp)
 	}
 }
+
+func TestV020ErgonomicsStrictHeuristicsNegationAndEmbeddedNew(t *testing.T) {
+	tmp := t.TempDir()
+	codeDir := filepath.Join(tmp, "code")
+	initGitRepo(t, codeDir)
+	writeFile(t, filepath.Join(codeDir, "pkg/shared_ok.go"), "package pkg\nvar A = 1\n")
+	writeFile(t, filepath.Join(codeDir, "pkg/critical.go"), "package pkg\nvar B = 1\n")
+	runGit(t, codeDir, "add", ".")
+	runGit(t, codeDir, "commit", "-m", "initial")
+	headSHA := runGit(t, codeDir, "rev-parse", "HEAD")
+
+	// Global sharedFiles uses pkg/** EXCEPT !pkg/critical.go
+	code, _, _ := runSyspec(t, codeDir, "init", "--mode", "embedded", "--embedded-dir", ".specs",
+		"--shared-files", "pkg/**,!pkg/critical.go", "--json")
+	if code != 0 {
+		t.Fatal("init failed")
+	}
+	spDir := filepath.Join(codeDir, ".specs")
+	runGit(t, spDir, "config", "user.name", "Test User")
+	runGit(t, spDir, "config", "user.email", "test@example.com")
+	writeFile(t, filepath.Join(spDir, "core.md"), "# Core spec\n")
+	runGit(t, spDir, "add", ".")
+	runGit(t, spDir, "commit", "-m", "seed spec")
+
+	// Mark with literal --files matching touched files -> must deduplicate files in JSON response
+	code, markResp, _ := runSyspec(t, codeDir, "mark", "--spec", "core.md", "--commit", headSHA,
+		"--files", "pkg/shared_ok.go,pkg/critical.go", "--json")
+	if code != 0 {
+		t.Fatalf("mark failed: %+v", markResp)
+	}
+	filesList, _ := markResp.Data["files"].([]any)
+	if len(filesList) != 2 {
+		t.Fatalf("expected 2 deduplicated files in mark JSON response, got %+v", filesList)
+	}
+
+	// Modify pkg/shared_ok.go -> ignored by pkg/**
+	writeFile(t, filepath.Join(codeDir, "pkg/shared_ok.go"), "package pkg\nvar A = 2\n")
+	runGit(t, codeDir, "add", "pkg/shared_ok.go")
+	runGit(t, codeDir, "commit", "-m", "modify shared")
+	code, resp, _ := runSyspec(t, codeDir, "drift", "--fail-on-drift", "--strict-heuristics", "--json")
+	if code != 0 || hasSignal(findSpec(t, resp, "core.md"), errs.StatusCodeShifted) {
+		t.Fatalf("pkg/shared_ok.go should be ignored by sharedFiles: code=%d resp=%+v", code, resp)
+	}
+
+	// Modify pkg/critical.go -> negated by !pkg/critical.go, so triggers CODE_SHIFTED!
+	// Non-strict --fail-on-drift exits 0; --fail-on-drift --strict-heuristics exits 2!
+	writeFile(t, filepath.Join(codeDir, "pkg/critical.go"), "package pkg\nvar B = 2\n")
+	runGit(t, codeDir, "add", "pkg/critical.go")
+	runGit(t, codeDir, "commit", "-m", "modify critical")
+
+	code, resp, _ = runSyspec(t, codeDir, "drift", "--fail-on-drift", "--json")
+	if code != 0 || !hasSignal(findSpec(t, resp, "core.md"), errs.StatusCodeShifted) {
+		t.Fatalf("expected non-blocking CODE_SHIFTED exit 0 without --strict-heuristics, got code=%d resp=%+v", code, resp)
+	}
+	code, resp, _ = runSyspec(t, codeDir, "drift", "--fail-on-drift", "--strict-heuristics", "--json")
+	if code != errs.ExitDrift {
+		t.Fatalf("expected exit 2 with --fail-on-drift --strict-heuristics, got code=%d resp=%+v", code, resp)
+	}
+
+	// Propose --new in embedded mode + verify auto-filter after merge into specs main
+	newContent := filepath.Join(tmp, "new-emb.md")
+	writeFile(t, newContent, "# New Embedded Spec\n")
+	code, propResp, _ := runSyspec(t, codeDir, "propose", "--new", "--spec", "new-emb.md", "--content-file", newContent, "--json")
+	if code != 0 || propResp.Data["action"] != "created" {
+		t.Fatalf("embedded propose --new failed: code=%d resp=%+v", code, propResp)
+	}
+	propBranch, _ := propResp.Data["branch"].(string)
+
+	// Open proposal visible before merge
+	_, driftBefore, _ := runSyspec(t, codeDir, "drift", "--json")
+	openBefore, _ := driftBefore.Data["openProposals"].([]any)
+	if len(openBefore) != 1 {
+		t.Fatalf("expected 1 openProposal before merge, got %+v", openBefore)
+	}
+
+	// Merge proposal branch into embedded main -> openProposals must auto-filter it out!
+	runGit(t, spDir, "merge", "--no-ff", "-m", "merge proposal", propBranch)
+	_, driftAfter, _ := runSyspec(t, codeDir, "drift", "--json")
+	openAfter, _ := driftAfter.Data["openProposals"].([]any)
+	if len(openAfter) != 0 {
+		t.Fatalf("expected merged proposal to be auto-filtered from openProposals, got %+v", openAfter)
+	}
+
+	// Verify human-readable output (without --json) runs cleanly
+	var humanOut, humanErr bytes.Buffer
+	app := cli.NewApp(&humanOut, &humanErr, codeDir)
+	hCode := app.Run(context.Background(), []string{"drift"})
+	if hCode != 0 || !strings.Contains(humanOut.String(), "SPEC PATH") || !strings.Contains(humanOut.String(), "core.md") {
+		t.Fatalf("human drift output failed: code=%d out=%s err=%s", hCode, humanOut.String(), humanErr.String())
+	}
+}

@@ -13,6 +13,7 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 	pf, err := ParseFlags(args, []FlagSpec{
 		{Name: "--fetch", IsBool: true},
 		{Name: "--fail-on-drift", IsBool: true},
+		{Name: "--strict-heuristics", IsBool: true},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
 		{Name: "--json", IsBool: true},
@@ -62,7 +63,9 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
-	report, err := drift.Analyze(ctx, runner, codeCtx, cfg, idxRes)
+	report, err := drift.Analyze(ctx, runner, codeCtx, cfg, idxRes, drift.AnalyzeOptions{
+		StrictHeuristics: pf.Bools["--strict-heuristics"],
+	})
 	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command: "drift", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),

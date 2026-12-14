@@ -2,7 +2,6 @@ package cli
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"strings"
 
@@ -11,7 +10,7 @@ import (
 )
 
 // Version is the semantic version of git-syspec (overridable via -ldflags at build time).
-var Version = "0.1.1"
+var Version = "0.2.0"
 
 // Envelope is the strict JSON output contract written exclusively to stdout when --json is set.
 type Envelope struct {
@@ -43,23 +42,7 @@ func WriteResponse(stdout, stderr io.Writer, jsonMode bool, env Envelope) int {
 		return env.ExitCode
 	}
 
-	// Compact human-readable output (extended rich formatting is planned in v0.2.0)
-	for _, w := range env.Warnings {
-		fmt.Fprintf(stderr, "warning [%s]: %s\n", w.Code, w.Message)
-	}
-	if env.Error != nil {
-		fmt.Fprintf(stderr, "error [%s]: %s\n", env.Error.Code, env.Error.Message)
-		return env.ExitCode
-	}
-	if env.Data != nil {
-		raw, err := json.MarshalIndent(env.Data, "", "  ")
-		if err == nil {
-			fmt.Fprintln(stdout, string(raw))
-		}
-	} else {
-		fmt.Fprintf(stdout, "git-syspec %s: ok\n", env.Command)
-	}
-	return env.ExitCode
+	return renderHuman(stdout, stderr, env)
 }
 
 // HasJSONFlag scans raw CLI args before "--" so even argument parsing errors emit valid JSON.

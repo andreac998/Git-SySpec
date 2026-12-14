@@ -101,6 +101,38 @@ func MatchesAny(globs []string, posixPath string) bool {
 	return false
 }
 
+// MatchesSharedRules evaluates sharedFiles patterns supporting negation (`!pattern`).
+// A path is considered shared if it matches at least one positive pattern and does NOT
+// match any negation pattern (`!pattern`). Evaluation is deterministic and order-independent.
+func MatchesSharedRules(patterns []string, posixPath string) bool {
+	p := strings.TrimPrefix(strings.ReplaceAll(posixPath, "\\", "/"), "./")
+	matchedPositive := false
+	for _, raw := range patterns {
+		pat := strings.TrimSpace(raw)
+		if pat == "" || strings.HasPrefix(pat, "!") {
+			continue
+		}
+		if MatchGlob(pat, p) {
+			matchedPositive = true
+			break
+		}
+	}
+	if !matchedPositive {
+		return false
+	}
+	for _, raw := range patterns {
+		pat := strings.TrimSpace(raw)
+		if !strings.HasPrefix(pat, "!") {
+			continue
+		}
+		neg := strings.TrimSpace(strings.TrimPrefix(pat, "!"))
+		if neg != "" && MatchGlob(neg, p) {
+			return false
+		}
+	}
+	return true
+}
+
 // MatchGlob matches a POSIX path against a glob supporting '*', '?', and '**'.
 func MatchGlob(pattern, target string) bool {
 	pattern = strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(pattern), "\\", "/"), "./")

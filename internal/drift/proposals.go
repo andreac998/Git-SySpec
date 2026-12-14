@@ -42,12 +42,14 @@ type ProposalMeta struct {
 
 // DiscoverOpenProposals scans both `syspec/*` branches in specsRepoDir and local
 // proposal artifacts in `<codeGitDir>/syspec/proposals/` for cross-session continuity.
+// Proposals whose commitSha is already an ancestor of resolvedCommit (i.e. merged) are filtered out.
 func DiscoverOpenProposals(
 	ctx context.Context,
 	runner *gitx.Runner,
 	codeGitDir string,
 	specsMode string,
 	specsRepoDir string,
+	resolvedCommit string,
 ) []OpenProposal {
 	byBranch := make(map[string]*OpenProposal)
 	var patchOnly []OpenProposal
@@ -128,11 +130,33 @@ func DiscoverOpenProposals(
 		}
 	}
 
+	var repoOpts gitx.RunOptions
+	if specsMode == config.ModeRemote {
+		repoOpts.GitDir = specsRepoDir
+	} else {
+		repoOpts.Dir = specsRepoDir
+	}
+	isAlreadyMerged := func(commitSHA string) bool {
+		if specsRepoDir == "" || resolvedCommit == "" || commitSHA == "" {
+			return false
+		}
+		merged, err := runner.IsAncestor(ctx, repoOpts, commitSHA, resolvedCommit)
+		return err == nil && merged
+	}
+
 	out := make([]OpenProposal, 0, len(byBranch)+len(patchOnly))
 	for _, op := range byBranch {
+		if isAlreadyMerged(op.CommitSHA) {
+			continue
+		}
 		out = append(out, *op)
 	}
-	out = append(out, patchOnly...)
+	for _, op := range patchOnly {
+		if isAlreadyMerged(op.CommitSHA) {
+			continue
+		}
+		out = append(out, op)
+	}
 
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Branch != out[j].Branch {

@@ -46,6 +46,11 @@ type Report struct {
 	Warnings         []errs.Warning   `json:"-"`
 }
 
+// AnalyzeOptions controls optional drift evaluation behavior.
+type AnalyzeOptions struct {
+	StrictHeuristics bool
+}
+
 // Analyze compares the indexed specifications against `.syspec.json` mappings and Git history.
 func Analyze(
 	ctx context.Context,
@@ -53,7 +58,12 @@ func Analyze(
 	codeCtx *gitx.RepoContext,
 	cfg *config.Config,
 	indexRes *specs.IndexResult,
+	opts ...AnalyzeOptions,
 ) (*Report, error) {
+	var opt AnalyzeOptions
+	if len(opts) > 0 {
+		opt = opts[0]
+	}
 	rep := &Report{
 		Mode:            cfg.Specs.Mode,
 		PinnedRef:       cfg.Specs.PinnedRef,
@@ -284,13 +294,17 @@ func Analyze(
 					}
 				}
 
-				// Heuristic (non-blocking): CODE_SHIFTED
+				// Heuristic (non-blocking by default, blocking with --strict-heuristics): CODE_SHIFTED
 				if item.Status == errs.StatusAligned && len(m.Files) > 0 {
 					modifiedAfter, modErr := runner.FilesModifiedAfterCommit(ctx, codeCtx.TopLevel, m.CommitSHA)
 					if modErr == nil && len(modifiedAfter) > 0 {
+						effectiveShared := make([]string, 0, len(cfg.SharedFiles)+len(m.SharedFiles))
+						effectiveShared = append(effectiveShared, cfg.SharedFiles...)
+						effectiveShared = append(effectiveShared, m.SharedFiles...)
+
 						var shifted []string
 						for _, f := range m.Files {
-							if canon.MatchesAny(cfg.SharedFiles, f) {
+							if canon.MatchesSharedRules(effectiveShared, f) {
 								continue
 							}
 							if _, touched := modifiedAfter[f]; touched {
@@ -343,8 +357,8 @@ func Analyze(
 		return rep.Specs[i].SpecPath < rep.Specs[j].SpecPath
 	})
 
-	// Discover open proposals for cross-session anti-loop continuity
-	rep.OpenProposals = DiscoverOpenProposals(ctx, runner, codeCtx.GitDir, cfg.Specs.Mode, indexRes.SpecsRepoDir)
+	// Discover open proposals for cross-session anti-loop continuity (auto-filtering proposals already merged into resolvedCommit)
+	rep.OpenProposals = DiscoverOpenProposals(ctx, runner, codeCtx.GitDir, cfg.Specs.Mode, indexRes.SpecsRepoDir, indexRes.ResolvedCommit)
 
 	// Determine whether blocking drift exists (drives exit code 2 on --fail-on-drift)
 	if rep.RefDiverged {
@@ -354,6 +368,17 @@ func Analyze(
 		if errs.IsBlockingDriftStatus(item.Status) {
 			rep.HasBlockingDrift = true
 			break
+		}
+		if opt.StrictHeuristics {
+			for _, sig := range item.Signals {
+				if sig == errs.StatusCodeShifted || sig == errs.StatusRevertedCommit {
+					rep.HasBlockingDrift = true
+					break
+				}
+			}
+			if rep.HasBlockingDrift {
+				break
+			}
 		}
 	}
 

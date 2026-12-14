@@ -1,0 +1,271 @@
+package cli
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"strings"
+	"text/tabwriter"
+
+	"github.com/andreac998/Git-SySpec/internal/drift"
+	"github.com/andreac998/Git-SySpec/internal/errs"
+	"github.com/andreac998/Git-SySpec/internal/propose"
+)
+
+const (
+	ansiReset  = "\x1b[0m"
+	ansiBold   = "\x1b[1m"
+	ansiDim    = "\x1b[2m"
+	ansiRed    = "\x1b[31m"
+	ansiGreen  = "\x1b[32m"
+	ansiYellow = "\x1b[33m"
+	ansiCyan   = "\x1b[36m"
+)
+
+// supportsColor returns true only when w is an interactive TTY and NO_COLOR is unset.
+func supportsColor(w io.Writer) bool {
+	if strings.TrimSpace(os.Getenv("NO_COLOR")) != "" {
+		return false
+	}
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("TERM")), "dumb") {
+		return false
+	}
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	fi, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return (fi.Mode() & os.ModeCharDevice) != 0
+}
+
+type styler struct {
+	color bool
+}
+
+func (s styler) wrap(code, text string) string {
+	if !s.color || text == "" {
+		return text
+	}
+	return code + text + ansiReset
+}
+
+func (s styler) status(st string) string {
+	switch st {
+	case errs.StatusAligned:
+		return s.wrap(ansiGreen, "✓ "+st)
+	case errs.StatusSpecDrift, errs.StatusSpecRemoved, errs.StatusCommitOrphaned, errs.StatusCaseMismatch:
+		return s.wrap(ansiRed, "✗ "+st)
+	case errs.StatusSpecMoved, errs.StatusFilterChanged, errs.StatusShallowHistory:
+		return s.wrap(ansiYellow, "! "+st)
+	default:
+		return s.wrap(ansiCyan, st)
+	}
+}
+
+func renderHuman(stdout, stderr io.Writer, env Envelope) int {
+	st := styler{color: supportsColor(stdout)}
+	errSt := styler{color: supportsColor(stderr)}
+
+	for _, w := range env.Warnings {
+		fmt.Fprintf(stderr, "%s %s\n", errSt.wrap(ansiYellow, "warning ["+w.Code+"]:"), w.Message)
+	}
+	if env.Error != nil {
+		fmt.Fprintf(stderr, "%s %s\n", errSt.wrap(ansiRed, "error ["+env.Error.Code+"]:"), env.Error.Message)
+		return env.ExitCode
+	}
+
+	switch env.Command {
+	case "version":
+		fmt.Fprintf(stdout, "git-syspec %s (MIT License)\n", env.Version)
+		return env.ExitCode
+	case "drift":
+		if rep, ok := env.Data.(*drift.Report); ok && rep != nil {
+			renderHumanDrift(stdout, st, rep)
+			return env.ExitCode
+		}
+	case "propose":
+		if res, ok := env.Data.(*propose.Result); ok && res != nil {
+			renderHumanPropose(stdout, st, res)
+			return env.ExitCode
+		}
+	case "init":
+		if m, ok := env.Data.(map[string]any); ok {
+			renderHumanInit(stdout, st, m)
+			return env.ExitCode
+		}
+	case "mark":
+		if m, ok := env.Data.(map[string]any); ok {
+			renderHumanMark(stdout, st, m)
+			return env.ExitCode
+		}
+	}
+
+	fmt.Fprintf(stdout, "git-syspec %s: ok\n", env.Command)
+	return env.ExitCode
+}
+
+func renderHumanDrift(w io.Writer, st styler, rep *drift.Report) {
+	refPart := rep.PinnedRef
+	if refPart == "" {
+		refPart = "(local)"
+	}
+	fmt.Fprintf(w, "%s  mode=%s  ref=%s  commit=%s\n",
+		st.wrap(ansiBold, "git-syspec drift"),
+		rep.Mode,
+		refPart,
+		shortSHA(rep.ResolvedCommit),
+	)
+	if rep.UpdateAvailable {
+		flag := st.wrap(ansiYellow, "update available")
+		if rep.RefDiverged {
+			flag = st.wrap(ansiRed, "REF_DIVERGED (non-fast-forward)")
+		}
+		fmt.Fprintf(w, "  upstream: %s (%s)\n", shortSHA(rep.UpstreamLatest), flag)
+	}
+
+	dirtySummary := "clean"
+	if rep.CodeRepoDirty.Dirty {
+		dirtySummary = st.wrap(ansiYellow, formatDirtyFlags(rep.CodeRepoDirty.HasStaged, rep.CodeRepoDirty.HasUnstaged, rep.CodeRepoDirty.HasUntracked))
+	}
+	if rep.SpecsDirty != nil {
+		specsSum := "clean"
+		if rep.SpecsDirty.Dirty {
+			specsSum = st.wrap(ansiYellow, formatDirtyFlags(rep.SpecsDirty.HasStaged, rep.SpecsDirty.HasUnstaged, rep.SpecsDirty.HasUntracked))
+		}
+		fmt.Fprintf(w, "  working trees: code=%s  specs=%s\n", dirtySummary, specsSum)
+	} else {
+		fmt.Fprintf(w, "  code repo: %s\n", dirtySummary)
+	}
+
+	fmt.Fprintln(w)
+	if len(rep.Specs) == 0 {
+		fmt.Fprintln(w, "  (no specifications indexed)")
+	} else {
+		tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n",
+			st.wrap(ansiBold, "SPEC PATH"),
+			st.wrap(ansiBold, "STATUS"),
+			st.wrap(ansiBold, "COMMIT"),
+			st.wrap(ansiBold, "SIGNALS / DETAILS"),
+		)
+		for _, item := range rep.Specs {
+			var details []string
+			if len(item.Signals) > 0 {
+				details = append(details, strings.Join(item.Signals, ", "))
+			}
+			if item.ToPath != "" {
+				details = append(details, "-> "+item.ToPath)
+			}
+			if item.ActualCasePath != "" {
+				details = append(details, "disk: "+item.ActualCasePath)
+			}
+			if len(item.ShiftedFiles) > 0 {
+				details = append(details, "shifted: "+strings.Join(item.ShiftedFiles, ", "))
+			}
+			if item.RevertingCommit != "" {
+				details = append(details, "reverted by "+shortSHA(item.RevertingCommit))
+			}
+			detailStr := "-"
+			if len(details) > 0 {
+				detailStr = strings.Join(details, " | ")
+			}
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n",
+				item.SpecPath,
+				st.status(item.Status),
+				shortSHA(item.CommitSHA),
+				detailStr,
+			)
+		}
+		_ = tw.Flush()
+	}
+
+	if len(rep.OpenProposals) > 0 {
+		fmt.Fprintf(w, "\n%s (%d)\n", st.wrap(ansiBold, "Open Proposals:"), len(rep.OpenProposals))
+		for _, op := range rep.OpenProposals {
+			label := op.Branch
+			if op.SpecPath != "" {
+				label = op.SpecPath + " -> " + op.Branch
+			}
+			fmt.Fprintf(w, "  - %s [%s]\n", label, op.Source)
+		}
+	}
+}
+
+func renderHumanInit(w io.Writer, st styler, data map[string]any) {
+	fmt.Fprintf(w, "%s\n", st.wrap(ansiGreen, "✓ git-syspec initialized"))
+	fmt.Fprintf(w, "  config:   %v\n", data["configPath"])
+	fmt.Fprintf(w, "  mode:     %v\n", data["mode"])
+	if url, _ := data["url"].(string); url != "" {
+		fmt.Fprintf(w, "  remote:   %s (ref=%v, commit=%s)\n", url, data["pinnedRef"], shortSHA(fmt.Sprint(data["resolvedCommit"])))
+	}
+	if dir, _ := data["embeddedDir"].(string); dir != "" {
+		fmt.Fprintf(w, "  embedded: %s\n", dir)
+	}
+	fmt.Fprintf(w, "  preserved mappings: %v\n", data["preservedMappings"])
+}
+
+func renderHumanMark(w io.Writer, st styler, data map[string]any) {
+	fmt.Fprintf(w, "%s %v -> %s\n",
+		st.wrap(ansiGreen, "✓ marked"),
+		data["specPath"],
+		shortSHA(fmt.Sprint(data["commitSha"])),
+	)
+	fmt.Fprintf(w, "  specSha256:  %s\n", shortSHA(fmt.Sprint(data["specSha256"])))
+	fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", data["staged"], data["configDirty"])
+}
+
+func renderHumanPropose(w io.Writer, st styler, res *propose.Result) {
+	fmt.Fprintf(w, "%s %s (%s)\n",
+		st.wrap(ansiGreen, "✓ proposal "+res.Action+":"),
+		res.SpecPath,
+		res.Mode,
+	)
+	fmt.Fprintf(w, "  branch:  %s (%s)\n", res.Branch, shortSHA(res.CommitSHA))
+	if res.PatchPath != "" {
+		fmt.Fprintf(w, "  patch:   %s\n", res.PatchPath)
+	}
+	fmt.Fprintf(w, "  pushed:  %v\n", res.Pushed)
+	if res.PRURL != "" {
+		state := "created"
+		if res.PRUpdated {
+			state = "updated"
+		}
+		fmt.Fprintf(w, "  PR (%s): %s (%s)\n", res.PRProvider, res.PRURL, state)
+	} else if res.ManualPRURL != "" {
+		fmt.Fprintf(w, "  manual PR: %s\n", res.ManualPRURL)
+	}
+	if res.DegradedCode != "" {
+		fmt.Fprintf(w, "  %s %s\n", st.wrap(ansiYellow, "degraded ["+res.DegradedCode+"]:"), res.DegradedMessage)
+	}
+}
+
+func shortSHA(sha string) string {
+	s := strings.TrimSpace(sha)
+	if s == "" || s == "<nil>" {
+		return "-"
+	}
+	if len(s) > 10 {
+		return s[:10]
+	}
+	return s
+}
+
+func formatDirtyFlags(staged, unstaged, untracked bool) string {
+	var parts []string
+	if staged {
+		parts = append(parts, "staged")
+	}
+	if unstaged {
+		parts = append(parts, "unstaged")
+	}
+	if untracked {
+		parts = append(parts, "untracked")
+	}
+	if len(parts) == 0 {
+		return "dirty"
+	}
+	return "dirty(" + strings.Join(parts, ",") + ")"
+}

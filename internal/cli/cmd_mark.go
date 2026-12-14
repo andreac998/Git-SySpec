@@ -21,6 +21,7 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--spec"},
 		{Name: "--commit"},
 		{Name: "--files", Repeatable: true},
+		{Name: "--shared-files", Repeatable: true},
 		{Name: "--stage", IsBool: true},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
@@ -162,11 +163,15 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 	trackedFiles := touchedFiles
 	filesOverride := SplitCommaOrRepeat(pf.Multi["--files"])
 	if len(filesOverride) > 0 {
+		seenFiles := make(map[string]struct{})
 		filtered := make([]string, 0)
 		// First match globs against touchedFiles
 		for _, f := range touchedFiles {
 			if canon.MatchesAny(filesOverride, f) {
-				filtered = append(filtered, f)
+				if _, dup := seenFiles[f]; !dup {
+					seenFiles[f] = struct{}{}
+					filtered = append(filtered, f)
+				}
 			}
 		}
 		// If explicit literal paths (without wildcards) were provided, include them after bounds check
@@ -178,15 +183,19 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 						Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(pErr),
 					})
 				}
-				filtered = append(filtered, np)
+				if _, dup := seenFiles[np]; !dup {
+					seenFiles[np] = struct{}{}
+					filtered = append(filtered, np)
+				}
 			}
 		}
 		sort.Strings(filtered)
 		trackedFiles = filtered
 	}
 
-	// Build updated mapping preserving compact history
+	// Build updated mapping preserving compact history and optional per-spec sharedFiles
 	nowUTC := time.Now().UTC().Format(time.RFC3339)
+	perSpecShared := SplitCommaOrRepeat(pf.Multi["--shared-files"])
 	newMapping := config.Mapping{
 		SpecPath:          specCand.SpecPath,
 		Kind:              specCand.Kind,
@@ -195,10 +204,14 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		CommitSHA:         commitSHA,
 		MarkedAt:          nowUTC,
 		Files:             trackedFiles,
+		SharedFiles:       perSpecShared,
 		LFSPointer:        specCand.LFSPointer,
 	}
 
 	if prev := cfg.FindMappingByPath(specCand.SpecPath); prev != nil {
+		if len(perSpecShared) == 0 {
+			newMapping.SharedFiles = prev.SharedFiles
+		}
 		newMapping.History = append(newMapping.History, prev.History...)
 		if prev.CommitSHA != "" && (prev.CommitSHA != commitSHA || prev.SpecSHA256 != specCand.SpecSHA256) {
 			newMapping.History = append([]config.HistoryEntry{{

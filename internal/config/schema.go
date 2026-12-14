@@ -55,6 +55,7 @@ type Mapping struct {
 	CommitSHA         string         `json:"commitSha,omitempty"`
 	MarkedAt          string         `json:"markedAt,omitempty"`
 	Files             []string       `json:"files,omitempty"`
+	SharedFiles       []string       `json:"sharedFiles,omitempty"`
 	LFSPointer        bool           `json:"lfsPointer,omitempty"`
 	History           []HistoryEntry `json:"history,omitempty"`
 }
@@ -92,6 +93,7 @@ func (c *Config) Normalize() {
 			m.Kind = SpecKindFile
 		}
 		m.Files = dedupeSortedNFC(m.Files)
+		m.SharedFiles = dedupeSortedNFC(m.SharedFiles)
 		// Sort history descending by MarkedAt (UTC ISO-8601), deterministic tie-break by CommitSHA, SpecSHA256
 		sort.Slice(m.History, func(a, b int) bool {
 			if m.History[a].MarkedAt != m.History[b].MarkedAt {

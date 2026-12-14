@@ -151,3 +151,21 @@ func TestMultiFileFramingAndFilters(t *testing.T) {
 		t.Fatalf("default filter matching behaved unexpectedly")
 	}
 }
+
+func TestMatchesSharedRulesNegation(t *testing.T) {
+	// Even when sorted (!pattern comes before positive glob), negation must override positive match
+	rules := []string{"!internal/cli/cmd_mark.go", "internal/cli/**", "go.mod"}
+
+	if !MatchesSharedRules(rules, "go.mod") {
+		t.Fatalf("expected go.mod to be shared")
+	}
+	if !MatchesSharedRules(rules, "internal/cli/app.go") {
+		t.Fatalf("expected internal/cli/app.go to be shared")
+	}
+	if MatchesSharedRules(rules, "internal/cli/cmd_mark.go") {
+		t.Fatalf("expected !internal/cli/cmd_mark.go negation to override shared rule")
+	}
+	if MatchesSharedRules(rules, "internal/canon/hasher.go") {
+		t.Fatalf("expected unrelated file not to be shared")
+	}
+}
