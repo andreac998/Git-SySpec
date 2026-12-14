@@ -461,6 +461,28 @@
       ]
     },
     {
+      "specPath": "specs/13-v06-agent-presets-skills.md",
+      "kind": "file",
+      "specSha256": "725e802afb0cb8cad50ad5f21a1744bc791f66cbb14d12f42e3c885963db7871",
+      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "6b1412d9f28f957c4c0c5a1e72cc369f56417946",
+      "markedAt": "2026-12-14T21:27:57Z",
+      "files": [
+        "docs/agents/README.md",
+        "docs/agents/anti-loop-patterns.md",
+        "docs/agents/claude-code.md",
+        "docs/agents/copilot.md",
+        "docs/agents/cursor.md",
+        "internal/agentmd/presets.go",
+        "internal/agentmd/presets_test.go",
+        "internal/cli/cmd_init.go",
+        "internal/drift/analyzer.go",
+        "skills/git-syspec/SKILL.md",
+        "test/integration/spec13_test.go"
+      ]
+    },
+    {
       "specPath": "specs/19-v06-spec-lifecycle-discovery.md",
       "kind": "file",
       "specSha256": "dc95883d67f98fc0347003641bffd054fcda68ac29ba61cb4378b7136384d0f5",
