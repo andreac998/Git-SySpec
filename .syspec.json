@@ -257,8 +257,8 @@
       "kind": "file",
       "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "be5393fc53beefe098723919717cb93bfd32ca71",
-      "markedAt": "2026-12-14T18:09:14Z",
+      "commitSha": "8e52ed8fe40aa2a85336b0d0448196ffaced7545",
+      "markedAt": "2026-12-14T20:22:50Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
@@ -275,6 +275,11 @@
         "packaging/pypi/scripts/build_wheels.py"
       ],
       "history": [
+        {
+          "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
+          "commitSha": "be5393fc53beefe098723919717cb93bfd32ca71",
+          "markedAt": "2026-12-14T18:09:14Z"
+        },
         {
           "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
           "commitSha": "1df5b6df3a753230c12bf9542a18f34e040ff657",
@@ -355,8 +360,8 @@
       "kind": "file",
       "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "be5393fc53beefe098723919717cb93bfd32ca71",
-      "markedAt": "2026-12-14T18:09:16Z",
+      "commitSha": "8e52ed8fe40aa2a85336b0d0448196ffaced7545",
+      "markedAt": "2026-12-14T20:22:52Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
@@ -376,6 +381,11 @@
         "packaging/**"
       ],
       "history": [
+        {
+          "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
+          "commitSha": "be5393fc53beefe098723919717cb93bfd32ca71",
+          "markedAt": "2026-12-14T18:09:16Z"
+        },
         {
           "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
           "commitSha": "1df5b6df3a753230c12bf9542a18f34e040ff657",
