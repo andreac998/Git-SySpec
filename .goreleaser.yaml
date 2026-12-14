@@ -56,18 +56,19 @@ release:
   draft: false
   prerelease: auto
 
-brews:
-  - name: git-syspec
-    homepage: "https://github.com/andreac998/Git-SySpec"
-    description: "Git-native, language-agnostic CLI extension for syncing canonical specifications with code repositories (1:N)"
-    license: "MIT"
-    repository:
-      owner: andreac998
-      name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    skip_upload: auto
-    install: |
-      bin.install "git-syspec"
-    test: |
-      output = shell_output("#{bin}/git-syspec version --json")
-      assert_match "\"version\": \"#{version}\"", output
+# Optional Homebrew tap automation (enable after creating andreac998/homebrew-tap
+# and configuring HOMEBREW_TAP_GITHUB_TOKEN; formula template is in packaging/homebrew/git-syspec.rb):
+# brews:
+#   - name: git-syspec
+#     homepage: "https://github.com/andreac998/Git-SySpec"
+#     description: "Git-native, language-agnostic CLI extension for syncing canonical specifications with code repositories (1:N)"
+#     license: "MIT"
+#     repository:
+#       owner: andreac998
+#       name: homebrew-tap
+#       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+#     install: |
+#       bin.install "git-syspec"
+#     test: |
+#       output = shell_output("#{bin}/git-syspec version --json")
+#       assert_match "\"version\": \"#{version}\"", output

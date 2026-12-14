@@ -302,7 +302,7 @@ func proposeRemote(
 	}
 
 	allowUnchanged := action == "updated" && (opts.Push || opts.CreatePR)
-	commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, tmpWT, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
+	commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, codeCtx.TopLevel, tmpWT, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +388,7 @@ func proposeEmbedded(
 			return nil, err
 		}
 		allowUnchanged := action == "updated" && (opts.Push || opts.CreatePR)
-		commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, tmpWT, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
+		commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, codeCtx.TopLevel, tmpWT, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
 		if err != nil {
 			return nil, err
 		}
@@ -424,7 +424,7 @@ func proposeEmbedded(
 	}
 
 	allowUnchanged := action == "updated" && (opts.Push || opts.CreatePR)
-	commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, specsDir, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
+	commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, codeCtx.TopLevel, specsDir, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
 	if err != nil {
 		return nil, err
 	}
@@ -478,6 +478,7 @@ func applyProposalChanges(ctx context.Context, runner *gitx.Runner, workDir, spe
 func commitAndExportPatch(
 	ctx context.Context,
 	runner *gitx.Runner,
+	codeTopLevel string,
 	workDir string,
 	codeGitDir string,
 	specPath string,
@@ -500,7 +501,8 @@ func commitAndExportPatch(
 		}
 		unchanged = true
 	} else {
-		cRes, cErr := runner.Run(ctx, gitx.RunOptions{Dir: workDir}, "commit", "-m", commitMsg)
+		commitEnv := resolveCommitIdentityEnv(ctx, runner, codeTopLevel, workDir)
+		cRes, cErr := runner.Run(ctx, gitx.RunOptions{Dir: workDir, ExtraEnv: commitEnv}, "commit", "-m", commitMsg)
 		if cErr != nil {
 			return "", "", false, gitx.ClassifyCommitError(cRes.StderrStr(), cErr)
 		}
@@ -525,6 +527,40 @@ func commitAndExportPatch(
 	}
 
 	return commitSHA, patchPath, unchanged, nil
+}
+
+// resolveCommitIdentityEnv ensures git commit in ephemeral bare-cache worktrees succeeds
+// even when user.name/user.email are configured only on the code repo (e.g., CI runners).
+func resolveCommitIdentityEnv(ctx context.Context, runner *gitx.Runner, codeTopLevel, workDir string) []string {
+	nameRes, _ := runner.Run(ctx, gitx.RunOptions{Dir: workDir}, "config", "--get", "user.name")
+	emailRes, _ := runner.Run(ctx, gitx.RunOptions{Dir: workDir}, "config", "--get", "user.email")
+	name := nameRes.StdoutStr()
+	email := emailRes.StdoutStr()
+	if name != "" && email != "" {
+		return nil
+	}
+	if name == "" && codeTopLevel != "" {
+		if r, err := runner.Run(ctx, gitx.RunOptions{Dir: codeTopLevel}, "config", "--get", "user.name"); err == nil {
+			name = r.StdoutStr()
+		}
+	}
+	if email == "" && codeTopLevel != "" {
+		if r, err := runner.Run(ctx, gitx.RunOptions{Dir: codeTopLevel}, "config", "--get", "user.email"); err == nil {
+			email = r.StdoutStr()
+		}
+	}
+	if name == "" {
+		name = "git-syspec"
+	}
+	if email == "" {
+		email = "git-syspec@local"
+	}
+	return []string{
+		"GIT_AUTHOR_NAME=" + name,
+		"GIT_AUTHOR_EMAIL=" + email,
+		"GIT_COMMITTER_NAME=" + name,
+		"GIT_COMMITTER_EMAIL=" + email,
+	}
 }
 
 func saveProposalMetadata(codeGitDir string, meta drift.ProposalMeta) error {

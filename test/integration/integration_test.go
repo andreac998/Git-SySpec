@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -649,7 +650,11 @@ func TestNativeGitSubcommandAndHookInterrupted(t *testing.T) {
 	tmp := t.TempDir()
 	binDir := filepath.Join(tmp, "bin")
 	_ = os.MkdirAll(binDir, 0755)
-	binPath := filepath.Join(binDir, "git-syspec.exe")
+	binName := "git-syspec"
+	if runtime.GOOS == "windows" {
+		binName = "git-syspec.exe"
+	}
+	binPath := filepath.Join(binDir, binName)
 
 	// Build standalone binary into temp PATH
 	buildCmd := exec.Command("go", "build", "-o", binPath, "../../cmd/git-syspec")
