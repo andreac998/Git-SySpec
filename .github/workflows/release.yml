@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -86,7 +86,7 @@ jobs:
 
       - name: Checkout code
         if: steps.check.outputs.enabled == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download release dist
         if: steps.check.outputs.enabled == 'true'
@@ -140,7 +140,7 @@ jobs:
 
       - name: Checkout code
         if: steps.check.outputs.enabled == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download release dist
         if: steps.check.outputs.enabled == 'true'
@@ -186,7 +186,7 @@ jobs:
 
       - name: Checkout code
         if: steps.check.outputs.enabled == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download release dist
         if: steps.check.outputs.enabled == 'true'
