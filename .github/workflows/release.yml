@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Multi-OS Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run full test suite
+        run: go test -race -count=1 ./...
+
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+      - name: Smoke test Linux binary from dist
+        run: |
+          BIN="$(find dist -type f -name git-syspec -path '*linux_amd64*' | head -n 1)"
+          chmod +x "$BIN"
+          OUT="$("$BIN" version --json)"
+          echo "$OUT"
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          echo "$OUT" | grep -q "\"version\": \"$TAG_VER\""
+          test -f dist/SHA256SUMS
+          (cd dist && sha256sum -c SHA256SUMS --ignore-missing)

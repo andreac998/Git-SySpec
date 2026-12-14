@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run unit and integration tests
+        run: go test -race -count=1 ./...
+
+      - name: Build binary and smoke test native Git subcommand
+        shell: bash
+        run: |
+          BIN_DIR="$(pwd)/bin-smoke"
+          mkdir -p "$BIN_DIR"
+          EXT=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            EXT=".exe"
+          fi
+          CGO_ENABLED=0 go build -ldflags "-s -w -X github.com/andreac998/Git-SySpec/internal/cli.Version=ci-smoke" -o "$BIN_DIR/git-syspec$EXT" ./cmd/git-syspec
+          export PATH="$BIN_DIR:$PATH"
+          OUT="$(git syspec version --json)"
+          echo "$OUT"
+          echo "$OUT" | grep -q '"version": "ci-smoke"'
+          echo "$OUT" | grep -q '"license": "MIT"'

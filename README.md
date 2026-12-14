@@ -31,6 +31,29 @@ git syspec propose --spec specs/auth.md --content-file updated.md --message "Cla
 
 ## Installation & PATH Setup
 
+### Prebuilt Release Binaries (Recommended)
+
+Download the archive for your OS/architecture (`linux`/`darwin`/`windows` × `amd64`/`arm64`) from [GitHub Releases](https://github.com/andreac998/Git-SySpec/releases), verify against `SHA256SUMS`, and place `git-syspec` (`git-syspec.exe` on Windows) in a directory on your `PATH`.
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+### Package Manager Shims (Optional)
+
+- **Homebrew (macOS / Linux):**
+  ```bash
+  brew install andreac998/tap/git-syspec
+  ```
+- **npm (zero-postinstall platform packages):**
+  ```bash
+  npm install -g git-syspec
+  ```
+- **PyPI (`pip` / `uvx`):**
+  ```bash
+  pip install git-syspec
+  ```
+
 ### Install with Go
 
 ```bash

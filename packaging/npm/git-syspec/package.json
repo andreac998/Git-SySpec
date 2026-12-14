@@ -1,0 +1,38 @@
+{
+  "name": "git-syspec",
+  "version": "0.3.0",
+  "description": "Git-native, language-agnostic CLI extension for syncing canonical specifications with code repositories (1:N)",
+  "license": "MIT",
+  "author": "Andrea Cozzolino",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/andreac998/Git-SySpec.git"
+  },
+  "homepage": "https://github.com/andreac998/Git-SySpec#readme",
+  "keywords": [
+    "git",
+    "syspec",
+    "specs",
+    "drift",
+    "agentic-development",
+    "cli"
+  ],
+  "bin": {
+    "git-syspec": "./bin/git-syspec.js"
+  },
+  "files": [
+    "bin/git-syspec.js",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=16"
+  },
+  "optionalDependencies": {
+    "@git-syspec/darwin-arm64": "0.3.0",
+    "@git-syspec/darwin-x64": "0.3.0",
+    "@git-syspec/linux-arm64": "0.3.0",
+    "@git-syspec/linux-x64": "0.3.0",
+    "@git-syspec/win32-arm64": "0.3.0",
+    "@git-syspec/win32-x64": "0.3.0"
+  }
+}

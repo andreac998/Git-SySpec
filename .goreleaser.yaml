@@ -1,0 +1,73 @@
+version: 2
+
+project_name: git-syspec
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: git-syspec
+    main: ./cmd/git-syspec
+    binary: git-syspec
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X github.com/andreac998/Git-SySpec/internal/cli.Version={{.Version}}
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: "SHA256SUMS"
+  algorithm: sha256
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore\\(syspec\\):"
+
+release:
+  github:
+    owner: andreac998
+    name: Git-SySpec
+  draft: false
+  prerelease: auto
+
+brews:
+  - name: git-syspec
+    homepage: "https://github.com/andreac998/Git-SySpec"
+    description: "Git-native, language-agnostic CLI extension for syncing canonical specifications with code repositories (1:N)"
+    license: "MIT"
+    repository:
+      owner: andreac998
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    skip_upload: auto
+    install: |
+      bin.install "git-syspec"
+    test: |
+      output = shell_output("#{bin}/git-syspec version --json")
+      assert_match "\"version\": \"#{version}\"", output

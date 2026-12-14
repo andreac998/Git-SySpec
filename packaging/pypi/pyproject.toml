@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "git-syspec"
+version = "0.3.0"
+description = "Git-native, language-agnostic CLI extension for syncing canonical specifications with code repositories (1:N)"
+readme = "../../README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+authors = [
+  { name = "Andrea Cozzolino" }
+]
+keywords = ["git", "syspec", "specs", "drift", "cli"]
+
+[project.urls]
+Homepage = "https://github.com/andreac998/Git-SySpec"
+Repository = "https://github.com/andreac998/Git-SySpec"
+
+[project.scripts]
+git-syspec = "git_syspec:main"

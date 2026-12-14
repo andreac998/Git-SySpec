@@ -10,7 +10,7 @@ import (
 )
 
 // Version is the semantic version of git-syspec (overridable via -ldflags at build time).
-var Version = "0.2.0"
+var Version = "0.3.0"
 
 // Envelope is the strict JSON output contract written exclusively to stdout when --json is set.
 type Envelope struct {
