@@ -5,7 +5,7 @@
     "mode": "remote",
     "url": "https://github.com/andreac998/Git-SySpec-specs.git",
     "pinnedRef": "main",
-    "resolvedCommit": "f6d8a5c2cbd76e7cf81f0f819c022055ad8d2c70",
+    "resolvedCommit": "7ed88fcf31a56973ce36ea86d63f5460c205fead",
     "specRoots": [
       "specs/00-architecture.md",
       "specs/01-cli-contract.md",
@@ -14,7 +14,9 @@
       "specs/04-storage-locking.md",
       "specs/05-commands-core.md",
       "specs/06-v02-ergonomics-pr.md",
-      "specs/07-v03-distribution.md"
+      "specs/07-v03-distribution.md",
+      "specs/08-v04-workflow-ergonomics.md",
+      "specs/09-v04-registry-publishing.md"
     ],
     "filters": {
       "include": [
@@ -61,12 +63,23 @@
       "kind": "file",
       "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
-      "markedAt": "2026-12-14T14:52:07Z",
+      "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
+      "markedAt": "2026-12-14T15:27:07Z",
       "files": [
+        "internal/cli/app.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/cmd_prune.go",
+        "internal/cli/cmd_sync.go",
+        "internal/cli/human.go",
+        "internal/cli/human_test.go",
         "internal/cli/output.go"
       ],
       "history": [
+        {
+          "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
+          "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
+          "markedAt": "2026-12-14T14:52:07Z"
+        },
         {
           "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
           "commitSha": "5b5f562cc5244d475db4161b82f1040581b2dab6",
@@ -122,12 +135,17 @@
       "kind": "file",
       "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
-      "markedAt": "2026-12-14T14:38:47Z",
+      "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
+      "markedAt": "2026-12-14T15:27:07Z",
       "files": [
         "internal/config/schema.go"
       ],
       "history": [
+        {
+          "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
+          "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
+          "markedAt": "2026-12-14T14:38:47Z"
+        },
         {
           "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
           "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
@@ -140,13 +158,20 @@
       "kind": "file",
       "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
-      "markedAt": "2026-12-14T14:52:07Z",
+      "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
+      "markedAt": "2026-12-14T15:27:08Z",
       "files": [
+        "internal/drift/analyzer.go",
+        "internal/drift/prune.go",
         "internal/propose/engine.go",
         "test/integration/integration_test.go"
       ],
       "history": [
+        {
+          "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
+          "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
+          "markedAt": "2026-12-14T14:52:07Z"
+        },
         {
           "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
           "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
@@ -164,14 +189,28 @@
       "kind": "file",
       "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
-      "markedAt": "2026-12-14T14:52:08Z",
+      "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
+      "markedAt": "2026-12-14T15:27:09Z",
       "files": [
+        "internal/cli/app.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/cmd_prune.go",
+        "internal/cli/cmd_sync.go",
+        "internal/cli/human.go",
+        "internal/cli/human_test.go",
         "internal/cli/output.go",
+        "internal/config/schema.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/prune.go",
         "internal/propose/engine.go",
         "test/integration/integration_test.go"
       ],
       "history": [
+        {
+          "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
+          "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
+          "markedAt": "2026-12-14T14:52:08Z"
+        },
         {
           "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
           "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
@@ -203,6 +242,32 @@
           "commitSha": "5b5f562cc5244d475db4161b82f1040581b2dab6",
           "markedAt": "2026-12-14T14:41:22Z"
         }
+      ]
+    },
+    {
+      "specPath": "specs/08-v04-workflow-ergonomics.md",
+      "kind": "file",
+      "specSha256": "be3267c5b7a9f60488f82656ea8b5278f0bdadd0c19ffcbd62e3df23f33f6848",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
+      "markedAt": "2026-12-14T15:27:06Z",
+      "files": [
+        "internal/cli/app.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/cmd_prune.go",
+        "internal/cli/cmd_sync.go",
+        "internal/cli/human.go",
+        "internal/cli/human_test.go",
+        "internal/cli/output.go",
+        "internal/config/schema.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/prune.go",
+        "test/integration/integration_test.go"
+      ],
+      "watchedFiles": [
+        "internal/cli/cmd_prune.go",
+        "internal/cli/cmd_sync.go",
+        "internal/drift/prune.go"
       ]
     }
   ]
