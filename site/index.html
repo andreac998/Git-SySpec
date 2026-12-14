@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>git-syspec — Sync Your Spec Git</title>
+  <meta name="description" content="Git-native CLI extension and built-in MCP server that keeps canonical specifications cryptographically synchronized with one or more code repositories (1:N). Zero cloud, single static binary, MIT licensed." />
+  <meta property="og:title" content="git-syspec — Sync Your Spec Git" />
+  <meta property="og:description" content="Keep canonical specifications cryptographically synchronized with 1:N code repositories, CI pipelines, and AI coding agents." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://andreac998.github.io/Git-SySpec/" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/andreac998/Git-SySpec/main/assets/social-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="favicon.svg" alt="" width="26" height="26" />
+        <span class="brand-name">git-syspec</span>
+        <span class="version-pill">v0.6.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#compare">Why</a>
+        <a href="#topology">1:N Topology</a>
+        <a href="#lifecycle">Lifecycle</a>
+        <a href="#agents">Agents &amp; MCP</a>
+        <a href="#ecosystem">Ecosystem</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/andreac998/Git-SySpec/blob/main/docs/quickstart.md" target="_blank" rel="noopener">Docs</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/andreac998/Git-SySpec" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Git-Native Spec Sync &middot; Zero Cloud &middot; Single Static Binary
+          </div>
+          <h1>Keep specs &amp; code <span class="gradient-text">cryptographically</span> in sync.</h1>
+          <p class="lead">
+            Specifications silently rot while code moves on &mdash; and AI coding agents build on stale requirements.
+            <code>git-syspec</code> extends Git with <code>1:N</code> drift detection, zero-checkout diffs, team <code>BUILDING</code> coordination, and a native MCP server.
+          </p>
+
+          <!-- 1-click Copy Install Box -->
+          <div class="install-card" role="region" aria-label="Install git-syspec">
+            <div class="install-tabs" role="tablist">
+              <button class="install-tab active" role="tab" aria-selected="true" data-pm="brew">Homebrew</button>
+              <button class="install-tab" role="tab" aria-selected="false" data-pm="npm">npm</button>
+              <button class="install-tab" role="tab" aria-selected="false" data-pm="pypi">PyPI</button>
+              <button class="install-tab" role="tab" aria-selected="false" data-pm="go">Go</button>
+            </div>
+            <div class="install-cmd-row">
+              <span class="prompt-symbol" aria-hidden="true">$</span>
+              <code id="install-command">brew install andreac998/tap/git-syspec</code>
+              <button id="copy-install-btn" class="copy-btn" type="button" aria-label="Copy install command">
+                <svg class="icon-copy" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+                <span class="copy-label">Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="https://github.com/andreac998/Git-SySpec/blob/main/docs/quickstart.md" target="_blank" rel="noopener">
+              5-Minute Quickstart &rarr;
+            </a>
+            <a class="btn btn-secondary" href="https://codespaces.new/andreac998/git-syspec-starter?quickstart=1" target="_blank" rel="noopener">
+              Try in Codespaces
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/andreac998/Git-SySpec/releases/latest" target="_blank" rel="noopener">
+              SHA256SUMS Releases
+            </a>
+          </div>
+        </div>
+
+        <!-- Animated 12-Second Interactive Terminal Demo -->
+        <div class="hero-terminal">
+          <div class="terminal-window" role="region" aria-label="Interactive git-syspec CLI demo">
+            <div class="terminal-header">
+              <div class="window-dots" aria-hidden="true">
+                <span class="dot red"></span>
+                <span class="dot yellow"></span>
+                <span class="dot green"></span>
+              </div>
+              <div class="terminal-title">zsh &mdash; ~/acme/payments-api</div>
+              <div class="terminal-controls">
+                <button id="demo-toggle" class="term-btn" type="button" title="Pause or resume animation">Pause</button>
+                <button id="demo-replay" class="term-btn" type="button" title="Replay demo">Replay</button>
+              </div>
+            </div>
+            <div id="terminal-body" class="terminal-body" aria-live="polite"></div>
+            <div class="terminal-footer">
+              <div class="step-pills" role="tablist" aria-label="Demo steps">
+                <button class="step-pill active" data-step="0">1. drift</button>
+                <button class="step-pill" data-step="1">2. diff</button>
+                <button class="step-pill" data-step="2">3. commit &amp; mark</button>
+                <button class="step-pill" data-step="3">4. ✓ ALIGNED</button>
+              </div>
+              <div class="progress-track" aria-hidden="true">
+                <div id="demo-progress" class="progress-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trust Strip -->
+      <div class="container">
+        <div class="trust-strip">
+          <div class="trust-item"><span class="trust-k">Zero Cloud</span><span class="trust-v">100% local &amp; Git-native</span></div>
+          <div class="trust-item"><span class="trust-k">Single Binary</span><span class="trust-v">Static Go &middot; 6 OS/Arch targets</span></div>
+          <div class="trust-item"><span class="trust-k">Strict JSON</span><span class="trust-v">Deterministic exit 0 / 1 / 2</span></div>
+          <div class="trust-item"><span class="trust-k">Cross-OS Hash</span><span class="trust-v">O(1) RAM &middot; NFC / LF / BOM</span></div>
+          <div class="trust-item"><span class="trust-k">MIT License</span><span class="trust-v">Open source &middot; Git &ge; 2.20</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual 1:N Topology -->
+    <section id="topology" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Architecture</span>
+          <h2>One canonical spec repo. <span class="gradient-text">N</span> independent code repos.</h2>
+          <p>
+            No Git submodules. No dirty checkouts. Every code repository reads pinned specifications straight from a shared bare Git cache in <code>git-common-dir</code> and ships at its own release cadence.
+          </p>
+        </div>
+
+        <div class="diagram-card">
+          <svg class="topology-svg" viewBox="0 0 980 390" role="img" aria-label="1:N topology diagram connecting one canonical specs-repo through a zero-checkout bare cache to multiple code repositories, CI, and AI coding agents">
+            <defs>
+              <linearGradient id="lineBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#58a6ff" />
+                <stop offset="100%" stop-color="#3fb950" />
+              </linearGradient>
+              <linearGradient id="lineAmber" x1="100%" y1="0%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#d29922" />
+                <stop offset="100%" stop-color="#58a6ff" />
+              </linearGradient>
+              <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Connectors Specs -> Engine -->
+            <path class="flow-path" d="M 248 185 C 295 185, 305 185, 352 185" stroke="url(#lineBlue)" stroke-width="2.5" fill="none" />
+            <path class="flow-path reverse" d="M 352 208 C 305 208, 295 208, 248 208" stroke="url(#lineAmber)" stroke-width="1.8" stroke-dasharray="5 5" fill="none" />
+            <text x="300" y="175" text-anchor="middle" class="svg-edge-label">zero-checkout</text>
+            <text x="300" y="226" text-anchor="middle" class="svg-edge-label amber">propose PR</text>
+
+            <!-- Connectors Engine -> N Repos -->
+            <path class="flow-path" d="M 596 160 C 645 160, 645 64, 704 64" stroke="url(#lineBlue)" stroke-width="2.2" fill="none" />
+            <path class="flow-path" d="M 596 185 C 645 185, 645 154, 704 154" stroke="url(#lineBlue)" stroke-width="2.2" fill="none" />
+            <path class="flow-path" d="M 596 205 C 645 205, 645 244, 704 244" stroke="url(#lineBlue)" stroke-width="2.2" fill="none" />
+            <path class="flow-path" d="M 596 226 C 645 226, 645 334, 704 334" stroke="url(#lineBlue)" stroke-width="2.2" fill="none" />
+
+            <!-- Left Box: Canonical Specs Repo -->
+            <g transform="translate(24, 96)">
+              <rect width="224" height="198" rx="14" class="svg-node primary" />
+              <rect x="16" y="18" width="94" height="22" rx="11" fill="#1f3a5f" />
+              <text x="63" y="33" text-anchor="middle" class="svg-pill blue">SPECS REPO</text>
+              <text x="16" y="64" class="svg-title">specs-repo.git</text>
+              <text x="16" y="84" class="svg-sub">Single Source of Truth</text>
+              <g class="svg-file-list" transform="translate(16, 102)">
+                <text y="0" class="svg-mono">specs/01-auth.md</text>
+                <text y="22" class="svg-mono">specs/02-billing.md</text>
+                <text y="44" class="svg-mono">specs/openapi.yaml</text>
+                <text y="66" class="svg-mono">specs/adr/004-mcp.md</text>
+              </g>
+            </g>
+
+            <!-- Center Box: git-syspec Engine -->
+            <g transform="translate(352, 92)">
+              <rect width="244" height="206" rx="14" class="svg-node engine" />
+              <rect x="16" y="18" width="124" height="22" rx="11" fill="#173828" />
+              <text x="78" y="33" text-anchor="middle" class="svg-pill green">GIT-SYSPEC ENGINE</text>
+              <text x="16" y="64" class="svg-title">Bare Cache + SHA-256</text>
+              <text x="16" y="88" class="svg-sub">cat-file --batch &middot; O(1) RAM</text>
+              <line x1="16" y1="104" x2="228" y2="104" stroke="#26303d" />
+              <text x="16" y="128" class="svg-mono cyan">git syspec drift --json</text>
+              <text x="16" y="150" class="svg-mono cyan">git syspec show / diff</text>
+              <text x="16" y="172" class="svg-mono cyan">git syspec start / mark</text>
+              <text x="16" y="192" class="svg-mono amber">git syspec mcp (stdio)</text>
+            </g>
+
+            <!-- Right Stack: N Independent Code Repos -->
+            <g transform="translate(704, 24)">
+              <rect width="252" height="76" rx="12" class="svg-node repo" />
+              <circle cx="24" cy="28" r="5" fill="#3fb950" filter="url(#softGlow)" />
+              <text x="38" y="33" class="svg-repo-title">backend-api (Go)</text>
+              <text x="20" y="57" class="svg-mono green">✓ ALIGNED &middot; .syspec.json</text>
+            </g>
+
+            <g transform="translate(704, 114)">
+              <rect width="252" height="76" rx="12" class="svg-node repo drift" />
+              <circle cx="24" cy="28" r="5" fill="#f85149" filter="url(#softGlow)" />
+              <text x="38" y="33" class="svg-repo-title">web-frontend (TS)</text>
+              <text x="20" y="57" class="svg-mono red">✗ SPEC_DRIFT &middot; CI exit 2</text>
+            </g>
+
+            <g transform="translate(704, 204)">
+              <rect width="252" height="76" rx="12" class="svg-node repo building" />
+              <circle cx="24" cy="28" r="5" fill="#d29922" filter="url(#softGlow)" />
+              <text x="38" y="33" class="svg-repo-title">mobile-app (Swift)</text>
+              <text x="20" y="57" class="svg-mono amber">⚙ BUILDING &middot; by @sarah</text>
+            </g>
+
+            <g transform="translate(704, 294)">
+              <rect width="252" height="76" rx="12" class="svg-node repo" />
+              <circle cx="24" cy="28" r="5" fill="#58a6ff" filter="url(#softGlow)" />
+              <text x="38" y="33" class="svg-repo-title">AI Agents &amp; CI Gate</text>
+              <text x="20" y="57" class="svg-mono cyan">MCP &middot; AGENTS.md &middot; Action</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Without vs With Comparison -->
+    <section id="compare" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Why Teams Switch</span>
+          <h2>Without vs. With <code>git-syspec</code></h2>
+        </div>
+
+        <div class="compare-grid">
+          <article class="compare-card without">
+            <div class="compare-header">
+              <span class="badge badge-red">Without git-syspec</span>
+              <h3>Silent drift &amp; agent loops</h3>
+            </div>
+            <ul class="compare-list">
+              <li><strong>Specs rot silently:</strong> PRs merge code that diverges from wikis, Notion docs, or stale Markdown files with zero CI warning.</li>
+              <li><strong>AI agents hallucinate on old specs:</strong> Coding agents guess requirements or open duplicate PRs across sessions.</li>
+              <li><strong>Team collisions:</strong> Two developers or agents implement the same roadmap spec simultaneously without visibility.</li>
+              <li><strong>Submodule pain &amp; OS noise:</strong> Git submodules pollute working trees; Windows <code>CRLF</code> vs Linux <code>LF</code> breaks naive hashes.</li>
+              <li><strong>No audit trail:</strong> Impossible to answer <em>"which exact commit implemented revision X of this specification?"</em></li>
+            </ul>
+          </article>
+
+          <article class="compare-card with">
+            <div class="compare-header">
+              <span class="badge badge-green">With git-syspec</span>
+              <h3>Deterministic, auditable sync</h3>
+            </div>
+            <ul class="compare-list">
+              <li><strong>Cryptographic CI gates:</strong> <code>git syspec drift --fail-on-drift</code> exits <code>2</code> with Markdown summaries and GitHub PR annotations.</li>
+              <li><strong>Native agent continuity:</strong> Built-in <code>git syspec mcp</code>, <code>AGENTS.md</code> presets, and <code>openProposals</code> anti-loop tracking.</li>
+              <li><strong>Live spec board:</strong> Glob auto-discovery (<code>specs/**/*.md</code>) shows every spec as <code>ALIGNED</code>, <code>BUILDING</code>, <code>UNKNOWN</code>, or <code>SPEC_DRIFT</code>.</li>
+              <li><strong>Zero-checkout &amp; cross-OS:</strong> Shared bare cache in <code>git-common-dir</code> with O(1) RAM streaming NFC/LF/BOM canonical SHA-256.</li>
+              <li><strong>1-command inspection:</strong> <code>git syspec show</code> and <code>git syspec diff</code> inspect exact changes without leaving your code repo.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Lifecycle Explorer -->
+    <section id="lifecycle" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Spec Lifecycle</span>
+          <h2>Every specification, always accounted for.</h2>
+          <p>Drop a new spec file into your specs repo and it appears automatically in <code>drift</code> &mdash; no manual <code>specRoots</code> editing required.</p>
+        </div>
+
+        <div class="lifecycle-box">
+          <div class="lifecycle-tabs" role="tablist" aria-label="Specification lifecycle states">
+            <button class="life-tab active" role="tab" aria-selected="true" data-state="unknown">
+              <span class="state-badge cyan">? UNKNOWN</span>
+              <span class="life-sub">Auto-discovered</span>
+            </button>
+            <button class="life-tab" role="tab" aria-selected="false" data-state="building">
+              <span class="state-badge amber">⚙ BUILDING</span>
+              <span class="life-sub">Team claimed</span>
+            </button>
+            <button class="life-tab" role="tab" aria-selected="false" data-state="aligned">
+              <span class="state-badge green">✓ ALIGNED</span>
+              <span class="life-sub">Commit bound</span>
+            </button>
+            <button class="life-tab" role="tab" aria-selected="false" data-state="drift">
+              <span class="state-badge red">✗ SPEC_DRIFT</span>
+              <span class="life-sub">CI gate exit 2</span>
+            </button>
+          </div>
+          <div id="lifecycle-panel" class="lifecycle-panel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Works with Any Agent + MCP -->
+    <section id="agents" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Agentic Ready</span>
+          <h2>Works with any coding agent.</h2>
+          <p>
+            Single Source of Truth in <code>AGENTS.md</code> (Linux Foundation / AAIF standard), compact presets for every major IDE agent, portable <code>SKILL.md</code>, and a built-in zero-dependency MCP server.
+          </p>
+        </div>
+
+        <div class="aaif-banner">
+          <div class="aaif-left">
+            <span class="badge badge-blue">AAIF / Linux Foundation Standard</span>
+            <h3>One <code>AGENTS.md</code>. Zero instruction drift across tools.</h3>
+            <p>Generate idempotent, marker-protected adapters (<code>&lt;!-- syspec:start --&gt;</code>) for your entire team with one command:</p>
+            <pre class="inline-code"><code>git syspec init --agent-preset aaif,claude,copilot,cursor,windsurf</code></pre>
+          </div>
+          <div class="aaif-right">
+            <div class="mcp-snippet-head">
+              <span>Built-in MCP Server (<code>stdio</code> JSON-RPC 2.0)</span>
+              <button id="copy-mcp-btn" class="copy-btn sm" type="button">Copy .mcp.json</button>
+            </div>
+            <pre id="mcp-json-block" class="mcp-code"><code>{
+  "mcpServers": {
+    "git-syspec": {
+      "command": "git-syspec",
+      "args": ["mcp", "--read-only"]
+    }
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="agent-grid">
+          <div class="agent-card">
+            <div class="agent-top">
+              <strong>AGENTS.md (AAIF)</strong>
+              <span class="chip">Default</span>
+            </div>
+            <p>Canonical project rules and operational anti-loop protocol verified on every <code>drift</code> and <code>doctor</code> run.</p>
+          </div>
+          <div class="agent-card">
+            <div class="agent-top">
+              <strong>Claude Code</strong>
+              <span class="chip">CLAUDE.md + MCP</span>
+            </div>
+            <p>Adapter preset, portable <code>skills/git-syspec/SKILL.md</code>, native <code>git syspec mcp</code>, and <code>--amend</code> guard hook.</p>
+          </div>
+          <div class="agent-card">
+            <div class="agent-top">
+              <strong>GitHub Copilot</strong>
+              <span class="chip">copilot-instructions</span>
+            </div>
+            <p>Generates <code>.github/copilot-instructions.md</code> plus Markdown PR summaries for Copilot reviews.</p>
+          </div>
+          <div class="agent-card">
+            <div class="agent-top">
+              <strong>Cursor &amp; Windsurf</strong>
+              <span class="chip">.mdc + Open VSX</span>
+            </div>
+            <p>Preserves custom Cursor YAML frontmatter in <code>.cursor/rules/git-syspec.mdc</code> and works with our Open VSX extension.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ecosystem (1:N Live Repos) -->
+    <section id="ecosystem" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Live 1:N Ecosystem</span>
+          <h2>Everything dogfooded with <code>git-syspec</code> itself.</h2>
+        </div>
+
+        <div class="eco-grid">
+          <a class="eco-card" href="https://github.com/andreac998/Git-SySpec" target="_blank" rel="noopener">
+            <span class="eco-tag blue">Core CLI + MCP</span>
+            <h3>andreac998/Git-SySpec</h3>
+            <p>Single static Go binary, streaming SHA-256 engine, <code>show</code>/<code>diff</code>/<code>doctor</code>/<code>start</code>, and built-in MCP server.</p>
+            <span class="eco-link">Explore repo &rarr;</span>
+          </a>
+          <a class="eco-card" href="https://github.com/andreac998/git-syspec-action" target="_blank" rel="noopener">
+            <span class="eco-tag green">GitHub Action @v1</span>
+            <h3>andreac998/git-syspec-action</h3>
+            <p>SHA-256 verified binary installer, sticky PR comments, Job Summaries, inline annotations, and private specs auth.</p>
+            <span class="eco-link">View Action &rarr;</span>
+          </a>
+          <a class="eco-card" href="https://github.com/andreac998/git-syspec-starter" target="_blank" rel="noopener">
+            <span class="eco-tag amber">Template &middot; Codespaces</span>
+            <h3>andreac998/git-syspec-starter</h3>
+            <p>Click "Use this template" or open in Codespaces to complete a didactic <code>SPEC_DRIFT &rarr; ALIGNED</code> loop in 2 minutes.</p>
+            <span class="eco-link">Try it now &rarr;</span>
+          </a>
+          <a class="eco-card" href="https://github.com/andreac998/git-syspec-vscode" target="_blank" rel="noopener">
+            <span class="eco-tag purple">VS Code &amp; Open VSX</span>
+            <h3>andreac998/git-syspec-vscode</h3>
+            <p>Live Status Bar, SySpec Explorer TreeView, zero-checkout <code>syspec-spec://</code> diff editor, and offline JSON Schema.</p>
+            <span class="eco-link">View extension &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="cta-section">
+      <div class="container cta-card">
+        <h2>Stop guessing if your specs match production.</h2>
+        <p>Install a single static binary, run <code>git syspec init</code>, and get deterministic drift visibility in 5 minutes.</p>
+        <div class="hero-ctas centered">
+          <a class="btn btn-primary" href="https://github.com/andreac998/Git-SySpec/blob/main/docs/quickstart.md" target="_blank" rel="noopener">Read 5-Minute Quickstart</a>
+          <a class="btn btn-secondary" href="https://github.com/andreac998/Git-SySpec/blob/main/docs/comparisons.md" target="_blank" rel="noopener">Compare with ADRs &amp; Spec Kits</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="favicon.svg" alt="" width="20" height="20" />
+        <span><strong>git-syspec</strong> &mdash; MIT License &middot; Copyright &copy; 2026 Andrea Cozzolino</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/andreac998/Git-SySpec/blob/main/docs/how-it-works.md" target="_blank" rel="noopener">How It Works</a>
+        <a href="https://github.com/andreac998/Git-SySpec/blob/main/docs/adoption-guide.md" target="_blank" rel="noopener">Adoption Guide</a>
+        <a href="https://github.com/andreac998/Git-SySpec/blob/main/docs/edge-cases.md" target="_blank" rel="noopener">Edge Cases</a>
+        <a href="https://github.com/andreac998/Git-SySpec/blob/main/docs/mcp.md" target="_blank" rel="noopener">MCP Docs</a>
+        <a href="https://github.com/andreac998/Git-SySpec/blob/main/schemas/syspec.v1.schema.json" target="_blank" rel="noopener">JSON Schema</a>
+        <a href="https://github.com/andreac998/Git-SySpec/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
