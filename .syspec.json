@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "baseBranch": "main",
+  "specs": {
+    "mode": "remote",
+    "url": "https://github.com/andreac998/Git-SySpec-specs.git",
+    "pinnedRef": "v0.1.0",
+    "resolvedCommit": "60e9108cf7d6e0c5619825f58002cabae77d5ae3",
+    "specRoots": [
+      "specs/00-architecture.md",
+      "specs/01-cli-contract.md",
+      "specs/02-git-context.md",
+      "specs/03-canon-hashing.md",
+      "specs/04-storage-locking.md",
+      "specs/05-commands-core.md"
+    ],
+    "filters": {
+      "include": [
+        "**/*"
+      ],
+      "exclude": [
+        "**/*.swp",
+        "**/*.tmp",
+        "**/*~",
+        "**/.DS_Store",
+        "**/.git/**",
+        "**/Thumbs.db",
+        ".git/**"
+      ],
+      "symlinkPolicy": "exclude"
+    },
+    "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc"
+  },
+  "sharedFiles": [
+    "README.md",
+    "go.mod",
+    "go.sum",
+    "internal/errs/codes.go"
+  ],
+  "historyLimit": 20,
+  "mappings": [
+    {
+      "specPath": "specs/00-architecture.md",
+      "kind": "file",
+      "specSha256": "08b205e7ed32815dd70fd2f054d3722305f370be0713a9b9ac121074eb5a2575",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+      "markedAt": "2026-12-14T14:01:45Z",
+      "files": [
+        ".gitignore",
+        "LICENSE",
+        "README.md",
+        "go.mod",
+        "go.sum"
+      ]
+    },
+    {
+      "specPath": "specs/01-cli-contract.md",
+      "kind": "file",
+      "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+      "markedAt": "2026-12-14T14:01:46Z",
+      "files": [
+        "cmd/git-syspec/main.go",
+        "internal/cli/app.go",
+        "internal/cli/cmd_drift.go",
+        "internal/cli/cmd_init.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/cmd_propose.go",
+        "internal/cli/flags.go",
+        "internal/cli/output.go",
+        "internal/errs/codes.go",
+        "internal/security/args.go",
+        "internal/security/path.go",
+        "internal/security/security_test.go",
+        "internal/security/url.go"
+      ]
+    },
+    {
+      "specPath": "specs/02-git-context.md",
+      "kind": "file",
+      "specSha256": "74dc2f863ee81063d5edfa482e516e7524b5de46d992be1a07058dd395389ff2",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+      "markedAt": "2026-12-14T14:01:46Z",
+      "files": [
+        "internal/gitx/context.go",
+        "internal/gitx/history.go",
+        "internal/gitx/objects.go",
+        "internal/gitx/runner.go"
+      ]
+    },
+    {
+      "specPath": "specs/03-canon-hashing.md",
+      "kind": "file",
+      "specSha256": "f821570de179a7219ec924b72538e1f1806178bcad15ff050f46621cdff527c6",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+      "markedAt": "2026-12-14T14:01:47Z",
+      "files": [
+        "internal/canon/canon_test.go",
+        "internal/canon/filters.go",
+        "internal/canon/hasher.go",
+        "internal/canon/lfs.go",
+        "internal/canon/multifile.go"
+      ]
+    },
+    {
+      "specPath": "specs/04-storage-locking.md",
+      "kind": "file",
+      "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+      "markedAt": "2026-12-14T14:01:47Z",
+      "files": [
+        "internal/config/config_test.go",
+        "internal/config/resolve.go",
+        "internal/config/schema.go",
+        "internal/config/store.go",
+        "internal/lock/atomic.go",
+        "internal/lock/lock.go",
+        "internal/lock/lock_test.go",
+        "internal/lock/proc_unix.go",
+        "internal/lock/proc_windows.go"
+      ]
+    },
+    {
+      "specPath": "specs/05-commands-core.md",
+      "kind": "file",
+      "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+      "markedAt": "2026-12-14T14:01:48Z",
+      "files": [
+        "internal/agentmd/injector.go",
+        "internal/agentmd/injector_test.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/proposals.go",
+        "internal/propose/engine.go",
+        "internal/specs/embedded.go",
+        "internal/specs/index.go",
+        "internal/specs/provider.go",
+        "internal/specs/remote.go",
+        "test/integration/integration_test.go"
+      ]
+    }
+  ]
+}
