@@ -432,6 +432,28 @@
       ]
     },
     {
+      "specPath": "specs/11-v06-community-onboarding-docs.md",
+      "kind": "file",
+      "specSha256": "0d6e969598f161114d57176a3e0fcc0dbc37d127171fccaaadaff5439798c589",
+      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "7b3b09b5177f92f678aa572aec8345138287af89",
+      "markedAt": "2026-12-14T21:32:27Z",
+      "files": [
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/ISSUE_TEMPLATE/feature_request.yml",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        ".github/dependabot.yml",
+        "CHANGELOG.md",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "docs/quickstart.md",
+        "test/integration/spec11_quickstart_test.go"
+      ]
+    },
+    {
       "specPath": "specs/12-v06-cli-dx-inspection.md",
       "kind": "file",
       "specSha256": "a1e67ede55f83b916421e45759208229f954511ccad38ce68693378c9c9d43de",
