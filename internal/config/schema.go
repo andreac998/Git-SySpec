@@ -22,6 +22,8 @@ const (
 
 	SpecKindFile = "file"
 	SpecKindDir  = "directory"
+
+	MappingStatusBuilding = "building"
 )
 
 // Config represents the persisted `.syspec.json` file in the code repository.
@@ -47,6 +49,15 @@ type SpecsConfig struct {
 	FilterFingerprint string            `json:"filterFingerprint"`
 }
 
+// BuildingInfo tracks collaborative in-progress work on a specification.
+type BuildingInfo struct {
+	Assignee         string `json:"assignee,omitempty"`
+	Branch           string `json:"branch,omitempty"`
+	StartedAt        string `json:"startedAt"`
+	TargetSpecSHA256 string `json:"targetSpecSha256,omitempty"`
+	Note             string `json:"note,omitempty"`
+}
+
 // Mapping binds a canonical spec (specPath + specSha256) to a code repository commitSha.
 type Mapping struct {
 	SpecPath          string         `json:"specPath"`
@@ -55,6 +66,8 @@ type Mapping struct {
 	FilterFingerprint string         `json:"filterFingerprint,omitempty"`
 	CommitSHA         string         `json:"commitSha,omitempty"`
 	MarkedAt          string         `json:"markedAt,omitempty"`
+	Status            string         `json:"status,omitempty"`
+	Building          *BuildingInfo  `json:"building,omitempty"`
 	Files             []string       `json:"files,omitempty"`
 	WatchedFiles      []string       `json:"watchedFiles,omitempty"`
 	SharedFiles       []string       `json:"sharedFiles,omitempty"`
@@ -94,6 +107,14 @@ func (c *Config) Normalize() {
 		m.SpecPath = norm.NFC.String(strings.ReplaceAll(m.SpecPath, "\\", "/"))
 		if m.Kind == "" {
 			m.Kind = SpecKindFile
+		}
+		m.Status = strings.ToLower(strings.TrimSpace(m.Status))
+		if m.Building != nil {
+			m.Building.Assignee = norm.NFC.String(strings.TrimSpace(m.Building.Assignee))
+			m.Building.Branch = norm.NFC.String(strings.TrimSpace(m.Building.Branch))
+			m.Building.StartedAt = strings.TrimSpace(m.Building.StartedAt)
+			m.Building.TargetSpecSHA256 = strings.TrimSpace(m.Building.TargetSpecSHA256)
+			m.Building.Note = norm.NFC.String(strings.TrimSpace(m.Building.Note))
 		}
 		m.Files = dedupeSortedNFC(m.Files)
 		m.WatchedFiles = dedupeSortedNFC(m.WatchedFiles)
@@ -142,6 +163,18 @@ func (c *Config) UpsertMapping(m Mapping) {
 		}
 	}
 	c.Mappings = append(c.Mappings, m)
+}
+
+// RemoveMappingByPath removes the mapping matching normalized specPath, returning true if removed.
+func (c *Config) RemoveMappingByPath(specPath string) bool {
+	target := norm.NFC.String(strings.ReplaceAll(specPath, "\\", "/"))
+	for i := range c.Mappings {
+		if c.Mappings[i].SpecPath == target {
+			c.Mappings = append(c.Mappings[:i], c.Mappings[i+1:]...)
+			return true
+		}
+	}
+	return false
 }
 
 func dedupeSortedNFC(items []string) []string {

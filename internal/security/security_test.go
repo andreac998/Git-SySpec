@@ -107,3 +107,34 @@ func TestCheckCaseMismatch(t *testing.T) {
 		t.Fatalf("expected case mismatch to specs/Auth.md: actual=%q mismatch=%v exists=%v err=%v", actual, mismatch, exists, err)
 	}
 }
+
+func TestNormalizeSpecRootPattern(t *testing.T) {
+	valid := map[string]string{
+		"specs/*.md":       "specs/*.md",
+		`specs\**\*.md`:    "specs/**/*.md",
+		"specs/":           "specs/",
+		"specs/01-auth.md": "specs/01-auth.md",
+		".":                ".",
+		"./":               ".",
+	}
+	for raw, want := range valid {
+		got, err := NormalizeSpecRootPattern(raw)
+		if err != nil || got != want {
+			t.Errorf("NormalizeSpecRootPattern(%q) = (%q, %v), want (%q, nil)", raw, got, err, want)
+		}
+	}
+
+	invalid := []string{
+		"../**/*.md",
+		"specs/../../secret.md",
+		"/etc/*.md",
+		`C:\specs\*.md`,
+	}
+	for _, raw := range invalid {
+		_, err := NormalizeSpecRootPattern(raw)
+		ae, ok := errs.As(err)
+		if !ok || ae.Code != errs.ErrPathOutOfBounds {
+			t.Errorf("expected PATH_OUT_OF_BOUNDS for %q, got %v", raw, err)
+		}
+	}
+}

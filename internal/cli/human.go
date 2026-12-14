@@ -56,6 +56,10 @@ func (s styler) status(st string) string {
 	switch st {
 	case errs.StatusAligned:
 		return s.wrap(ansiGreen, "✓ "+st)
+	case errs.StatusUnknown:
+		return s.wrap(ansiCyan, "? "+st)
+	case errs.StatusBuilding:
+		return s.wrap(ansiYellow, "⚙ "+st)
 	case errs.StatusSpecDrift, errs.StatusSpecRemoved, errs.StatusCommitOrphaned, errs.StatusCaseMismatch:
 		return s.wrap(ansiRed, "✗ "+st)
 	case errs.StatusSpecMoved, errs.StatusFilterChanged, errs.StatusShallowHistory:
@@ -84,6 +88,11 @@ func renderHuman(stdout, stderr io.Writer, env Envelope) int {
 	case "drift":
 		if rep, ok := env.Data.(*drift.Report); ok && rep != nil {
 			renderHumanDrift(stdout, st, rep)
+			return env.ExitCode
+		}
+	case "start":
+		if res, ok := env.Data.(*drift.StartResult); ok && res != nil {
+			renderHumanStart(stdout, st, res)
 			return env.ExitCode
 		}
 	case "propose":
@@ -163,6 +172,21 @@ func renderHumanDrift(w io.Writer, st styler, rep *drift.Report) {
 		)
 		for _, item := range rep.Specs {
 			var details []string
+			if item.Building != nil {
+				var bParts []string
+				if item.Building.Assignee != "" {
+					bParts = append(bParts, "by "+item.Building.Assignee)
+				}
+				if item.Building.Branch != "" {
+					bParts = append(bParts, "branch "+item.Building.Branch)
+				}
+				if item.Building.Note != "" {
+					bParts = append(bParts, item.Building.Note)
+				}
+				if len(bParts) > 0 {
+					details = append(details, strings.Join(bParts, ", "))
+				}
+			}
 			if len(item.Signals) > 0 {
 				details = append(details, strings.Join(item.Signals, ", "))
 			}
@@ -225,6 +249,34 @@ func renderHumanMark(w io.Writer, st styler, data map[string]any) {
 	)
 	fmt.Fprintf(w, "  specSha256:  %s\n", shortSHA(fmt.Sprint(data["specSha256"])))
 	fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", data["staged"], data["configDirty"])
+}
+
+func renderHumanStart(w io.Writer, st styler, res *drift.StartResult) {
+	icon := "⚙ " + res.Action
+	color := ansiYellow
+	if res.Action == "cancelled" {
+		icon = "✓ cancelled"
+		color = ansiGreen
+	} else if res.Action == "unchanged" {
+		icon = "• unchanged"
+		color = ansiCyan
+	}
+	fmt.Fprintf(w, "%s %s (%s)\n", st.wrap(color, icon+":"), res.SpecPath, res.Status)
+	if res.Building != nil {
+		if res.Building.Assignee != "" {
+			fmt.Fprintf(w, "  assignee:  %s\n", res.Building.Assignee)
+		}
+		if res.Building.Branch != "" {
+			fmt.Fprintf(w, "  branch:    %s\n", res.Building.Branch)
+		}
+		if res.Building.Note != "" {
+			fmt.Fprintf(w, "  note:      %s\n", res.Building.Note)
+		}
+		if res.Building.StartedAt != "" {
+			fmt.Fprintf(w, "  startedAt: %s\n", res.Building.StartedAt)
+		}
+	}
+	fmt.Fprintf(w, "  staged:    %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
 }
 
 func renderHumanPropose(w io.Writer, st styler, res *propose.Result) {

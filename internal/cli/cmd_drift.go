@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"strings"
 
 	"github.com/andreac998/Git-SySpec/internal/config"
 	"github.com/andreac998/Git-SySpec/internal/drift"
@@ -13,7 +14,9 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 	pf, err := ParseFlags(args, []FlagSpec{
 		{Name: "--fetch", IsBool: true},
 		{Name: "--fail-on-drift", IsBool: true},
+		{Name: "--fail-on-unknown", IsBool: true},
 		{Name: "--strict-heuristics", IsBool: true},
+		{Name: "--status", Repeatable: true},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
 		{Name: "--json", IsBool: true},
@@ -28,6 +31,19 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 			Command: "drift", OK: false, ExitCode: errs.ExitError,
 			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
 		})
+	}
+
+	rawStatuses := SplitCommaOrRepeat(pf.Multi["--status"])
+	statusFilter := make([]string, 0, len(rawStatuses))
+	for _, rs := range rawStatuses {
+		up := strings.ToUpper(strings.TrimSpace(rs))
+		if !errs.IsValidDriftStatus(up) {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "drift", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "invalid --status value: "+rs),
+			})
+		}
+		statusFilter = append(statusFilter, up)
 	}
 
 	runner, err := a.applyTimeoutFlag(pf)
@@ -65,6 +81,8 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 
 	report, err := drift.Analyze(ctx, runner, codeCtx, cfg, idxRes, drift.AnalyzeOptions{
 		StrictHeuristics: pf.Bools["--strict-heuristics"],
+		FailOnUnknown:    pf.Bools["--fail-on-unknown"],
+		StatusFilter:     statusFilter,
 	})
 	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{

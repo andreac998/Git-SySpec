@@ -306,6 +306,12 @@ func pathInSpecPerimeter(p string, specRoots []string) bool {
 		if clean == "" || clean == "." {
 			return true
 		}
+		if security.IsGlobPattern(clean) {
+			if canon.MatchGlob(clean, p) {
+				return true
+			}
+			continue
+		}
 		trimmed := strings.TrimSuffix(clean, "/")
 		if p == trimmed || strings.HasPrefix(p, trimmed+"/") {
 			return true

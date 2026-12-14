@@ -57,6 +57,8 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		return a.runInit(ctx, rest, jsonMode)
 	case "drift":
 		return a.runDrift(ctx, rest, jsonMode)
+	case "start":
+		return a.runStart(ctx, rest, jsonMode)
 	case "mark":
 		return a.runMark(ctx, rest, jsonMode)
 	case "propose":
@@ -86,6 +88,7 @@ func (a *App) runHelp(jsonMode bool) int {
 				"commands": []string{
 					"init",
 					"drift",
+					"start",
 					"mark",
 					"propose",
 					"sync",
@@ -102,8 +105,9 @@ Usage:
   git syspec <command> [flags]
 
 Commands:
-  init      Initialize or migrate .syspec.json, specs-repo (remote|embedded), and AGENT.md
-  drift     Detect specification drift, open proposals, and repository anomalies
+  init      Initialize or migrate .syspec.json, specs-repo (remote|embedded), and AGENTS.md
+  drift     Detect specification status (ALIGNED, UNKNOWN, BUILDING, SPEC_DRIFT), proposals, and anomalies
+  start     Mark a specification as BUILDING (in progress by a team member) or release with --cancel
   mark      Bind a canonical specification (path or SHA-256) to a code commit
   propose   Prepare an isolated spec update proposal (branch + patch, optional --push --create-pr)
   sync      Fetch and advance specs resolvedCommit (with optional --ref, --stage, --prune)

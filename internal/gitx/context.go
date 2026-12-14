@@ -262,6 +262,21 @@ func (r *Runner) CheckBranchInUse(ctx context.Context, repoDir, branchName, allo
 	return "", false
 }
 
+// UserIdentity resolves the configured Git author identity (user.name, falling back to user.email).
+func (r *Runner) UserIdentity(ctx context.Context, repoDir string) string {
+	if res, err := r.Run(ctx, RunOptions{Dir: repoDir}, "config", "--get", "user.name"); err == nil {
+		if name := strings.TrimSpace(res.StdoutStr()); name != "" {
+			return name
+		}
+	}
+	if res, err := r.Run(ctx, RunOptions{Dir: repoDir}, "config", "--get", "user.email"); err == nil {
+		if email := strings.TrimSpace(res.StdoutStr()); email != "" {
+			return email
+		}
+	}
+	return ""
+}
+
 // IntersectsSubmodule checks whether targetPath is inside or equals any submodule path.
 func IntersectsSubmodule(targetPath string, submodules []string) (string, bool) {
 	if len(submodules) == 0 {

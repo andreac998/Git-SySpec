@@ -8,6 +8,7 @@ import (
 
 	"github.com/andreac998/Git-SySpec/internal/canon"
 	"github.com/andreac998/Git-SySpec/internal/config"
+	"github.com/andreac998/Git-SySpec/internal/security"
 )
 
 // rawFileEntry is a normalized blob/file entry ready to be grouped into single-file
@@ -20,6 +21,8 @@ type rawFileEntry struct {
 // buildIndexedSpecs groups hashed file entries into canonical spec units according to
 // specRoots and filter rules:
 //   - If specRoots is empty: every file passing filters becomes an individual "file" spec.
+//   - If a specRoot contains glob wildcards ('*' or '?'): every matching file passing filters
+//     becomes an individual "file" spec (auto-discovery without changing filterFingerprint).
 //   - If a specRoot ends with '/' or matches a directory prefix (and is not an exact file):
 //     all files under that directory passing filters are combined into one "directory" spec
 //     using canonical multi-file framing `<relPath_NFC_POSIX>\0<fileSha256>\n`.
@@ -60,6 +63,29 @@ func buildIndexedSpecs(entries []rawFileEntry, specRoots []string, filters canon
 			// Whole repo treated as individual specs
 			for _, e := range entries {
 				if !filters.Matches(e.Path) {
+					continue
+				}
+				if _, dup := seen[e.Path]; dup {
+					continue
+				}
+				seen[e.Path] = struct{}{}
+				out = append(out, IndexedSpec{
+					SpecPath:     e.Path,
+					Kind:         config.SpecKindFile,
+					SpecSHA256:   e.HashResult.SHA256,
+					IsBinary:     e.HashResult.IsBinary,
+					IsLFSPointer: e.HashResult.IsLFSPointer,
+					LFSOID:       e.HashResult.LFSOID,
+					FileCount:    1,
+				})
+			}
+			continue
+		}
+
+		// Glob pattern expands each matching file passing filters into an individual "file" spec
+		if security.IsGlobPattern(cleanRoot) {
+			for _, e := range entries {
+				if !canon.MatchGlob(cleanRoot, e.Path) || !filters.Matches(e.Path) {
 					continue
 				}
 				if _, dup := seen[e.Path]; dup {

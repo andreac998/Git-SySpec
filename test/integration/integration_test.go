@@ -160,10 +160,17 @@ func TestRemoteFullLifecycleAnd1ToNAndRefDiverged(t *testing.T) {
 		t.Fatalf("expected pinnedRef=v1.0.0 and resolvedCommit, got %+v", resp.Data)
 	}
 
-	// Unmarked specs -> drift --fail-on-drift must exit 2
+	// Unmarked specs -> UNKNOWN (non-blocking by default, exit 2 with --fail-on-unknown)
 	exitCode, resp, _ = runSyspec(t, codeA, "drift", "--fail-on-drift", "--json")
+	if exitCode != 0 {
+		t.Fatalf("expected exit 0 for UNKNOWN specs without --fail-on-unknown, got %d resp=%+v", exitCode, resp)
+	}
+	if findSpec(t, resp, "specs/auth.md")["status"] != errs.StatusUnknown {
+		t.Fatalf("expected specs/auth.md UNKNOWN, got %+v", findSpec(t, resp, "specs/auth.md"))
+	}
+	exitCode, resp, _ = runSyspec(t, codeA, "drift", "--fail-on-drift", "--fail-on-unknown", "--json")
 	if exitCode != errs.ExitDrift {
-		t.Fatalf("expected exit 2 for unmarked specs, got %d resp=%+v", exitCode, resp)
+		t.Fatalf("expected exit 2 for UNKNOWN specs with --fail-on-unknown, got %d resp=%+v", exitCode, resp)
 	}
 
 	// Implement auth & mark --stage

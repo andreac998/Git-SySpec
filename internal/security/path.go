@@ -70,6 +70,53 @@ func NormalizeRelativeWithin(rel string) (string, error) {
 	return NormalizeSpecPath("", rel)
 }
 
+// IsGlobPattern reports whether raw contains wildcard characters ('*' or '?').
+func IsGlobPattern(raw string) bool {
+	return strings.ContainsAny(raw, "*?")
+}
+
+// NormalizeSpecRootPattern validates a relative specRoot entry, permitting exact files,
+// explicit directory prefixes (with optional trailing '/'), "." (whole repo), or safe
+// relative glob patterns (e.g. "specs/*.md", "specs/**/*.md"), while blocking traversal,
+// absolute paths, drive prefixes, and control characters.
+func NormalizeSpecRootPattern(raw string) (string, error) {
+	if err := ValidateNonEmptyArg("spec root", raw); err != nil {
+		return "", err
+	}
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "." || trimmed == "./" {
+		return ".", nil
+	}
+	if strings.HasPrefix(trimmed, "/") || strings.HasPrefix(trimmed, "\\") || filepath.IsAbs(trimmed) {
+		return "", errs.New(errs.ErrPathOutOfBounds, "spec root must be a relative path or glob: "+raw)
+	}
+	if len(trimmed) >= 2 && trimmed[1] == ':' {
+		return "", errs.New(errs.ErrPathOutOfBounds, "drive-qualified spec root is outside perimeter: "+raw)
+	}
+
+	posix := strings.ReplaceAll(trimmed, "\\", "/")
+	hasTrail := strings.HasSuffix(posix, "/") && !IsGlobPattern(posix)
+	for _, seg := range strings.Split(posix, "/") {
+		if seg == ".." {
+			return "", errs.New(errs.ErrPathOutOfBounds, "spec root escapes repository perimeter: "+raw)
+		}
+	}
+
+	cleaned := path.Clean(posix)
+	cleaned = strings.TrimPrefix(cleaned, "./")
+	if cleaned == "" || cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") {
+		return "", errs.New(errs.ErrPathOutOfBounds, "spec root escapes repository perimeter: "+raw)
+	}
+	cleaned = norm.NFC.String(cleaned)
+	if len(cleaned) >= 2 && cleaned[1] == ':' {
+		return "", errs.New(errs.ErrPathOutOfBounds, "drive-qualified spec root is outside perimeter: "+raw)
+	}
+	if hasTrail && cleaned != "." {
+		cleaned += "/"
+	}
+	return cleaned, nil
+}
+
 // JoinWithinRoot safely joins a validated POSIX spec path onto root, guaranteeing
 // the resolved OS path remains inside root.
 func JoinWithinRoot(root, posixPath string) (string, error) {

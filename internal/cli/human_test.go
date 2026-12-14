@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/andreac998/Git-SySpec/internal/config"
 	"github.com/andreac998/Git-SySpec/internal/drift"
 	"github.com/andreac998/Git-SySpec/internal/errs"
 	"github.com/andreac998/Git-SySpec/internal/propose"
@@ -32,6 +33,15 @@ func TestHumanRendererNoANSIAndReadableOutput(t *testing.T) {
 				Signals:      []string{errs.StatusCodeShifted},
 				ShiftedFiles: []string{"internal/cli/human.go"},
 			},
+			{
+				SpecPath: "specs/11-v06-onboarding.md",
+				Status:   errs.StatusUnknown,
+			},
+			{
+				SpecPath: "specs/19-v06-lifecycle.md",
+				Status:   errs.StatusBuilding,
+				Building: &config.BuildingInfo{Assignee: "Andrea", Branch: "feat/lifecycle", Note: "WIP"},
+			},
 		},
 		OpenProposals: []drift.OpenProposal{
 			{SpecPath: "specs/07-v03-distribution.md", Branch: "syspec/specs-07-new", Source: "branch+patch"},
@@ -52,7 +62,7 @@ func TestHumanRendererNoANSIAndReadableOutput(t *testing.T) {
 	if strings.Contains(out, "\x1b[") {
 		t.Fatalf("non-TTY / NO_COLOR output must not contain ANSI escape codes: %q", out)
 	}
-	for _, want := range []string{"SPEC PATH", "ALIGNED", "SPEC_DRIFT", "Open Proposals:", "syspec/specs-07-new"} {
+	for _, want := range []string{"SPEC PATH", "ALIGNED", "SPEC_DRIFT", "UNKNOWN", "BUILDING", "by Andrea", "Open Proposals:", "syspec/specs-07-new"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("human drift output missing %q:\n%s", want, out)
 		}
@@ -123,5 +133,23 @@ func TestHumanRendererNoANSIAndReadableOutput(t *testing.T) {
 	})
 	if !strings.Contains(stdout.String(), "dry-run") || !strings.Contains(stdout.String(), "syspec/old-merged") {
 		t.Fatalf("human prune output invalid:\n%s", stdout.String())
+	}
+
+	// Test start human output
+	stdout.Reset()
+	stderr.Reset()
+	WriteResponse(&stdout, &stderr, false, Envelope{
+		Command:  "start",
+		OK:       true,
+		ExitCode: errs.ExitOK,
+		Data: &drift.StartResult{
+			SpecPath: "specs/19-v06-lifecycle.md",
+			Action:   "started",
+			Status:   errs.StatusBuilding,
+			Building: &config.BuildingInfo{Assignee: "Andrea", Branch: "main", StartedAt: "2026-12-14T22:00:00Z"},
+		},
+	})
+	if !strings.Contains(stdout.String(), "BUILDING") || !strings.Contains(stdout.String(), "Andrea") {
+		t.Fatalf("human start output invalid:\n%s", stdout.String())
 	}
 }

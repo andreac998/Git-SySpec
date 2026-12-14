@@ -72,8 +72,8 @@ func DefaultBlock() string {
 This repository uses ` + "`git-syspec`" + ` to keep code synchronized with canonical specifications (` + "`.syspec.json`" + `).
 
 1. **Task Start:** Run ` + "`git syspec drift --json`" + ` before editing code. Do not silently mutate the pinned specification ref mid-task.
-2. **Drift Handling & Cross-Session Anti-Loop:**
-   - Read updated specifications when ` + "`SPEC_DRIFT`" + ` is reported.
+2. **Lifecycle, Drift Handling & Cross-Session Anti-Loop:**
+   - Read specifications reported as ` + "`SPEC_DRIFT`" + ` or ` + "`UNKNOWN`" + ` before implementing. Respect specifications already in ` + "`BUILDING`" + ` status owned by another team member (use ` + "`git syspec start --spec <specPath> --stage`" + ` when claiming work).
    - Treat ` + "`CODE_SHIFTED`" + `, ` + "`REVERTED_COMMIT`" + `, and ` + "`UNMERGED_COMMIT`" + ` as heuristic/informational signals to evaluate, not automatic blockers.
    - Inspect ` + "`openProposals`" + ` in ` + "`drift --json`" + ` before proposing changes so pending proposals are never duplicated across sessions.
    - Ask the developer for confirmation on structural anomalies (` + "`SPEC_REMOVED`" + `, ` + "`COMMIT_ORPHANED`" + `, ` + "`REF_DIVERGED`" + `, ` + "`FILTER_CHANGED`" + `) or before running ` + "`git syspec propose`" + ` (including ` + "`--new --push --create-pr`" + `).

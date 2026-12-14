@@ -12,6 +12,8 @@ const (
 // Spec and drift status codes.
 const (
 	StatusAligned        = "ALIGNED"
+	StatusUnknown        = "UNKNOWN"
+	StatusBuilding       = "BUILDING"
 	StatusSpecDrift      = "SPEC_DRIFT"
 	StatusSpecMoved      = "SPEC_MOVED"
 	StatusSpecRemoved    = "SPEC_REMOVED"
@@ -55,6 +57,7 @@ const (
 	ErrLockBusy                 = "LOCK_BUSY"
 	ErrAmbiguousSpec            = "AMBIGUOUS_SPEC"
 	ErrSpecNotFound             = "SPEC_NOT_FOUND"
+	ErrSpecAlreadyBuilding      = "SPEC_ALREADY_BUILDING"
 	ErrAgentMarkersAmbiguous    = "AGENT_MARKERS_AMBIGUOUS"
 	ErrSpecsWorktreeBusy        = "SPECS_WORKTREE_BUSY"
 	ErrBranchInUse              = "BRANCH_IN_USE"
@@ -138,7 +141,7 @@ func As(err error) (*Error, bool) {
 }
 
 // IsBlockingDriftStatus returns true when a drift status should trigger exit code 2
-// under --fail-on-drift. Heuristic/informational statuses do not block by default.
+// under --fail-on-drift. UNKNOWN, BUILDING, and heuristic/informational statuses do not block by default.
 func IsBlockingDriftStatus(status string) bool {
 	switch status {
 	case StatusSpecDrift,
@@ -147,6 +150,25 @@ func IsBlockingDriftStatus(status string) bool {
 		StatusFilterChanged,
 		StatusCaseMismatch,
 		StatusCommitOrphaned:
+		return true
+	default:
+		return false
+	}
+}
+
+// IsValidDriftStatus reports whether status is a recognized drift status for filtering (--status).
+func IsValidDriftStatus(status string) bool {
+	switch status {
+	case StatusAligned,
+		StatusUnknown,
+		StatusBuilding,
+		StatusSpecDrift,
+		StatusSpecMoved,
+		StatusSpecRemoved,
+		StatusFilterChanged,
+		StatusCaseMismatch,
+		StatusCommitOrphaned,
+		StatusShallowHistory:
 		return true
 	default:
 		return false

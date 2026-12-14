@@ -211,15 +211,11 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 	if rawSpecs := SplitCommaOrRepeat(pf.Multi["--specs"]); len(rawSpecs) > 0 {
 		normRoots := make([]string, 0, len(rawSpecs))
 		for _, rs := range rawSpecs {
-			hasTrail := strings.HasSuffix(strings.TrimSpace(rs), "/")
-			np, pErr := security.NormalizeRelativeWithin(rs)
+			np, pErr := security.NormalizeSpecRootPattern(rs)
 			if pErr != nil {
 				return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 					Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(pErr),
 				})
-			}
-			if hasTrail {
-				np += "/"
 			}
 			normRoots = append(normRoots, np)
 		}

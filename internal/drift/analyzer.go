@@ -14,20 +14,21 @@ import (
 
 // SpecDriftItem reports the evaluated synchronization state of a single specification.
 type SpecDriftItem struct {
-	SpecPath         string   `json:"specPath"`
-	Kind             string   `json:"kind,omitempty"`
-	Status           string   `json:"status"`
-	Signals          []string `json:"signals,omitempty"`
-	ExpectedSHA256   string   `json:"expectedSha256,omitempty"`
-	CurrentSHA256    string   `json:"currentSha256,omitempty"`
-	CommitSHA        string   `json:"commitSha,omitempty"`
-	FromPath         string   `json:"fromPath,omitempty"`
-	ToPath           string   `json:"toPath,omitempty"`
-	ActualCasePath   string   `json:"actualCasePath,omitempty"`
-	ShiftedFiles     []string `json:"shiftedFiles,omitempty"`
-	RevertingCommit  string   `json:"revertingCommit,omitempty"`
-	RevertedByMethod string   `json:"revertedByMethod,omitempty"`
-	LFSPointer       bool     `json:"lfsPointer,omitempty"`
+	SpecPath         string               `json:"specPath"`
+	Kind             string               `json:"kind,omitempty"`
+	Status           string               `json:"status"`
+	Signals          []string             `json:"signals,omitempty"`
+	ExpectedSHA256   string               `json:"expectedSha256,omitempty"`
+	CurrentSHA256    string               `json:"currentSha256,omitempty"`
+	CommitSHA        string               `json:"commitSha,omitempty"`
+	Building         *config.BuildingInfo `json:"building,omitempty"`
+	FromPath         string               `json:"fromPath,omitempty"`
+	ToPath           string               `json:"toPath,omitempty"`
+	ActualCasePath   string               `json:"actualCasePath,omitempty"`
+	ShiftedFiles     []string             `json:"shiftedFiles,omitempty"`
+	RevertingCommit  string               `json:"revertingCommit,omitempty"`
+	RevertedByMethod string               `json:"revertedByMethod,omitempty"`
+	LFSPointer       bool                 `json:"lfsPointer,omitempty"`
 }
 
 // Report is the complete structured output of `git syspec drift`.
@@ -49,6 +50,8 @@ type Report struct {
 // AnalyzeOptions controls optional drift evaluation behavior.
 type AnalyzeOptions struct {
 	StrictHeuristics bool
+	FailOnUnknown    bool
+	StatusFilter     []string
 }
 
 // Analyze compares the indexed specifications against `.syspec.json` mappings and Git history.
@@ -251,10 +254,25 @@ func Analyze(
 			item.Signals = append(item.Signals, errs.WarnLFSPointerDetected)
 		}
 
-		// Check filter fingerprint change vs spec content drift vs unmarked
+		// Check building status, filter fingerprint change, spec content drift, or unmapped (UNKNOWN)
 		filterChanged := m.FilterFingerprint != "" && m.FilterFingerprint != currentFilterFP
-		if m.CommitSHA == "" {
-			item.Status = errs.StatusSpecDrift
+		isBuilding := m.Status == config.MappingStatusBuilding && m.Building != nil
+		if isBuilding {
+			bCopy := *m.Building
+			item.Status = errs.StatusBuilding
+			item.Building = &bCopy
+			targetSHA := m.Building.TargetSpecSHA256
+			if targetSHA == "" {
+				targetSHA = m.SpecSHA256
+			}
+			if targetSHA != "" && cur.SpecSHA256 != targetSHA {
+				item.Signals = append(item.Signals, errs.StatusSpecDrift)
+			}
+			if filterChanged {
+				item.Signals = append(item.Signals, errs.StatusFilterChanged)
+			}
+		} else if m.CommitSHA == "" {
+			item.Status = errs.StatusUnknown
 		} else if filterChanged && cur.SpecSHA256 != m.SpecSHA256 {
 			item.Status = errs.StatusFilterChanged
 		} else if filterChanged {
@@ -339,7 +357,7 @@ func Analyze(
 		rep.Specs = append(rep.Specs, item)
 	}
 
-	// Add unmapped (newly discovered) specs as SPEC_DRIFT
+	// Add unmapped (newly discovered) specs as UNKNOWN
 	for _, s := range indexRes.Specs {
 		if _, mapped := mappedByPath[s.SpecPath]; mapped {
 			continue
@@ -350,7 +368,7 @@ func Analyze(
 		item := SpecDriftItem{
 			SpecPath:      s.SpecPath,
 			Kind:          s.Kind,
-			Status:        errs.StatusSpecDrift,
+			Status:        errs.StatusUnknown,
 			CurrentSHA256: s.SpecSHA256,
 			LFSPointer:    s.IsLFSPointer,
 		}
@@ -368,12 +386,16 @@ func Analyze(
 	// Discover open proposals for cross-session anti-loop continuity (auto-filtering proposals already merged into resolvedCommit)
 	rep.OpenProposals = DiscoverOpenProposals(ctx, runner, codeCtx.GitDir, cfg.Specs.Mode, indexRes.SpecsRepoDir, indexRes.ResolvedCommit)
 
-	// Determine whether blocking drift exists (drives exit code 2 on --fail-on-drift)
+	// Determine whether blocking drift exists globally (drives exit code 2 on --fail-on-drift)
 	if rep.RefDiverged {
 		rep.HasBlockingDrift = true
 	}
 	for _, item := range rep.Specs {
 		if errs.IsBlockingDriftStatus(item.Status) {
+			rep.HasBlockingDrift = true
+			break
+		}
+		if opt.FailOnUnknown && item.Status == errs.StatusUnknown {
 			rep.HasBlockingDrift = true
 			break
 		}
@@ -388,6 +410,21 @@ func Analyze(
 				break
 			}
 		}
+	}
+
+	// Apply optional display-only --status filter after global HasBlockingDrift is computed
+	if len(opt.StatusFilter) > 0 {
+		allowed := make(map[string]struct{}, len(opt.StatusFilter))
+		for _, st := range opt.StatusFilter {
+			allowed[st] = struct{}{}
+		}
+		filtered := make([]SpecDriftItem, 0, len(rep.Specs))
+		for _, item := range rep.Specs {
+			if _, ok := allowed[item.Status]; ok {
+				filtered = append(filtered, item)
+			}
+		}
+		rep.Specs = filtered
 	}
 
 	return rep, nil
