@@ -77,7 +77,7 @@ jobs:
             CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -ldflags "-s -w -X github.com/andreac998/Git-SySpec/internal/cli.Version=$VER" -o "$SUB/$BIN" ./cmd/git-syspec
             cp LICENSE README.md "$SUB/"
             if [[ "$OS" == "windows" ]]; then
-              (cd "$SUB" && zip -q "../git-syspec_${VER}_${OS}_${ARCH}.zip" .)
+              (cd "$SUB" && zip -qr "../git-syspec_${VER}_${OS}_${ARCH}.zip" .)
             else
               tar -czf "dist/git-syspec_${VER}_${OS}_${ARCH}.tar.gz" -C "$SUB" .
             fi
