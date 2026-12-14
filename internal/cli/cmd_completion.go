@@ -75,6 +75,7 @@ _git_syspec_complete() {
     diff)       COMPREPLY=( $(compgen -W "--spec --fetch --context --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     doctor)     COMPREPLY=( $(compgen -W "--network --timeout --json --help" -- "${cur}") ) ;;
     completion) COMPREPLY=( $(compgen -W "bash zsh fish powershell --json --help" -- "${cur}") ) ;;
+    mcp)        COMPREPLY=( $(compgen -W "--repo --read-only --timeout --help" -- "${cur}") ) ;;
   esac
 }
 complete -F _git_syspec_complete git-syspec
@@ -95,6 +96,7 @@ _git_syspec() {
     'diff:Show unified diff between marked and current specification'
     'doctor:Run environment and repository health diagnostics'
     'completion:Generate shell completion scripts'
+    'mcp:Run built-in MCP server over stdio JSON-RPC 2.0'
     'version:Print version information'
     'help:Show help for git-syspec or a subcommand'
   )
@@ -121,6 +123,7 @@ complete -c git-syspec -n '__fish_use_subcommand' -a 'show' -d 'Show specificati
 complete -c git-syspec -n '__fish_use_subcommand' -a 'diff' -d 'Diff marked vs current specification'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'doctor' -d 'Run repository health checks'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'completion' -d 'Generate shell completions'
+complete -c git-syspec -n '__fish_use_subcommand' -a 'mcp' -d 'Run built-in MCP stdio server'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'version' -d 'Print version info'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'help' -d 'Show help'
 complete -c git-syspec -l json -d 'Emit strictly valid JSON'

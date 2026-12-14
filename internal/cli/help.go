@@ -201,6 +201,16 @@ var commandHelpCatalog = map[string]CommandHelp{
 			{Name: "--json", Type: "bool", Description: "Emit strictly valid JSON containing shell and script"},
 		},
 	},
+	"mcp": {
+		Command: "mcp",
+		Summary: "Run built-in Model Context Protocol (MCP) server over stdio JSON-RPC 2.0",
+		Usage:   "git syspec mcp [--repo <dir>] [--read-only] [--timeout <sec>]",
+		Flags: []FlagHelp{
+			{Name: "--repo", Type: "string", Description: "Confine all MCP operations to a specific Git repository directory"},
+			{Name: "--read-only", Type: "bool", Description: "Expose only read-only tools (drift, show, diff, doctor) and reject mutations"},
+			{Name: "--timeout", Type: "int", Description: "Override Git network timeout in seconds"},
+		},
+	},
 	"version": {
 		Command: "version",
 		Summary: "Print git-syspec version and license information",
@@ -249,6 +259,7 @@ func sortedCommandNames() []string {
 		"diff",
 		"doctor",
 		"completion",
+		"mcp",
 		"version",
 		"help",
 	}

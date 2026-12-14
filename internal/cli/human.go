@@ -132,6 +132,10 @@ func renderHuman(stdout, stderr io.Writer, env Envelope) int {
 			return env.ExitCode
 		}
 	case "mark":
+		if res, ok := env.Data.(*drift.MarkResult); ok && res != nil {
+			renderHumanMarkResult(stdout, st, res)
+			return env.ExitCode
+		}
 		if m, ok := env.Data.(map[string]any); ok {
 			renderHumanMark(stdout, st, m)
 			return env.ExitCode
@@ -255,6 +259,16 @@ func renderHumanInit(w io.Writer, st styler, data map[string]any) {
 		fmt.Fprintf(w, "  embedded: %s\n", dir)
 	}
 	fmt.Fprintf(w, "  preserved mappings: %v\n", data["preservedMappings"])
+}
+
+func renderHumanMarkResult(w io.Writer, st styler, res *drift.MarkResult) {
+	fmt.Fprintf(w, "%s %s -> %s\n",
+		st.wrap(ansiGreen, "✓ marked"),
+		res.SpecPath,
+		shortSHA(res.CommitSHA),
+	)
+	fmt.Fprintf(w, "  specSha256:  %s\n", shortSHA(res.SpecSHA256))
+	fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
 }
 
 func renderHumanMark(w io.Writer, st styler, data map[string]any) {

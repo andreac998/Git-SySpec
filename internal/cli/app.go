@@ -114,12 +114,17 @@ func (a *App) Run(ctx context.Context, args []string) int {
 			return a.runCommandHelp("completion", jsonMode)
 		}
 		return a.runCompletion(rest, jsonMode)
+	case "mcp":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("mcp", jsonMode)
+		}
+		return a.runMCP(ctx, rest, jsonMode)
 	default:
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command:  cmd,
 			OK:       false,
 			ExitCode: errs.ExitError,
-			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, start, mark, propose, sync, prune, show, diff, doctor, completion, version, help)"),
+			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, start, mark, propose, sync, prune, show, diff, doctor, completion, mcp, version, help)"),
 		})
 	}
 }
@@ -153,6 +158,7 @@ Commands:
   diff      Show unified diff between marked and current/upstream specification
   doctor    Run non-destructive environment and repository health diagnostics
   completion Generate shell completion script (bash, zsh, fish, powershell)
+  mcp       Run built-in Model Context Protocol (MCP) server over stdio JSON-RPC 2.0
   version   Print version information
   help      Show this help message (or 'git syspec help <command>')
 
