@@ -71,18 +71,24 @@ def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag:
         "Name: git-syspec\n"
         f"Version: {version}\n"
         "Summary: Git-native, language-agnostic CLI extension for syncing canonical specs with code repos (1:N)\n"
+        "Home-page: https://github.com/andreac998/Git-SySpec\n"
         "Author: Andrea Cozzolino\n"
         "License: MIT\n"
+        "Project-URL: Repository, https://github.com/andreac998/Git-SySpec\n"
+        "Project-URL: Issues, https://github.com/andreac998/Git-SySpec/issues\n"
+        "Project-URL: Releases, https://github.com/andreac998/Git-SySpec/releases\n"
+        "Keywords: git,cli,agentic-coding,agents-md,spec-driven-development\n"
         "Requires-Python: >=3.8\n"
         "Description-Content-Type: text/markdown\n\n"
         + readme_text
     ).encode("utf-8")
 
+    tag_lines = "".join(f"Tag: py3-none-{pt}\n" for pt in plat_tag.split("."))
     wheel_meta = (
         "Wheel-Version: 1.0\n"
         "Generator: git-syspec-build-wheels\n"
         "Root-Is-Purelib: false\n"
-        f"Tag: py3-none-{plat_tag}\n"
+        + tag_lines
     ).encode("utf-8")
 
     entry_points = b"[console_scripts]\ngit-syspec = git_syspec:main\n"

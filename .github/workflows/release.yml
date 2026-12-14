@@ -162,6 +162,7 @@ jobs:
         with:
           password: ${{ secrets.PYPI_API_TOKEN }}
           packages-dir: dist/wheels
+          skip-existing: true
 
   publish-homebrew:
     name: Publish Homebrew Tap Formula (opt-in)

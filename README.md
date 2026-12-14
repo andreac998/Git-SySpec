@@ -91,7 +91,10 @@ git syspec version --json
   ```bash
   npm install -g git-syspec
   ```
-- **PyPI (`pip` / `uvx`):** *Coming soon* (wheel builder already verified in CI).
+- **PyPI (`pip` / `uvx`):**
+  ```bash
+  pip install git-syspec
+  ```
 
 For maintainers: see [packaging/README.md](packaging/README.md) for registry automation details (`HOMEBREW_TAP_GITHUB_TOKEN`, `NPM_TOKEN`, `PYPI_API_TOKEN`).
 
