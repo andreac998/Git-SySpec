@@ -166,7 +166,7 @@
         'specs/03-mcp.md      <span class="t-cyan">? UNKNOWN</span>     -           -',
         'specs/00-core.md     <span class="t-green">✓ ALIGNED</span>     7f2b910d44  -',
         '',
-        '<span class="t-red">exit 2</span> <span class="t-dim">(blocking drift on specs/01-auth.md)</span>'
+        '<span class="t-red">exit 2</span> <span class="t-dim">(spec changed upstream: specs/01-auth.md)</span>'
       ]
     },
     {
@@ -190,7 +190,7 @@
         '',
         '<span class="t-green">✓ marked</span> specs/01-auth.md -> 9c4f1e28a1',
         '<span class="t-dim">  specSha256:  92f41bc08e</span>',
-        '<span class="t-dim">  staged:      true  (configDirty=true)</span>',
+        '<span class="t-dim">  staged:      .syspec.json</span>',
         '',
         '<span class="t-prompt">$</span> <span class="t-cmd">git commit -m "chore(syspec): align specs/01-auth.md"</span>',
         '<span class="t-dim">[main 3e8a701] chore(syspec): align specs/01-auth.md</span>'
