@@ -3,8 +3,8 @@ package propose
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -15,6 +15,7 @@ import (
 	"github.com/andreac998/Git-SySpec/internal/errs"
 	"github.com/andreac998/Git-SySpec/internal/gitx"
 	"github.com/andreac998/Git-SySpec/internal/lock"
+	"github.com/andreac998/Git-SySpec/internal/propose/pr"
 	"github.com/andreac998/Git-SySpec/internal/security"
 	"github.com/andreac998/Git-SySpec/internal/specs"
 )
@@ -28,6 +29,8 @@ type Options struct {
 	ContentFile string
 	PatchFile   string
 	Message     string
+	Title       string
+	Body        string
 	BaseSHA     string
 	Push        bool
 	CreatePR    bool
@@ -37,18 +40,23 @@ type Options struct {
 
 // Result summarizes the created or updated isolated proposal.
 type Result struct {
-	Action           string         `json:"action"` // "created" or "updated"
-	Mode             string         `json:"mode"`
-	SpecPath         string         `json:"specPath"`
-	BaseSpecSHA256   string         `json:"baseSpecSha256"`
-	Branch           string         `json:"branch"`
-	CommitSHA        string         `json:"commitSha,omitempty"`
-	PatchPath        string         `json:"patchPath,omitempty"`
-	Pushed           bool           `json:"pushed"`
-	PRCreated        bool           `json:"prCreated"`
-	DegradedCode     string         `json:"degradedCode,omitempty"`
-	DegradedMessage  string         `json:"degradedMessage,omitempty"`
-	Warnings         []errs.Warning `json:"-"`
+	Action          string         `json:"action"` // "created", "updated", or "unchanged"
+	Mode            string         `json:"mode"`
+	SpecPath        string         `json:"specPath"`
+	BaseSpecSHA256  string         `json:"baseSpecSha256"`
+	Branch          string         `json:"branch"`
+	CommitSHA       string         `json:"commitSha,omitempty"`
+	PatchPath       string         `json:"patchPath,omitempty"`
+	Pushed          bool           `json:"pushed"`
+	PRCreated       bool           `json:"prCreated"`
+	PRUpdated       bool           `json:"prUpdated,omitempty"`
+	PRURL           string         `json:"prUrl,omitempty"`
+	PRNumber        int            `json:"prNumber,omitempty"`
+	PRProvider      string         `json:"prProvider,omitempty"`
+	ManualPRURL     string         `json:"manualPrUrl,omitempty"`
+	DegradedCode    string         `json:"degradedCode,omitempty"`
+	DegradedMessage string         `json:"degradedMessage,omitempty"`
+	Warnings        []errs.Warning `json:"-"`
 }
 
 // Run executes the hybrid proposal workflow (explicit --content-file/--patch for remote & embedded,
@@ -222,7 +230,7 @@ func Run(
 		attemptPush(ctx, runner, cfg.Specs.Mode, idx.SpecsRepoDir, res)
 	}
 	if opts.CreatePR {
-		attemptPR(res)
+		attemptPR(ctx, runner, cfg, idx, res, commitMsg, opts)
 	}
 
 	return res, nil
@@ -293,9 +301,13 @@ func proposeRemote(
 		return nil, err
 	}
 
-	commitSHA, patchPath, err := commitAndExportPatch(ctx, runner, tmpWT, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg)
+	allowUnchanged := action == "updated" && (opts.Push || opts.CreatePR)
+	commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, tmpWT, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
 	if err != nil {
 		return nil, err
+	}
+	if unchanged {
+		action = "unchanged"
 	}
 
 	// Update branch ref in bare cache atomically
@@ -375,9 +387,13 @@ func proposeEmbedded(
 		if err := applyProposalChanges(ctx, runner, tmpWT, specCand.SpecPath, opts); err != nil {
 			return nil, err
 		}
-		commitSHA, patchPath, err := commitAndExportPatch(ctx, runner, tmpWT, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg)
+		allowUnchanged := action == "updated" && (opts.Push || opts.CreatePR)
+		commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, tmpWT, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
 		if err != nil {
 			return nil, err
+		}
+		if unchanged {
+			action = "unchanged"
 		}
 		if upRes, upErr := runner.Run(ctx, gitx.RunOptions{Dir: specsDir}, "update-ref", "refs/heads/"+branchName, commitSHA); upErr != nil {
 			return nil, errs.Wrap(errs.ErrGitCommandFailed, "failed updating embedded proposal branch ref: "+upRes.StderrStr(), upErr)
@@ -407,9 +423,13 @@ func proposeEmbedded(
 		}
 	}
 
-	commitSHA, patchPath, err := commitAndExportPatch(ctx, runner, specsDir, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg)
+	allowUnchanged := action == "updated" && (opts.Push || opts.CreatePR)
+	commitSHA, patchPath, unchanged, err := commitAndExportPatch(ctx, runner, specsDir, codeCtx.GitDir, specCand.SpecPath, branchName, commitMsg, allowUnchanged)
 	if err != nil {
 		return nil, err
+	}
+	if unchanged {
+		action = "unchanged"
 	}
 
 	return &Result{
@@ -463,33 +483,38 @@ func commitAndExportPatch(
 	specPath string,
 	branchName string,
 	commitMsg string,
-) (string, string, error) {
+	allowUnchanged bool,
+) (string, string, bool, error) {
 	// Stage only the targeted spec path
 	addRes, addErr := runner.RunWithPathspecs(ctx, gitx.RunOptions{Dir: workDir}, []string{"add"}, []string{strings.TrimSuffix(specPath, "/")})
 	if addErr != nil {
-		return "", "", errs.Wrap(errs.ErrGitCommandFailed, "failed staging proposed spec changes: "+addRes.StderrStr(), addErr)
+		return "", "", false, errs.Wrap(errs.ErrGitCommandFailed, "failed staging proposed spec changes: "+addRes.StderrStr(), addErr)
 	}
 
-	// Ensure there is something staged to commit
+	// Ensure there is something staged to commit (or reuse existing proposal tip if allowUnchanged)
 	diffRes, diffErr := runner.Run(ctx, gitx.RunOptions{Dir: workDir}, "diff", "--cached", "--quiet")
+	unchanged := false
 	if diffErr == nil && diffRes.ExitCode == 0 {
-		return "", "", errs.New(errs.ErrInvalidArgument, "no changes detected for specification "+specPath)
-	}
-
-	cRes, cErr := runner.Run(ctx, gitx.RunOptions{Dir: workDir}, "commit", "-m", commitMsg)
-	if cErr != nil {
-		return "", "", gitx.ClassifyCommitError(cRes.StderrStr(), cErr)
+		if !allowUnchanged {
+			return "", "", false, errs.New(errs.ErrInvalidArgument, "no changes detected for specification "+specPath)
+		}
+		unchanged = true
+	} else {
+		cRes, cErr := runner.Run(ctx, gitx.RunOptions{Dir: workDir}, "commit", "-m", commitMsg)
+		if cErr != nil {
+			return "", "", false, gitx.ClassifyCommitError(cRes.StderrStr(), cErr)
+		}
 	}
 
 	commitSHA, err := runner.ResolveCommit(ctx, gitx.RunOptions{Dir: workDir}, "HEAD")
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 
 	// Export portable patch to <codeGitDir>/syspec/proposals/<slug>.patch
 	pDir := drift.ProposalsDir(codeGitDir)
 	if err := os.MkdirAll(pDir, 0755); err != nil {
-		return "", "", errs.Wrap(errs.ErrInternal, "failed creating proposals directory", err)
+		return "", "", false, errs.Wrap(errs.ErrInternal, "failed creating proposals directory", err)
 	}
 	safeFile := strings.ReplaceAll(branchName, "/", "_")
 	patchPath := filepath.Join(pDir, safeFile+".patch")
@@ -499,7 +524,7 @@ func commitAndExportPatch(
 		_ = lock.WriteFileAtomic(patchPath, fpRes.Stdout, 0644)
 	}
 
-	return commitSHA, patchPath, nil
+	return commitSHA, patchPath, unchanged, nil
 }
 
 func saveProposalMetadata(codeGitDir string, meta drift.ProposalMeta) error {
@@ -546,21 +571,69 @@ func attemptPush(ctx context.Context, runner *gitx.Runner, mode, specsRepoDir st
 	})
 }
 
-func attemptPR(res *Result) {
-	// v0.1.0 gracefully degrades PR creation when CLI or pushed branch is unavailable;
-	// full multi-provider PR automation (gh/glab/API) is scheduled for v0.2.0.
-	_, ghErr := exec.LookPath("gh")
-	_, glabErr := exec.LookPath("glab")
-	if !res.Pushed || (ghErr != nil && glabErr != nil) {
+func attemptPR(ctx context.Context, runner *gitx.Runner, cfg *config.Config, idx *specs.IndexResult, res *Result, commitMsg string, opts Options) {
+	if !res.Pushed {
 		if res.DegradedCode == "" {
 			res.DegradedCode = errs.ErrPRCLIUnavailable
-			res.DegradedMessage = "PR creation CLI (gh/glab) unavailable or branch not pushed; use the generated branch/patch to open a PR manually"
+			res.DegradedMessage = "PR creation skipped because proposal branch was not pushed (pass --push --create-pr); local branch and patch were preserved"
 		}
 		res.Warnings = append(res.Warnings, errs.Warning{
 			Code:    errs.ErrPRCLIUnavailable,
-			Message: "PR creation degraded; open PR manually from branch " + res.Branch,
+			Message: "PR creation degraded because branch is not pushed; pass --push --create-pr or open PR manually from branch " + res.Branch,
 		})
+		return
 	}
+
+	remoteURL := cfg.Specs.URL
+	if cfg.Specs.Mode == config.ModeEmbedded {
+		if uRes, err := runner.Run(ctx, gitx.RunOptions{Dir: idx.SpecsRepoDir}, "remote", "get-url", "origin"); err == nil {
+			remoteURL = uRes.StdoutStr()
+		}
+	}
+
+	baseBranch := pr.ResolveBaseBranch(ctx, runner, cfg.Specs.Mode, idx.SpecsRepoDir, cfg.Specs.PinnedRef)
+	title := strings.TrimSpace(opts.Title)
+	if title == "" {
+		title = commitMsg
+	}
+	body := strings.TrimSpace(opts.Body)
+	if body == "" {
+		baseInfo := res.BaseSpecSHA256
+		if baseInfo == "" {
+			baseInfo = "(new specification)"
+		}
+		body = fmt.Sprintf("## Specification Proposal (`git-syspec`)\n\n- **Spec Path:** `%s`\n- **Base Spec SHA-256:** `%s`\n- **Proposal Branch:** `%s`\n- **Proposal Commit:** `%s`\n\nGenerated automatically via `git syspec propose`.",
+			res.SpecPath, baseInfo, res.Branch, res.CommitSHA)
+	}
+
+	prResp, err := pr.CreateOrUpdate(ctx, pr.Request{
+		RemoteURL:  remoteURL,
+		Branch:     res.Branch,
+		BaseBranch: baseBranch,
+		Title:      title,
+		Body:       body,
+		Timeout:    runner.NetworkTimeout,
+	})
+	res.PRProvider = prResp.Provider
+	res.ManualPRURL = prResp.ManualURL
+	if err != nil {
+		code := errs.ErrPRCLIUnavailable
+		if ae, ok := errs.As(err); ok {
+			code = ae.Code
+		}
+		res.DegradedCode = code
+		res.DegradedMessage = err.Error()
+		res.Warnings = append(res.Warnings, errs.Warning{
+			Code:    code,
+			Message: err.Error(),
+		})
+		return
+	}
+
+	res.PRCreated = prResp.Created
+	res.PRUpdated = prResp.Updated
+	res.PRURL = prResp.URL
+	res.PRNumber = prResp.Number
 }
 
 func buildProposalBranch(specPath, baseSHA string) string {
