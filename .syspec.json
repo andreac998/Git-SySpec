@@ -5,7 +5,7 @@
     "mode": "remote",
     "url": "https://github.com/andreac998/Git-SySpec-specs.git",
     "pinnedRef": "main",
-    "resolvedCommit": "7ed88fcf31a56973ce36ea86d63f5460c205fead",
+    "resolvedCommit": "c8850b6a4d32c48d8ca5f681f811740c9281baae",
     "specRoots": [
       "specs/00-architecture.md",
       "specs/01-cli-contract.md",
@@ -63,8 +63,8 @@
       "kind": "file",
       "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
-      "markedAt": "2026-12-14T15:27:07Z",
+      "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
+      "markedAt": "2026-12-14T15:32:44Z",
       "files": [
         "internal/cli/app.go",
         "internal/cli/cmd_mark.go",
@@ -75,6 +75,11 @@
         "internal/cli/output.go"
       ],
       "history": [
+        {
+          "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
+          "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
+          "markedAt": "2026-12-14T15:27:07Z"
+        },
         {
           "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
           "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
@@ -189,8 +194,8 @@
       "kind": "file",
       "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
-      "markedAt": "2026-12-14T15:27:09Z",
+      "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
+      "markedAt": "2026-12-14T15:32:45Z",
       "files": [
         "internal/cli/app.go",
         "internal/cli/cmd_mark.go",
@@ -208,6 +213,11 @@
       "history": [
         {
           "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
+          "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
+          "markedAt": "2026-12-14T15:27:09Z"
+        },
+        {
+          "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
           "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
           "markedAt": "2026-12-14T14:52:08Z"
         },
@@ -223,15 +233,24 @@
       "kind": "file",
       "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "3e2558dde50ab9319a2ee4217ee0b57aac2ddc9d",
-      "markedAt": "2026-12-14T15:17:42Z",
+      "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
+      "markedAt": "2026-12-14T15:32:46Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
         ".goreleaser.yaml",
-        "README.md"
+        "README.md",
+        "packaging/README.md",
+        "packaging/homebrew/scripts/generate-formula.js",
+        "packaging/npm/scripts/generate-platform-packages.js",
+        "packaging/pypi/scripts/build_wheels.py"
       ],
       "history": [
+        {
+          "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
+          "commitSha": "3e2558dde50ab9319a2ee4217ee0b57aac2ddc9d",
+          "markedAt": "2026-12-14T15:17:42Z"
+        },
         {
           "specSha256": "f1565bd057c2dae4602d34f33fa7ab5c5fe78be50f0c2001dff57c8d6d259c59",
           "commitSha": "4ed2ebf564f70dffab4ef48a068e4280cef1fbe2",
@@ -249,8 +268,8 @@
       "kind": "file",
       "specSha256": "be3267c5b7a9f60488f82656ea8b5278f0bdadd0c19ffcbd62e3df23f33f6848",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
-      "markedAt": "2026-12-14T15:27:06Z",
+      "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
+      "markedAt": "2026-12-14T15:32:46Z",
       "files": [
         "internal/cli/app.go",
         "internal/cli/cmd_mark.go",
@@ -268,6 +287,34 @@
         "internal/cli/cmd_prune.go",
         "internal/cli/cmd_sync.go",
         "internal/drift/prune.go"
+      ],
+      "history": [
+        {
+          "specSha256": "be3267c5b7a9f60488f82656ea8b5278f0bdadd0c19ffcbd62e3df23f33f6848",
+          "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
+          "markedAt": "2026-12-14T15:27:06Z"
+        }
+      ]
+    },
+    {
+      "specPath": "specs/09-v04-registry-publishing.md",
+      "kind": "file",
+      "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
+      "markedAt": "2026-12-14T15:32:43Z",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        "README.md",
+        "packaging/README.md",
+        "packaging/homebrew/scripts/generate-formula.js",
+        "packaging/npm/scripts/generate-platform-packages.js",
+        "packaging/pypi/scripts/build_wheels.py"
+      ],
+      "watchedFiles": [
+        ".github/workflows/release.yml",
+        "packaging/**"
       ]
     }
   ]
