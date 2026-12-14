@@ -1,0 +1,17 @@
+# Build outputs
+/git-syspec
+/git-syspec.exe
+/dist/
+/bin/
+*.exe
+*.test
+*.out
+coverage.txt
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

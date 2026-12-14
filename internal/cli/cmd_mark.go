@@ -1,0 +1,250 @@
+package cli
+
+import (
+	"context"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/andreac998/Git-SySpec/internal/canon"
+	"github.com/andreac998/Git-SySpec/internal/config"
+	"github.com/andreac998/Git-SySpec/internal/errs"
+	"github.com/andreac998/Git-SySpec/internal/gitx"
+	"github.com/andreac998/Git-SySpec/internal/lock"
+	"github.com/andreac998/Git-SySpec/internal/security"
+	"github.com/andreac998/Git-SySpec/internal/specs"
+)
+
+func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
+	pf, err := ParseFlags(args, []FlagSpec{
+		{Name: "--spec"},
+		{Name: "--commit"},
+		{Name: "--files", Repeatable: true},
+		{Name: "--stage", IsBool: true},
+		{Name: "--force-unlock", IsBool: true},
+		{Name: "--timeout"},
+		{Name: "--json", IsBool: true},
+	})
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+		})
+	}
+	if len(pf.Positionals) > 0 {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
+		})
+	}
+
+	specQuery := pf.Strings["--spec"]
+	commitArg := pf.Strings["--commit"]
+	if err := security.ValidateSpecArg(specQuery); err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+		})
+	}
+	if err := security.ValidateCommitArg(commitArg); err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+		})
+	}
+
+	runner, err := a.applyTimeoutFlag(pf)
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+		})
+	}
+
+	codeCtx, err := runner.ResolveRepoContext(ctx, a.WorkDir)
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+		})
+	}
+	if codeCtx.UnbornHead {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrUnbornHead, "cannot mark commit on a repository with unborn HEAD (no commits yet)"),
+		})
+	}
+
+	var warnings []errs.Warning
+	if codeCtx.DetachedHead {
+		warnings = append(warnings, errs.Warning{
+			Code:    errs.WarnDetachedHead,
+			Message: "HEAD is detached; marked commit is not yet anchored to a named branch",
+		})
+	}
+
+	// Acquire config lock before reading/updating .syspec.json
+	forceUnlock := pf.Bools["--force-unlock"]
+	fl, err := lock.Acquire(filepath.Join(codeCtx.GitDir, "syspec.lock"), "mark", forceUnlock, lock.DefaultTTL)
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+		})
+	}
+	defer fl.Release()
+	if fl.Recovered {
+		warnings = append(warnings, errs.Warning{
+			Code:    errs.WarnStaleLockRecovered,
+			Message: "recovered stale repository lock",
+			Details: map[string]any{"lockPath": fl.Path},
+		})
+	}
+
+	cfg, err := config.Load(codeCtx.TopLevel)
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+		})
+	}
+
+	// Index current specs from configured provider
+	var idxRes *specs.IndexResult
+	if cfg.Specs.Mode == config.ModeRemote {
+		idxRes, err = specs.IndexRemote(ctx, runner, codeCtx.GitCommonDir, cfg, false, forceUnlock)
+	} else {
+		idxRes, err = specs.IndexEmbedded(ctx, runner, codeCtx, cfg)
+	}
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+		})
+	}
+	warnings = append(warnings, idxRes.Warnings...)
+
+	candidates := make([]config.SpecCandidate, 0, len(idxRes.Specs))
+	for _, s := range idxRes.Specs {
+		candidates = append(candidates, s.ToCandidate())
+	}
+	specCand, err := config.ResolveSpec(candidates, specQuery, "")
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+		})
+	}
+
+	// Resolve and verify commit reachability in code repository
+	commitSHA, err := runner.ResolveCommit(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, commitArg)
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+			Error: errs.Wrap(errs.ErrInvalidArgument, "cannot resolve commit "+commitArg, err),
+		})
+	}
+
+	isAnc, ancErr := runner.IsAncestor(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, commitSHA, "HEAD")
+	if ancErr != nil || !isAnc {
+		if codeCtx.IsShallow {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+				Error: errs.New(errs.StatusShallowHistory, "cannot verify reachability of commit "+commitSHA+" in shallow repository"),
+			})
+		}
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+			Error: errs.New(errs.StatusCommitOrphaned, "commit "+commitSHA+" is not reachable from HEAD"),
+		})
+	}
+
+	// Extract touched files (--first-parent for merge commits) and apply optional --files override
+	touchedFiles, isMerge, err := runner.CommitTouchedFiles(ctx, codeCtx.TopLevel, commitSHA)
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+		})
+	}
+
+	trackedFiles := touchedFiles
+	filesOverride := SplitCommaOrRepeat(pf.Multi["--files"])
+	if len(filesOverride) > 0 {
+		filtered := make([]string, 0)
+		// First match globs against touchedFiles
+		for _, f := range touchedFiles {
+			if canon.MatchesAny(filesOverride, f) {
+				filtered = append(filtered, f)
+			}
+		}
+		// If explicit literal paths (without wildcards) were provided, include them after bounds check
+		for _, pat := range filesOverride {
+			if !strings.ContainsAny(pat, "*?[") {
+				np, pErr := security.NormalizeSpecPath(codeCtx.TopLevel, pat)
+				if pErr != nil {
+					return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+						Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(pErr),
+					})
+				}
+				filtered = append(filtered, np)
+			}
+		}
+		sort.Strings(filtered)
+		trackedFiles = filtered
+	}
+
+	// Build updated mapping preserving compact history
+	nowUTC := time.Now().UTC().Format(time.RFC3339)
+	newMapping := config.Mapping{
+		SpecPath:          specCand.SpecPath,
+		Kind:              specCand.Kind,
+		SpecSHA256:        specCand.SpecSHA256,
+		FilterFingerprint: cfg.Specs.Filters.Fingerprint(),
+		CommitSHA:         commitSHA,
+		MarkedAt:          nowUTC,
+		Files:             trackedFiles,
+		LFSPointer:        specCand.LFSPointer,
+	}
+
+	if prev := cfg.FindMappingByPath(specCand.SpecPath); prev != nil {
+		newMapping.History = append(newMapping.History, prev.History...)
+		if prev.CommitSHA != "" && (prev.CommitSHA != commitSHA || prev.SpecSHA256 != specCand.SpecSHA256) {
+			newMapping.History = append([]config.HistoryEntry{{
+				SpecSHA256: prev.SpecSHA256,
+				CommitSHA:  prev.CommitSHA,
+				MarkedAt:   prev.MarkedAt,
+			}}, newMapping.History...)
+		}
+	}
+
+	cfg.UpsertMapping(newMapping)
+	if err := config.Save(codeCtx.TopLevel, cfg); err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+		})
+	}
+
+	staged := false
+	if pf.Bools["--stage"] {
+		if addRes, addErr := runner.RunWithPathspecs(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, []string{"add"}, []string{config.ConfigFileName}); addErr != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "mark", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+				Error: errs.Wrap(errs.ErrGitCommandFailed, "failed staging .syspec.json: "+addRes.StderrStr(), addErr),
+			})
+		}
+		staged = true
+	}
+
+	// Check whether .syspec.json has uncommitted changes so agent knows to commit it
+	statusRes, _ := runner.RunWithPathspecs(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, []string{"status", "--porcelain=v1"}, []string{config.ConfigFileName})
+	configDirty := strings.TrimSpace(string(statusRes.Stdout)) != ""
+
+	return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+		Command:  "mark",
+		OK:       true,
+		ExitCode: errs.ExitOK,
+		Warnings: warnings,
+		Data: map[string]any{
+			"specPath":    newMapping.SpecPath,
+			"specSha256":  newMapping.SpecSHA256,
+			"commitSha":   newMapping.CommitSHA,
+			"markedAt":    newMapping.MarkedAt,
+			"mergeCommit": isMerge,
+			"files":       newMapping.Files,
+			"staged":      staged,
+			"configDirty": configDirty,
+		},
+	})
+}

@@ -1,0 +1,361 @@
+package drift
+
+import (
+	"context"
+	"sort"
+
+	"github.com/andreac998/Git-SySpec/internal/agentmd"
+	"github.com/andreac998/Git-SySpec/internal/canon"
+	"github.com/andreac998/Git-SySpec/internal/config"
+	"github.com/andreac998/Git-SySpec/internal/errs"
+	"github.com/andreac998/Git-SySpec/internal/gitx"
+	"github.com/andreac998/Git-SySpec/internal/specs"
+)
+
+// SpecDriftItem reports the evaluated synchronization state of a single specification.
+type SpecDriftItem struct {
+	SpecPath         string   `json:"specPath"`
+	Kind             string   `json:"kind,omitempty"`
+	Status           string   `json:"status"`
+	Signals          []string `json:"signals,omitempty"`
+	ExpectedSHA256   string   `json:"expectedSha256,omitempty"`
+	CurrentSHA256    string   `json:"currentSha256,omitempty"`
+	CommitSHA        string   `json:"commitSha,omitempty"`
+	FromPath         string   `json:"fromPath,omitempty"`
+	ToPath           string   `json:"toPath,omitempty"`
+	ActualCasePath   string   `json:"actualCasePath,omitempty"`
+	ShiftedFiles     []string `json:"shiftedFiles,omitempty"`
+	RevertingCommit  string   `json:"revertingCommit,omitempty"`
+	RevertedByMethod string   `json:"revertedByMethod,omitempty"`
+	LFSPointer       bool     `json:"lfsPointer,omitempty"`
+}
+
+// Report is the complete structured output of `git syspec drift`.
+type Report struct {
+	Mode             string           `json:"mode"`
+	PinnedRef        string           `json:"pinnedRef,omitempty"`
+	ResolvedCommit   string           `json:"resolvedCommit,omitempty"`
+	UpdateAvailable  bool             `json:"updateAvailable"`
+	UpstreamLatest   string           `json:"upstreamLatest,omitempty"`
+	RefDiverged      bool             `json:"refDiverged"`
+	HasBlockingDrift bool             `json:"hasBlockingDrift"`
+	CodeRepoDirty    gitx.DirtyState  `json:"codeRepoDirty"`
+	SpecsDirty       *gitx.DirtyState `json:"specsDirty,omitempty"`
+	Specs            []SpecDriftItem  `json:"specs"`
+	OpenProposals    []OpenProposal   `json:"openProposals"`
+	Warnings         []errs.Warning   `json:"-"`
+}
+
+// Analyze compares the indexed specifications against `.syspec.json` mappings and Git history.
+func Analyze(
+	ctx context.Context,
+	runner *gitx.Runner,
+	codeCtx *gitx.RepoContext,
+	cfg *config.Config,
+	indexRes *specs.IndexResult,
+) (*Report, error) {
+	rep := &Report{
+		Mode:            cfg.Specs.Mode,
+		PinnedRef:       cfg.Specs.PinnedRef,
+		ResolvedCommit:  indexRes.ResolvedCommit,
+		UpdateAvailable: indexRes.UpdateAvailable,
+		UpstreamLatest:  indexRes.UpstreamLatest,
+		RefDiverged:     indexRes.RefDiverged,
+		CodeRepoDirty:   codeCtx.Dirty,
+		SpecsDirty:      indexRes.SpecsDirty,
+		Specs:           []SpecDriftItem{},
+		OpenProposals:   []OpenProposal{},
+	}
+	rep.Warnings = append(rep.Warnings, indexRes.Warnings...)
+
+	// Repo-level warnings
+	if codeCtx.UnbornHead {
+		rep.Warnings = append(rep.Warnings, errs.Warning{
+			Code:    errs.WarnUnbornHead,
+			Message: "code repository has no commits yet (unborn HEAD)",
+		})
+	} else if codeCtx.DetachedHead {
+		rep.Warnings = append(rep.Warnings, errs.Warning{
+			Code:    errs.WarnDetachedHead,
+			Message: "code repository HEAD is detached; commits are not anchored to a named branch",
+		})
+	}
+
+	if codeCtx.SparseCheckout {
+		rep.Warnings = append(rep.Warnings, errs.Warning{
+			Code:    errs.WarnSparseCheckoutActive,
+			Message: "sparse-checkout is active in the code repository",
+		})
+	}
+
+	// Check AGENT.md managed block presence
+	hasAgentBlock, ambiguousAgent, _ := agentmd.InspectMarkers(codeCtx.TopLevel)
+	if ambiguousAgent {
+		rep.Warnings = append(rep.Warnings, errs.Warning{
+			Code:    errs.ErrAgentMarkersAmbiguous,
+			Message: "AGENT.md contains ambiguous syspec:start/syspec:end markers",
+		})
+	} else if !hasAgentBlock {
+		rep.Warnings = append(rep.Warnings, errs.Warning{
+			Code:    errs.WarnAgentBlockMissing,
+			Message: "AGENT.md is missing the managed syspec:start/syspec:end block; run 'git syspec init'",
+		})
+	}
+
+	// Resolve optional baseBranch once
+	var baseBranchSHA string
+	var hasBaseBranch bool
+	if cfg.BaseBranch != "" && !codeCtx.UnbornHead {
+		baseBranchSHA, hasBaseBranch = runner.ResolveBaseBranchRef(ctx, codeCtx.TopLevel, cfg.BaseBranch)
+	}
+
+	// Index current specs by path and track unmapped candidates for SPEC_MOVED detection
+	indexedByPath := make(map[string]specs.IndexedSpec, len(indexRes.Specs))
+	for _, s := range indexRes.Specs {
+		indexedByPath[s.SpecPath] = s
+	}
+	mappedByPath := make(map[string]config.Mapping, len(cfg.Mappings))
+	for _, m := range cfg.Mappings {
+		mappedByPath[m.SpecPath] = m
+	}
+
+	// Unmapped specs grouped by SHA-256 to detect pure renames (SPEC_MOVED)
+	unmappedBySHA := make(map[string][]specs.IndexedSpec)
+	for _, s := range indexRes.Specs {
+		if _, mapped := mappedByPath[s.SpecPath]; !mapped {
+			unmappedBySHA[s.SpecSHA256] = append(unmappedBySHA[s.SpecSHA256], s)
+		}
+	}
+	consumedMovedTargets := make(map[string]bool)
+
+	currentFilterFP := cfg.Specs.Filters.Fingerprint()
+	submoduleWarned := false
+
+	// Evaluate every registered mapping
+	for _, m := range cfg.Mappings {
+		// Check if mapped code files intersect a submodule
+		if !submoduleWarned && len(codeCtx.Submodules) > 0 {
+			for _, f := range m.Files {
+				if sub, hit := gitx.IntersectsSubmodule(f, codeCtx.Submodules); hit {
+					submoduleWarned = true
+					rep.Warnings = append(rep.Warnings, errs.Warning{
+						Code:    errs.WarnSubmodulePresent,
+						Message: "mapped code files intersect a Git submodule",
+						Details: map[string]any{"submodule": sub, "specPath": m.SpecPath},
+					})
+					break
+				}
+			}
+		}
+
+		// Case mismatch on case-insensitive FS takes explicit precedence
+		if actualCase, isMismatch := indexRes.CaseMismatches[m.SpecPath]; isMismatch {
+			item := SpecDriftItem{
+				SpecPath:       m.SpecPath,
+				Kind:           m.Kind,
+				Status:         errs.StatusCaseMismatch,
+				ExpectedSHA256: m.SpecSHA256,
+				CommitSHA:      m.CommitSHA,
+				ActualCasePath: actualCase,
+			}
+			if cur, ok := indexedByPath[actualCase]; ok {
+				item.CurrentSHA256 = cur.SpecSHA256
+				consumedMovedTargets[actualCase] = true
+			} else if cur, ok := indexedByPath[m.SpecPath]; ok {
+				item.CurrentSHA256 = cur.SpecSHA256
+			}
+			rep.Specs = append(rep.Specs, item)
+			continue
+		}
+
+		cur, exists := indexedByPath[m.SpecPath]
+		if !exists {
+			// Check if hidden by sparse-checkout rather than actually removed
+			if indexRes.SparseHiddenPaths != nil && indexRes.SparseHiddenPaths[m.SpecPath] {
+				rep.Warnings = append(rep.Warnings, errs.Warning{
+					Code:    errs.WarnSparseCheckoutActive,
+					Message: "spec path is not materialized on disk due to sparse-checkout",
+					Details: map[string]any{"specPath": m.SpecPath},
+				})
+				rep.Specs = append(rep.Specs, SpecDriftItem{
+					SpecPath:       m.SpecPath,
+					Kind:           m.Kind,
+					Status:         errs.StatusAligned,
+					Signals:        []string{errs.WarnSparseCheckoutActive},
+					ExpectedSHA256: m.SpecSHA256,
+					CommitSHA:      m.CommitSHA,
+				})
+				continue
+			}
+
+			// Detect pure rename (SPEC_MOVED): identical specSha256 at a new unmapped path
+			cands := unmappedBySHA[m.SpecSHA256]
+			var movedTarget *specs.IndexedSpec
+			for i := range cands {
+				if !consumedMovedTargets[cands[i].SpecPath] {
+					movedTarget = &cands[i]
+					break
+				}
+			}
+			if movedTarget != nil {
+				consumedMovedTargets[movedTarget.SpecPath] = true
+				rep.Specs = append(rep.Specs, SpecDriftItem{
+					SpecPath:       m.SpecPath,
+					Kind:           movedTarget.Kind,
+					Status:         errs.StatusSpecMoved,
+					ExpectedSHA256: m.SpecSHA256,
+					CurrentSHA256:  movedTarget.SpecSHA256,
+					CommitSHA:      m.CommitSHA,
+					FromPath:       m.SpecPath,
+					ToPath:         movedTarget.SpecPath,
+					LFSPointer:     movedTarget.IsLFSPointer,
+				})
+				continue
+			}
+
+			// Otherwise genuinely removed
+			rep.Specs = append(rep.Specs, SpecDriftItem{
+				SpecPath:       m.SpecPath,
+				Kind:           m.Kind,
+				Status:         errs.StatusSpecRemoved,
+				ExpectedSHA256: m.SpecSHA256,
+				CommitSHA:      m.CommitSHA,
+			})
+			continue
+		}
+
+		// Spec exists at exact registered path
+		item := SpecDriftItem{
+			SpecPath:       m.SpecPath,
+			Kind:           cur.Kind,
+			Status:         errs.StatusAligned,
+			ExpectedSHA256: m.SpecSHA256,
+			CurrentSHA256:  cur.SpecSHA256,
+			CommitSHA:      m.CommitSHA,
+			LFSPointer:     cur.IsLFSPointer,
+		}
+
+		if cur.IsLFSPointer {
+			item.Signals = append(item.Signals, errs.WarnLFSPointerDetected)
+		}
+
+		// Check filter fingerprint change vs spec content drift vs unmarked
+		filterChanged := m.FilterFingerprint != "" && m.FilterFingerprint != currentFilterFP
+		if m.CommitSHA == "" {
+			item.Status = errs.StatusSpecDrift
+		} else if filterChanged && cur.SpecSHA256 != m.SpecSHA256 {
+			item.Status = errs.StatusFilterChanged
+		} else if filterChanged {
+			item.Status = errs.StatusFilterChanged
+		} else if cur.SpecSHA256 != m.SpecSHA256 {
+			item.Status = errs.StatusSpecDrift
+		}
+
+		// Verify commit reachability and heuristic signals when mapped to a commit
+		if m.CommitSHA != "" {
+			reachable := false
+			if !codeCtx.UnbornHead {
+				isAnc, ancErr := runner.IsAncestor(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, m.CommitSHA, "HEAD")
+				if ancErr == nil && isAnc {
+					reachable = true
+				}
+			}
+
+			if !reachable {
+				if codeCtx.IsShallow {
+					if item.Status == errs.StatusAligned {
+						item.Status = errs.StatusShallowHistory
+					} else {
+						item.Signals = append(item.Signals, errs.StatusShallowHistory)
+					}
+				} else {
+					if item.Status == errs.StatusAligned {
+						item.Status = errs.StatusCommitOrphaned
+					} else {
+						item.Signals = append(item.Signals, errs.StatusCommitOrphaned)
+					}
+				}
+			} else {
+				// Informational: UNMERGED_COMMIT when baseBranch is configured
+				if hasBaseBranch {
+					inBase, bErr := runner.IsAncestor(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, m.CommitSHA, baseBranchSHA)
+					if bErr == nil && !inBase {
+						item.Signals = append(item.Signals, errs.StatusUnmergedCommit)
+					}
+				}
+
+				// Heuristic (non-blocking): CODE_SHIFTED
+				if item.Status == errs.StatusAligned && len(m.Files) > 0 {
+					modifiedAfter, modErr := runner.FilesModifiedAfterCommit(ctx, codeCtx.TopLevel, m.CommitSHA)
+					if modErr == nil && len(modifiedAfter) > 0 {
+						var shifted []string
+						for _, f := range m.Files {
+							if canon.MatchesAny(cfg.SharedFiles, f) {
+								continue
+							}
+							if _, touched := modifiedAfter[f]; touched {
+								shifted = append(shifted, f)
+							}
+						}
+						if len(shifted) > 0 {
+							sort.Strings(shifted)
+							item.ShiftedFiles = shifted
+							item.Signals = append(item.Signals, errs.StatusCodeShifted)
+						}
+					}
+				}
+
+				// Heuristic (non-blocking): REVERTED_COMMIT
+				if revCommit, revMethod, reverted := runner.DetectRevertedCommit(ctx, codeCtx.TopLevel, m.CommitSHA); reverted {
+					item.RevertingCommit = revCommit
+					item.RevertedByMethod = revMethod
+					item.Signals = append(item.Signals, errs.StatusRevertedCommit)
+				}
+			}
+		}
+
+		rep.Specs = append(rep.Specs, item)
+	}
+
+	// Add unmapped (newly discovered) specs as SPEC_DRIFT
+	for _, s := range indexRes.Specs {
+		if _, mapped := mappedByPath[s.SpecPath]; mapped {
+			continue
+		}
+		if consumedMovedTargets[s.SpecPath] {
+			continue
+		}
+		item := SpecDriftItem{
+			SpecPath:      s.SpecPath,
+			Kind:          s.Kind,
+			Status:        errs.StatusSpecDrift,
+			CurrentSHA256: s.SpecSHA256,
+			LFSPointer:    s.IsLFSPointer,
+		}
+		if s.IsLFSPointer {
+			item.Signals = append(item.Signals, errs.WarnLFSPointerDetected)
+		}
+		rep.Specs = append(rep.Specs, item)
+	}
+
+	// Deterministic ordering of spec items
+	sort.Slice(rep.Specs, func(i, j int) bool {
+		return rep.Specs[i].SpecPath < rep.Specs[j].SpecPath
+	})
+
+	// Discover open proposals for cross-session anti-loop continuity
+	rep.OpenProposals = DiscoverOpenProposals(ctx, runner, codeCtx.GitDir, cfg.Specs.Mode, indexRes.SpecsRepoDir)
+
+	// Determine whether blocking drift exists (drives exit code 2 on --fail-on-drift)
+	if rep.RefDiverged {
+		rep.HasBlockingDrift = true
+	}
+	for _, item := range rep.Specs {
+		if errs.IsBlockingDriftStatus(item.Status) {
+			rep.HasBlockingDrift = true
+			break
+		}
+	}
+
+	return rep, nil
+}

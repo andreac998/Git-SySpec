@@ -1,0 +1,140 @@
+package cli
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"time"
+
+	"github.com/andreac998/Git-SySpec/internal/errs"
+	"github.com/andreac998/Git-SySpec/internal/gitx"
+)
+
+// App encapsulates CLI execution and I/O streams (fully testable in-process).
+type App struct {
+	Stdout  io.Writer
+	Stderr  io.Writer
+	WorkDir string
+	Runner  *gitx.Runner
+}
+
+// NewApp constructs an App with default gitx.Runner and provided streams.
+func NewApp(stdout, stderr io.Writer, workDir string) *App {
+	return &App{
+		Stdout:  stdout,
+		Stderr:  stderr,
+		WorkDir: workDir,
+		Runner:  gitx.NewRunner(),
+	}
+}
+
+// Run dispatches the subcommand and returns the deterministic process exit code (0/1/2).
+func (a *App) Run(ctx context.Context, args []string) int {
+	jsonMode := HasJSONFlag(args)
+
+	if len(args) == 0 {
+		return a.runHelp(jsonMode)
+	}
+
+	cmd := args[0]
+	rest := args[1:]
+
+	switch cmd {
+	case "help", "--help", "-h":
+		return a.runHelp(jsonMode)
+	case "version", "--version":
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command:  "version",
+			OK:       true,
+			ExitCode: errs.ExitOK,
+			Data: map[string]any{
+				"name":    "git-syspec",
+				"version": Version,
+				"license": "MIT",
+			},
+		})
+	case "init":
+		return a.runInit(ctx, rest, jsonMode)
+	case "drift":
+		return a.runDrift(ctx, rest, jsonMode)
+	case "mark":
+		return a.runMark(ctx, rest, jsonMode)
+	case "propose":
+		return a.runPropose(ctx, rest, jsonMode)
+	default:
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command:  cmd,
+			OK:       false,
+			ExitCode: errs.ExitError,
+			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, mark, propose, version, help)"),
+		})
+	}
+}
+
+func (a *App) runHelp(jsonMode bool) int {
+	if jsonMode {
+		return WriteResponse(a.Stdout, a.Stderr, true, Envelope{
+			Command:  "help",
+			OK:       true,
+			ExitCode: errs.ExitOK,
+			Data: map[string]any{
+				"usage": "git syspec <command> [flags]",
+				"commands": []string{
+					"init",
+					"drift",
+					"mark",
+					"propose",
+					"version",
+					"help",
+				},
+			},
+		})
+	}
+	fmt.Fprintln(a.Stdout, `git-syspec (`+Version+`) - Sync Your Spec Git (MIT License)
+
+Usage:
+  git syspec <command> [flags]
+
+Commands:
+  init      Initialize or migrate .syspec.json, specs-repo (remote|embedded), and AGENT.md
+  drift     Detect specification drift, open proposals, and repository anomalies
+  mark      Bind a canonical specification (path or SHA-256) to a code commit
+  propose   Prepare an isolated spec update proposal (branch + patch, graceful push/PR degradation)
+  version   Print version information
+  help      Show this help message
+
+Global Flags:
+  --json             Emit strictly valid JSON to stdout (diagnostics on stderr)
+  --timeout <sec>    Override Git network operation timeout in seconds
+  --force-unlock     Force-recover a stale lock file
+
+Exit Codes:
+  0  Success (or no blocking drift)
+  1  System, Git, configuration, argument, lock, or security error
+  2  Blocking drift detected (when --fail-on-drift is set on drift)`)
+	return errs.ExitOK
+}
+
+func (a *App) applyTimeoutFlag(pf *ParsedFlags) (*gitx.Runner, error) {
+	sec, err := pf.ParseTimeoutSeconds()
+	if err != nil {
+		return nil, err
+	}
+	r := a.Runner
+	if r == nil {
+		r = gitx.NewRunner()
+	}
+	if sec > 0 {
+		cp := *r
+		cp.NetworkTimeout = time.Duration(sec) * time.Second
+		return &cp, nil
+	}
+	return r, nil
+}
+
+func toAppError(err error) *errs.Error {
+	if ae, ok := errs.As(err); ok {
+		return ae
+	}
+	return errs.Wrap(errs.ErrInternal, err.Error(), err)
+}
