@@ -578,6 +578,22 @@ func TestProposeHybridAndOpenProposalsAndPreFlightGuards(t *testing.T) {
 		t.Fatalf("expected 1 openProposal for cross-session anti-loop, got %+v", openProps)
 	}
 
+	// 2b. Propose a brand-new spec file with --new in remote mode
+	newSpecFile := filepath.Join(tmp, "new-spec.md")
+	writeFile(t, newSpecFile, "# Brand New Spec\nProposed via --new.\n")
+	code, resp, _ = runSyspec(t, codeDir, "propose", "--new", "--spec", "specs/new-feature.md", "--content-file", newSpecFile, "--message", "propose new feature spec", "--json")
+	if code != 0 || !resp.OK || resp.Data["action"] != "created" || resp.Data["specPath"] != "specs/new-feature.md" {
+		t.Fatalf("propose --new failed: code=%d resp=%+v", code, resp)
+	}
+	code, driftResp, _ = runSyspec(t, codeDir, "drift", "--json")
+	if code != 0 {
+		t.Fatalf("drift after propose --new failed")
+	}
+	openProps, _ = driftResp.Data["openProposals"].([]any)
+	if len(openProps) != 2 {
+		t.Fatalf("expected 2 openProposals after propose --new, got %+v", openProps)
+	}
+
 	// 3. Updating same proposal -> action="updated"
 	writeFile(t, proposedFile, "# Auth v1.2\nAdded expiry detail.\n")
 	code, resp, _ = runSyspec(t, codeDir, "propose", "--spec", "specs/auth.md", "--content-file", proposedFile, "--message", "add expiry", "--json")

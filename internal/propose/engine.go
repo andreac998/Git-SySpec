@@ -24,6 +24,7 @@ var slugNonAlnumRe = regexp.MustCompile(`[^a-z0-9]+`)
 // Options controls `git syspec propose`.
 type Options struct {
 	SpecQuery   string
+	NewSpec     bool
 	ContentFile string
 	PatchFile   string
 	Message     string
@@ -88,61 +89,108 @@ func Run(
 		return nil, err
 	}
 
-	// Build candidate list from indexed specs and existing mappings
+	// Build candidate list from indexed specs and resolve target spec (existing or --new)
 	candidates := make([]config.SpecCandidate, 0, len(idx.Specs))
 	for _, s := range idx.Specs {
 		candidates = append(candidates, s.ToCandidate())
 	}
-	specCand, err := config.ResolveSpec(candidates, opts.SpecQuery, "")
-	if err != nil {
-		return nil, err
-	}
 
-	// Determine baseSpecSha256 and detect UPSTREAM_SPEC_CHANGED
-	baseSHA := strings.ToLower(strings.TrimSpace(opts.BaseSHA))
-	if baseSHA == "" {
-		if m := cfg.FindMappingByPath(specCand.SpecPath); m != nil && m.SpecSHA256 != "" {
-			baseSHA = m.SpecSHA256
-		} else {
-			baseSHA = specCand.SpecSHA256
+	var specCand config.SpecCandidate
+	var baseSHA string
+
+	if opts.NewSpec {
+		normPath, pErr := security.NormalizeSpecPath("", opts.SpecQuery)
+		if pErr != nil {
+			return nil, pErr
 		}
-	}
-
-	// For remote mode with --fetch, check if upstream latest differs from baseSpecSha256
-	if cfg.Specs.Mode == config.ModeRemote && idx.UpdateAvailable && idx.UpstreamLatest != "" {
-		upstreamCfg := *cfg
-		upstreamCfg.Specs.ResolvedCommit = idx.UpstreamLatest
-		if upIdx, uErr := specs.IndexRemote(ctx, runner, codeCtx.GitCommonDir, &upstreamCfg, false, opts.ForceUnlock); uErr == nil {
-			for _, us := range upIdx.Specs {
-				if us.SpecPath == specCand.SpecPath && us.SpecSHA256 != baseSHA {
-					return nil, errs.New(errs.CodeUpstreamSpecChanged, "upstream specification changed since baseSpecSha256; sync before proposing").
-						WithDetails(map[string]any{
-							"specPath":          specCand.SpecPath,
-							"baseSpecSha256":    baseSHA,
-							"upstreamSpecSha256": us.SpecSHA256,
-							"upstreamCommit":    idx.UpstreamLatest,
-						})
+		for _, c := range candidates {
+			if c.SpecPath == normPath || strings.TrimSuffix(c.SpecPath, "/") == normPath {
+				return nil, errs.New(errs.ErrInvalidArgument, "specification already exists at "+normPath+"; omit --new to propose an update")
+			}
+		}
+		// In remote mode with --fetch, check whether upstream already created this specPath
+		if cfg.Specs.Mode == config.ModeRemote && idx.UpdateAvailable && idx.UpstreamLatest != "" {
+			upstreamCfg := *cfg
+			upstreamCfg.Specs.ResolvedCommit = idx.UpstreamLatest
+			upstreamCfg.Specs.SpecRoots = nil // check entire upstream tree for collision
+			if upIdx, uErr := specs.IndexRemote(ctx, runner, codeCtx.GitCommonDir, &upstreamCfg, false, opts.ForceUnlock); uErr == nil {
+				for _, us := range upIdx.Specs {
+					if us.SpecPath == normPath {
+						return nil, errs.New(errs.CodeUpstreamSpecChanged, "specification already exists upstream at "+normPath).
+							WithDetails(map[string]any{
+								"specPath":           normPath,
+								"upstreamSpecSha256": us.SpecSHA256,
+								"upstreamCommit":     idx.UpstreamLatest,
+							})
+					}
 				}
 			}
 		}
-	} else if specCand.SpecSHA256 != baseSHA {
-		// In embedded mode without explicit content/patch, local modification is expected!
-		// Only flag UPSTREAM_SPEC_CHANGED when user supplied an explicit --content-file/--patch
-		// or in remote mode where current spec hash drifted from mapped baseSpecSha256.
-		if cfg.Specs.Mode == config.ModeRemote || opts.ContentFile != "" || opts.PatchFile != "" {
-			return nil, errs.New(errs.CodeUpstreamSpecChanged, "specification hash changed since baseSpecSha256; update base or sync first").
-				WithDetails(map[string]any{
-					"specPath":         specCand.SpecPath,
-					"baseSpecSha256":   baseSHA,
-					"currentSpecSha256": specCand.SpecSHA256,
-				})
+		specCand = config.SpecCandidate{
+			SpecPath: normPath,
+			Kind:     config.SpecKindFile,
+		}
+		baseSHA = ""
+	} else {
+		specCand, err = config.ResolveSpec(candidates, opts.SpecQuery, "")
+		if err != nil {
+			return nil, err
+		}
+
+		// Determine baseSpecSha256 and detect UPSTREAM_SPEC_CHANGED
+		baseSHA = strings.ToLower(strings.TrimSpace(opts.BaseSHA))
+		if baseSHA == "" {
+			if m := cfg.FindMappingByPath(specCand.SpecPath); m != nil && m.SpecSHA256 != "" {
+				baseSHA = m.SpecSHA256
+			} else {
+				baseSHA = specCand.SpecSHA256
+			}
+		}
+
+		// For remote mode with --fetch, check if upstream latest differs from baseSpecSha256
+		if cfg.Specs.Mode == config.ModeRemote && idx.UpdateAvailable && idx.UpstreamLatest != "" {
+			upstreamCfg := *cfg
+			upstreamCfg.Specs.ResolvedCommit = idx.UpstreamLatest
+			if upIdx, uErr := specs.IndexRemote(ctx, runner, codeCtx.GitCommonDir, &upstreamCfg, false, opts.ForceUnlock); uErr == nil {
+				for _, us := range upIdx.Specs {
+					if us.SpecPath == specCand.SpecPath && us.SpecSHA256 != baseSHA {
+						return nil, errs.New(errs.CodeUpstreamSpecChanged, "upstream specification changed since baseSpecSha256; sync before proposing").
+							WithDetails(map[string]any{
+								"specPath":           specCand.SpecPath,
+								"baseSpecSha256":     baseSHA,
+								"upstreamSpecSha256": us.SpecSHA256,
+								"upstreamCommit":     idx.UpstreamLatest,
+							})
+					}
+				}
+			}
+		} else if specCand.SpecSHA256 != baseSHA {
+			// In embedded mode without explicit content/patch, local modification is expected!
+			// Only flag UPSTREAM_SPEC_CHANGED when user supplied an explicit --content-file/--patch
+			// or in remote mode where current spec hash drifted from mapped baseSpecSha256.
+			if cfg.Specs.Mode == config.ModeRemote || opts.ContentFile != "" || opts.PatchFile != "" {
+				return nil, errs.New(errs.CodeUpstreamSpecChanged, "specification hash changed since baseSpecSha256; update base or sync first").
+					WithDetails(map[string]any{
+						"specPath":          specCand.SpecPath,
+						"baseSpecSha256":    baseSHA,
+						"currentSpecSha256": specCand.SpecSHA256,
+					})
+			}
 		}
 	}
 
-	branchName := buildProposalBranch(specCand.SpecPath, baseSHA)
+	branchTag := baseSHA
+	if opts.NewSpec && branchTag == "" {
+		branchTag = "new"
+	}
+	branchName := buildProposalBranch(specCand.SpecPath, branchTag)
 	commitMsg := strings.TrimSpace(opts.Message)
 	if commitMsg == "" {
-		commitMsg = "syspec: propose update to " + specCand.SpecPath
+		if opts.NewSpec {
+			commitMsg = "syspec: propose new spec " + specCand.SpecPath
+		} else {
+			commitMsg = "syspec: propose update to " + specCand.SpecPath
+		}
 	}
 
 	var res *Result

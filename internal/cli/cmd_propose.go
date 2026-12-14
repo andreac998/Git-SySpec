@@ -13,6 +13,7 @@ import (
 func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int {
 	pf, err := ParseFlags(args, []FlagSpec{
 		{Name: "--spec"},
+		{Name: "--new", IsBool: true},
 		{Name: "--content-file"},
 		{Name: "--patch"},
 		{Name: "--message"},
@@ -77,6 +78,7 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 
 	res, err := propose.Run(ctx, runner, codeCtx, cfg, propose.Options{
 		SpecQuery:   pf.Strings["--spec"],
+		NewSpec:     pf.Bools["--new"],
 		ContentFile: pf.Strings["--content-file"],
 		PatchFile:   pf.Strings["--patch"],
 		Message:     pf.Strings["--message"],
