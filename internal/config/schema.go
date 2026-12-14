@@ -28,6 +28,7 @@ const (
 type Config struct {
 	SchemaVersion int         `json:"schemaVersion"`
 	BaseBranch    string      `json:"baseBranch,omitempty"`
+	AgentFile     string      `json:"agentFile,omitempty"`
 	Specs         SpecsConfig `json:"specs"`
 	SharedFiles   []string    `json:"sharedFiles,omitempty"`
 	HistoryLimit  int         `json:"historyLimit"`
@@ -78,6 +79,7 @@ func (c *Config) Normalize() {
 		c.HistoryLimit = DefaultHistoryLimit
 	}
 	c.BaseBranch = strings.TrimSpace(c.BaseBranch)
+	c.AgentFile = norm.NFC.String(strings.ReplaceAll(strings.TrimSpace(c.AgentFile), "\\", "/"))
 	c.Specs.Filters = c.Specs.Filters.Normalized()
 	c.Specs.FilterFingerprint = c.Specs.Filters.Fingerprint()
 

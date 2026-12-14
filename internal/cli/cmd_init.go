@@ -22,6 +22,8 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--embedded-dir"},
 		{Name: "--specs", Repeatable: true},
 		{Name: "--base-branch"},
+		{Name: "--agent-file"},
+		{Name: "--template"},
 		{Name: "--shared-files", Repeatable: true},
 		{Name: "--include", Repeatable: true},
 		{Name: "--exclude", Repeatable: true},
@@ -178,7 +180,7 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		}
 	}
 
-	// Update optional baseBranch, sharedFiles, specRoots, filters
+	// Update optional baseBranch, agentFile, template, sharedFiles, specRoots, filters
 	if bb := strings.TrimSpace(pf.Strings["--base-branch"]); bb != "" {
 		if err := security.ValidateRefArg("--base-branch", bb); err != nil {
 			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
@@ -186,6 +188,22 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 			})
 		}
 		cfg.BaseBranch = bb
+	}
+	if af := strings.TrimSpace(pf.Strings["--agent-file"]); af != "" {
+		normAF, afErr := security.NormalizeSpecPath(codeCtx.TopLevel, af)
+		if afErr != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(afErr),
+			})
+		}
+		cfg.AgentFile = normAF
+	}
+	templateName := strings.ToLower(strings.TrimSpace(pf.Strings["--template"]))
+	if templateName != "" && templateName != agentmd.TemplateNone && templateName != agentmd.TemplateStandard {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+			Error: errs.New(errs.ErrInvalidArgument, "--template must be 'none' or 'standard'"),
+		})
 	}
 	if rawShared := SplitCommaOrRepeat(pf.Multi["--shared-files"]); len(rawShared) > 0 {
 		cfg.SharedFiles = rawShared
@@ -304,8 +322,11 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
-	// Idempotently inject/update AGENT.md block with strict marker validation
-	agentRes, err := agentmd.Inject(codeCtx.TopLevel)
+	// Idempotently inject/update AGENTS.md (or legacy AGENT.md / explicit --agent-file) with strict marker validation
+	agentRes, err := agentmd.InjectWithOptions(codeCtx.TopLevel, agentmd.InjectOptions{
+		AgentFile: cfg.AgentFile,
+		Template:  templateName,
+	})
 	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),

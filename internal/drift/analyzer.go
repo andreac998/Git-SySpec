@@ -98,17 +98,19 @@ func Analyze(
 		})
 	}
 
-	// Check AGENT.md managed block presence
-	hasAgentBlock, ambiguousAgent, _ := agentmd.InspectMarkers(codeCtx.TopLevel)
+	// Check AGENTS.md (or legacy AGENT.md / configured agentFile) managed block presence
+	hasAgentBlock, ambiguousAgent, resolvedAgentFile, _ := agentmd.InspectMarkersForFile(codeCtx.TopLevel, cfg.AgentFile)
 	if ambiguousAgent {
 		rep.Warnings = append(rep.Warnings, errs.Warning{
 			Code:    errs.ErrAgentMarkersAmbiguous,
-			Message: "AGENT.md contains ambiguous syspec:start/syspec:end markers",
+			Message: resolvedAgentFile + " contains ambiguous syspec:start/syspec:end markers",
+			Details: map[string]any{"agentFile": resolvedAgentFile},
 		})
 	} else if !hasAgentBlock {
 		rep.Warnings = append(rep.Warnings, errs.Warning{
 			Code:    errs.WarnAgentBlockMissing,
-			Message: "AGENT.md is missing the managed syspec:start/syspec:end block; run 'git syspec init'",
+			Message: resolvedAgentFile + " is missing the managed syspec:start/syspec:end block; run 'git syspec init'",
+			Details: map[string]any{"agentFile": resolvedAgentFile},
 		})
 	}
 

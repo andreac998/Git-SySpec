@@ -7,79 +7,180 @@ import (
 
 	"github.com/andreac998/Git-SySpec/internal/errs"
 	"github.com/andreac998/Git-SySpec/internal/lock"
+	"github.com/andreac998/Git-SySpec/internal/security"
 )
 
 const (
-	FileName    = "AGENT.md"
-	StartMarker = "<!-- syspec:start -->"
-	EndMarker   = "<!-- syspec:end -->"
+	PrimaryFileName  = "AGENTS.md"
+	LegacyFileName   = "AGENT.md"
+	FileName         = PrimaryFileName
+	TemplateNone     = "none"
+	TemplateStandard = "standard"
+	StartMarker      = "<!-- syspec:start -->"
+	EndMarker        = "<!-- syspec:end -->"
 )
 
-// DefaultBlock returns the managed operational directive block injected into AGENT.md.
+// InjectOptions configures target agent file resolution and initial template creation.
+type InjectOptions struct {
+	AgentFile string // Optional explicit relative path (e.g. "AGENTS.md" or "docs/AGENTS.md")
+	Template  string // "none" (default) or "standard" (applied only when creating a new file)
+}
+
+// InjectResult summarizes how the agent instructions file was updated.
+type InjectResult struct {
+	Path    string `json:"path"`
+	RelPath string `json:"relPath"`
+	Action  string `json:"action"` // "created", "appended", "updated", "unchanged"
+}
+
+// ResolveFilePath determines the target agent instructions file deterministically:
+//  1. Explicit configuredAgentFile (validated against PATH_OUT_OF_BOUNDS).
+//  2. Existing AGENTS.md at repo root (AAIF standard).
+//  3. Existing legacy AGENT.md at repo root (backward compatibility).
+//  4. Default to AGENTS.md for fresh repositories.
+func ResolveFilePath(repoTopLevel, configuredAgentFile string) (absPath, relPath string, err error) {
+	if strings.TrimSpace(configuredAgentFile) != "" {
+		normRel, nErr := security.NormalizeSpecPath(repoTopLevel, configuredAgentFile)
+		if nErr != nil {
+			return "", "", nErr
+		}
+		abs, jErr := security.JoinWithinRoot(repoTopLevel, normRel)
+		if jErr != nil {
+			return "", "", jErr
+		}
+		return abs, normRel, nil
+	}
+
+	primaryAbs := filepath.Join(repoTopLevel, PrimaryFileName)
+	if _, statErr := os.Stat(primaryAbs); statErr == nil {
+		return primaryAbs, PrimaryFileName, nil
+	}
+
+	legacyAbs := filepath.Join(repoTopLevel, LegacyFileName)
+	if _, statErr := os.Stat(legacyAbs); statErr == nil {
+		return legacyAbs, LegacyFileName, nil
+	}
+
+	return primaryAbs, PrimaryFileName, nil
+}
+
+// DefaultBlock returns the concise, signal-dense managed git-syspec protocol block (in English).
 func DefaultBlock() string {
 	return StartMarker + `
 ## git-syspec Operational Protocol
 
 This repository uses ` + "`git-syspec`" + ` to keep code synchronized with canonical specifications (` + "`.syspec.json`" + `).
 
-1. **Task Start:** Always run ` + "`git syspec drift --json`" + ` before editing code. Do not silently mutate the pinned specification ref mid-task.
+1. **Task Start:** Run ` + "`git syspec drift --json`" + ` before editing code. Do not silently mutate the pinned specification ref mid-task.
 2. **Drift Handling & Cross-Session Anti-Loop:**
    - Read updated specifications when ` + "`SPEC_DRIFT`" + ` is reported.
    - Treat ` + "`CODE_SHIFTED`" + `, ` + "`REVERTED_COMMIT`" + `, and ` + "`UNMERGED_COMMIT`" + ` as heuristic/informational signals to evaluate, not automatic blockers.
-   - Inspect ` + "`openProposals`" + ` in ` + "`drift --json`" + ` before opening a proposal so already-pending proposals are not duplicated across sessions.
-   - Ask the developer for confirmation on structural anomalies (` + "`SPEC_REMOVED`" + `, ` + "`COMMIT_ORPHANED`" + `, ` + "`REF_DIVERGED`" + `, ` + "`FILTER_CHANGED`" + `) or before running ` + "`git syspec propose`" + `.
+   - Inspect ` + "`openProposals`" + ` in ` + "`drift --json`" + ` before proposing changes so pending proposals are never duplicated across sessions.
+   - Ask the developer for confirmation on structural anomalies (` + "`SPEC_REMOVED`" + `, ` + "`COMMIT_ORPHANED`" + `, ` + "`REF_DIVERGED`" + `, ` + "`FILTER_CHANGED`" + `) or before running ` + "`git syspec propose`" + ` (including ` + "`--new --push --create-pr`" + `).
+   - After spec PRs are merged, run ` + "`git syspec sync --prune`" + ` to advance ` + "`resolvedCommit`" + ` and remove merged local proposal artifacts.
 3. **Task Closure:**
-   - Commit the code changes first (` + "`<commit-sha>`" + `) and verify that ` + "`git commit`" + ` was not blocked or altered by local hooks (` + "`HOOK_INTERRUPTED`" + ` / ` + "`COMMIT_FAILED`" + `).
-   - Run ` + "`git syspec mark --spec <specPath> --commit <commit-sha> --stage --json`" + `.
-   - If ` + "`configDirty: true`" + `, complete the commit of ` + "`.syspec.json`" + `. Never run untracked ` + "`git commit --amend`" + ` on a marked commit.
+   - Commit code changes first (` + "`<commit-sha>`" + `) and verify ` + "`git commit`" + ` was not blocked or altered by local hooks (` + "`HOOK_INTERRUPTED`" + ` / ` + "`COMMIT_FAILED`" + `).
+   - Run ` + "`git syspec mark --spec <specPath> --commit <commit-sha> --files-mode merge --stage --json`" + `.
+   - If ` + "`configDirty: true`" + `, commit ` + "`.syspec.json`" + ` separately (` + "`chore(syspec): ...`" + `). Never run untracked ` + "`git commit --amend`" + ` on a marked commit.
 ` + EndMarker
 }
 
-// InjectResult summarizes how AGENT.md was updated.
-type InjectResult struct {
-	Path   string `json:"path"`
-	Action string `json:"action"` // "created", "appended", "updated", "unchanged"
+// StandardTemplate returns an AAIF-aligned 5-section AGENTS.md skeleton in English
+// paired with the managed git-syspec block. Used only when creating a new file with --template standard.
+func StandardTemplate() string {
+	return `# AGENTS.md
+
+## 1. Setup & Build Commands
+- Document exact install, build, and local run commands here (omit redundant README prose).
+
+## 2. Testing, Verification & Retry Limits
+- Run unit tests: ` + "`<command>`" + `
+- Run targeted test: ` + "`<command>`" + `
+- **Anti-loop rule:** If tests fail, inspect the stack trace, fix root causes, and retry at most 2 times before stopping to ask a human.
+
+## 3. Architecture & Module Boundaries
+- Document directory ownership, allowed dependency directions, and architectural boundaries that cannot be guessed from syntax alone.
+
+## 4. Code Quality & Security Constraints
+- List hard invariants (forbidden dependencies, error handling contract, atomic I/O, secret handling, cross-OS rules).
+
+## 5. Git Workflow, Commit Style & Change Size
+- Use Conventional Commits: ` + "`<type>(<scope>): <imperative summary>`" + ` (<= 72 chars, imperative English, no trailing period).
+- Keep commits atomic (one logical change per commit); avoid mixing unrelated refactors with feature work.
+- Never force-push published history, bypass hooks (` + "`--no-verify`" + `), or run destructive Git commands (` + "`git reset --hard`" + `, ` + "`git clean -fd`" + `) without explicit user confirmation.
+
+` + DefaultBlock() + "\n"
 }
 
-// InspectMarkers checks AGENT.md marker integrity.
-// Returns (present, ambiguous, error).
+// InspectMarkers checks marker integrity on the auto-resolved agent instructions file.
 func InspectMarkers(repoTopLevel string) (bool, bool, error) {
-	p := filepath.Join(repoTopLevel, FileName)
-	raw, err := os.ReadFile(p)
+	present, ambiguous, _, err := InspectMarkersForFile(repoTopLevel, "")
+	return present, ambiguous, err
+}
+
+// InspectMarkersForFile checks marker integrity on the resolved agent file.
+// Returns (present, ambiguous, resolvedRelPath, error).
+func InspectMarkersForFile(repoTopLevel, configuredAgentFile string) (bool, bool, string, error) {
+	absPath, relPath, err := ResolveFilePath(repoTopLevel, configuredAgentFile)
+	if err != nil {
+		return false, false, configuredAgentFile, err
+	}
+	raw, err := os.ReadFile(absPath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return false, false, nil
+			return false, false, relPath, nil
 		}
-		return false, false, err
+		return false, false, relPath, err
 	}
 	_, _, state := locateMarkers(string(raw))
 	switch state {
 	case markersValid:
-		return true, false, nil
+		return true, false, relPath, nil
 	case markersNone:
-		return false, false, nil
+		return false, false, relPath, nil
 	default:
-		return false, true, nil
+		return false, true, relPath, nil
 	}
 }
 
-// Inject idempotently creates or updates the syspec managed block in AGENT.md.
-// Returns AGENT_MARKERS_AMBIGUOUS without overwriting if markers are duplicated,
-// unclosed, or reversed.
+// Inject idempotently creates or updates the syspec managed block using default options.
 func Inject(repoTopLevel string) (InjectResult, error) {
-	p := filepath.Join(repoTopLevel, FileName)
+	return InjectWithOptions(repoTopLevel, InjectOptions{})
+}
+
+// InjectWithOptions idempotently creates or updates the syspec managed block in the resolved
+// agent instructions file (AGENTS.md by default, legacy AGENT.md fallback, or explicit AgentFile).
+// Returns AGENT_MARKERS_AMBIGUOUS without overwriting if markers are duplicated, unclosed, or reversed.
+func InjectWithOptions(repoTopLevel string, opts InjectOptions) (InjectResult, error) {
+	tmpl := strings.ToLower(strings.TrimSpace(opts.Template))
+	if tmpl == "" {
+		tmpl = TemplateNone
+	}
+	if tmpl != TemplateNone && tmpl != TemplateStandard {
+		return InjectResult{}, errs.New(errs.ErrInvalidArgument, "--template must be 'none' or 'standard'")
+	}
+
+	absPath, relPath, err := ResolveFilePath(repoTopLevel, opts.AgentFile)
+	if err != nil {
+		return InjectResult{}, err
+	}
 	block := DefaultBlock()
 
-	raw, err := os.ReadFile(p)
+	raw, err := os.ReadFile(absPath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			content := "# Agent Instructions\n\n" + block + "\n"
-			if wErr := lock.WriteFileAtomic(p, []byte(content), 0644); wErr != nil {
-				return InjectResult{}, errs.Wrap(errs.ErrInternal, "failed writing AGENT.md", wErr)
+			var content string
+			if tmpl == TemplateStandard {
+				content = StandardTemplate()
+			} else {
+				content = "# AGENTS.md\n\n" + block + "\n"
 			}
-			return InjectResult{Path: p, Action: "created"}, nil
+			if wErr := lock.WriteFileAtomic(absPath, []byte(content), 0644); wErr != nil {
+				return InjectResult{}, errs.Wrap(errs.ErrInternal, "failed writing "+relPath, wErr)
+			}
+			return InjectResult{Path: absPath, RelPath: relPath, Action: "created"}, nil
 		}
-		return InjectResult{}, errs.Wrap(errs.ErrInternal, "failed reading AGENT.md", err)
+		return InjectResult{}, errs.Wrap(errs.ErrInternal, "failed reading "+relPath, err)
 	}
 
 	orig := string(raw)
@@ -90,8 +191,8 @@ func Inject(repoTopLevel string) (InjectResult, error) {
 
 	switch state {
 	case markersAmbiguous:
-		return InjectResult{}, errs.New(errs.ErrAgentMarkersAmbiguous, "AGENT.md contains ambiguous, duplicated, unclosed, or out-of-order syspec:start/syspec:end markers; refusing to overwrite").
-			WithDetails(map[string]any{"path": p})
+		return InjectResult{}, errs.New(errs.ErrAgentMarkersAmbiguous, relPath+" contains ambiguous, duplicated, unclosed, or out-of-order syspec:start/syspec:end markers; refusing to overwrite").
+			WithDetails(map[string]any{"path": absPath, "agentFile": relPath})
 	case markersNone:
 		trimmed := strings.TrimRight(orig, "\r\n")
 		if trimmed == "" {
@@ -103,15 +204,15 @@ func Inject(repoTopLevel string) (InjectResult, error) {
 	case markersValid:
 		updated = orig[:startIdx] + block + orig[endIdx:]
 		if updated == orig {
-			return InjectResult{Path: p, Action: "unchanged"}, nil
+			return InjectResult{Path: absPath, RelPath: relPath, Action: "unchanged"}, nil
 		}
 		action = "updated"
 	}
 
-	if err := lock.WriteFileAtomic(p, []byte(updated), 0644); err != nil {
-		return InjectResult{}, errs.Wrap(errs.ErrInternal, "failed updating AGENT.md atomically", err)
+	if err := lock.WriteFileAtomic(absPath, []byte(updated), 0644); err != nil {
+		return InjectResult{}, errs.Wrap(errs.ErrInternal, "failed updating "+relPath+" atomically", err)
 	}
-	return InjectResult{Path: p, Action: action}, nil
+	return InjectResult{Path: absPath, RelPath: relPath, Action: action}, nil
 }
 
 type markerState int
@@ -153,7 +254,6 @@ func findAllMarkerSpans(content, token string) []span {
 			break
 		}
 		absIdx := offset + idx
-		// Expand to surrounding HTML comment <!-- ... --> if present on the same line.
 		lineStart := strings.LastIndex(content[:absIdx], "\n") + 1
 		lineEndRel := strings.Index(content[absIdx:], "\n")
 		lineEnd := len(content)

@@ -185,7 +185,7 @@ func TestRemoteFullLifecycleAnd1ToNAndRefDiverged(t *testing.T) {
 	if exitCode != 0 {
 		t.Fatalf("mark lfs spec failed")
 	}
-	runGit(t, codeA, "add", "AGENT.md", ".syspec.json")
+	runGit(t, codeA, "add", "AGENTS.md", ".syspec.json")
 	runGit(t, codeA, "commit", "-m", "record syspec mappings")
 
 	// Drift must now be ALIGNED with exit 0
@@ -471,7 +471,7 @@ func TestEdgeContextsUnbornDetachedShallowSparseNotARepo(t *testing.T) {
 	if code != 0 {
 		t.Fatal("origin mark failed")
 	}
-	runGit(t, origin, "add", ".syspec.json", "AGENT.md")
+	runGit(t, origin, "add", ".syspec.json", "AGENTS.md")
 	runGit(t, origin, "commit", "-m", "c2")
 	writeFile(t, filepath.Join(origin, "a.go"), "v3\n")
 	runGit(t, origin, "add", "a.go")
@@ -940,5 +940,67 @@ func TestV040WorkflowErgonomicsMarkMergeSyncAndPrune(t *testing.T) {
 	code, allowResp, _ := runSyspec(t, codeDir, "sync", "--allow-diverged", "--json")
 	if code != 0 || allowResp.Data["refDiverged"] != true || allowResp.Data["updated"] != true {
 		t.Fatalf("expected sync --allow-diverged to succeed, got code=%d resp=%+v", code, allowResp)
+	}
+}
+
+func TestV050AgentsMDStandardAndTemplates(t *testing.T) {
+	tmp := t.TempDir()
+
+	// 1. Fresh repo with --template standard creates AGENTS.md with 5 AAIF sections + syspec block
+	codeA := filepath.Join(tmp, "code-a")
+	initGitRepo(t, codeA)
+	writeFile(t, filepath.Join(codeA, "main.go"), "package main\n")
+	runGit(t, codeA, "add", ".")
+	runGit(t, codeA, "commit", "-m", "init")
+
+	code, initResp, _ := runSyspec(t, codeA, "init", "--mode", "embedded", "--embedded-dir", ".specs", "--template", "standard", "--json")
+	if code != 0 || !initResp.OK {
+		t.Fatalf("init --template standard failed: %+v", initResp)
+	}
+	agentsRaw, err := os.ReadFile(filepath.Join(codeA, "AGENTS.md"))
+	if err != nil {
+		t.Fatalf("expected AGENTS.md to be created: %v", err)
+	}
+	if !strings.Contains(string(agentsRaw), "## 5. Git Workflow, Commit Style & Change Size") {
+		t.Fatalf("AGENTS.md missing standard template git section:\n%s", string(agentsRaw))
+	}
+
+	// Removing managed block triggers AGENT_BLOCK_MISSING in drift
+	writeFile(t, filepath.Join(codeA, "AGENTS.md"), "# Empty without markers\n")
+	_, driftResp, _ := runSyspec(t, codeA, "drift", "--json")
+	if !hasWarning(driftResp.Warnings, errs.WarnAgentBlockMissing) {
+		t.Fatalf("expected AGENT_BLOCK_MISSING warning on AGENTS.md, got %+v", driftResp.Warnings)
+	}
+
+	// 2. Legacy repo with existing AGENT.md falls back to AGENT.md cleanly
+	codeB := filepath.Join(tmp, "code-b")
+	initGitRepo(t, codeB)
+	writeFile(t, filepath.Join(codeB, "AGENT.md"), "# Legacy Agent File\n")
+	runGit(t, codeB, "add", ".")
+	runGit(t, codeB, "commit", "-m", "init legacy")
+
+	code, initB, _ := runSyspec(t, codeB, "init", "--mode", "embedded", "--embedded-dir", ".specs", "--json")
+	if code != 0 || !initB.OK {
+		t.Fatalf("legacy init failed: %+v", initB)
+	}
+	if _, err := os.Stat(filepath.Join(codeB, "AGENTS.md")); !os.IsNotExist(err) {
+		t.Fatalf("should not create AGENTS.md when legacy AGENT.md already exists")
+	}
+	_, driftB, _ := runSyspec(t, codeB, "drift", "--json")
+	if hasWarning(driftB.Warnings, errs.WarnAgentBlockMissing) {
+		t.Fatalf("legacy AGENT.md should be recognized without AGENT_BLOCK_MISSING: %+v", driftB.Warnings)
+	}
+
+	// 3. Explicit --agent-file custom path + PATH_OUT_OF_BOUNDS rejection
+	code, badResp, _ := runSyspec(t, codeB, "init", "--agent-file", "../escape.md", "--json")
+	if code != errs.ExitError || badResp.Error == nil || badResp.Error.Code != errs.ErrPathOutOfBounds {
+		t.Fatalf("expected PATH_OUT_OF_BOUNDS for --agent-file ../escape.md, got code=%d resp=%+v", code, badResp)
+	}
+	code, customResp, _ := runSyspec(t, codeB, "init", "--agent-file", "docs/AGENTS.md", "--json")
+	if code != 0 || !customResp.OK {
+		t.Fatalf("init --agent-file docs/AGENTS.md failed: %+v", customResp)
+	}
+	if _, err := os.Stat(filepath.Join(codeB, "docs", "AGENTS.md")); err != nil {
+		t.Fatalf("expected docs/AGENTS.md to be created: %v", err)
 	}
 }
