@@ -4,15 +4,17 @@
   "specs": {
     "mode": "remote",
     "url": "https://github.com/andreac998/Git-SySpec-specs.git",
-    "pinnedRef": "v0.1.0",
-    "resolvedCommit": "60e9108cf7d6e0c5619825f58002cabae77d5ae3",
+    "pinnedRef": "main",
+    "resolvedCommit": "a87df1bf314bc1c47cb0ad1b5a343cd06a6bba5f",
     "specRoots": [
       "specs/00-architecture.md",
       "specs/01-cli-contract.md",
       "specs/02-git-context.md",
       "specs/03-canon-hashing.md",
       "specs/04-storage-locking.md",
-      "specs/05-commands-core.md"
+      "specs/05-commands-core.md",
+      "specs/06-v02-ergonomics-pr.md",
+      "specs/07-v03-distribution.md"
     ],
     "filters": {
       "include": [
@@ -59,22 +61,21 @@
       "kind": "file",
       "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
-      "markedAt": "2026-12-14T14:01:46Z",
+      "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
+      "markedAt": "2026-12-14T14:34:56Z",
       "files": [
-        "cmd/git-syspec/main.go",
-        "internal/cli/app.go",
         "internal/cli/cmd_drift.go",
-        "internal/cli/cmd_init.go",
         "internal/cli/cmd_mark.go",
-        "internal/cli/cmd_propose.go",
-        "internal/cli/flags.go",
-        "internal/cli/output.go",
-        "internal/errs/codes.go",
-        "internal/security/args.go",
-        "internal/security/path.go",
-        "internal/security/security_test.go",
-        "internal/security/url.go"
+        "internal/cli/human.go",
+        "internal/cli/human_test.go",
+        "internal/cli/output.go"
+      ],
+      "history": [
+        {
+          "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
+          "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+          "markedAt": "2026-12-14T14:01:46Z"
+        }
       ]
     },
     {
@@ -130,18 +131,41 @@
       "kind": "file",
       "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
-      "markedAt": "2026-12-14T14:01:48Z",
+      "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
+      "markedAt": "2026-12-14T14:34:57Z",
       "files": [
-        "internal/agentmd/injector.go",
-        "internal/agentmd/injector_test.go",
         "internal/drift/analyzer.go",
         "internal/drift/proposals.go",
-        "internal/propose/engine.go",
-        "internal/specs/embedded.go",
-        "internal/specs/index.go",
-        "internal/specs/provider.go",
-        "internal/specs/remote.go",
+        "internal/propose/pr/provider_test.go",
+        "test/integration/integration_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
+          "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+          "markedAt": "2026-12-14T14:01:48Z"
+        }
+      ]
+    },
+    {
+      "specPath": "specs/06-v02-ergonomics-pr.md",
+      "kind": "file",
+      "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
+      "markedAt": "2026-12-14T14:34:56Z",
+      "files": [
+        "internal/canon/canon_test.go",
+        "internal/canon/filters.go",
+        "internal/cli/cmd_drift.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/human.go",
+        "internal/cli/human_test.go",
+        "internal/cli/output.go",
+        "internal/config/schema.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/proposals.go",
+        "internal/propose/pr/provider_test.go",
         "test/integration/integration_test.go"
       ]
     }
