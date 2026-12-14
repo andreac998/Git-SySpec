@@ -61,16 +61,17 @@
       "kind": "file",
       "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
-      "markedAt": "2026-12-14T14:34:56Z",
+      "commitSha": "5b5f562cc5244d475db4161b82f1040581b2dab6",
+      "markedAt": "2026-12-14T14:41:23Z",
       "files": [
-        "internal/cli/cmd_drift.go",
-        "internal/cli/cmd_mark.go",
-        "internal/cli/human.go",
-        "internal/cli/human_test.go",
         "internal/cli/output.go"
       ],
       "history": [
+        {
+          "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
+          "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
+          "markedAt": "2026-12-14T14:34:56Z"
+        },
         {
           "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
           "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
@@ -170,6 +171,30 @@
         "internal/drift/proposals.go",
         "internal/propose/pr/provider_test.go",
         "test/integration/integration_test.go"
+      ]
+    },
+    {
+      "specPath": "specs/07-v03-distribution.md",
+      "kind": "file",
+      "specSha256": "f1565bd057c2dae4602d34f33fa7ab5c5fe78be50f0c2001dff57c8d6d259c59",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "5b5f562cc5244d475db4161b82f1040581b2dab6",
+      "markedAt": "2026-12-14T14:41:22Z",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        ".goreleaser.yaml",
+        "README.md",
+        "packaging/homebrew/git-syspec.rb",
+        "packaging/npm/git-syspec/LICENSE",
+        "packaging/npm/git-syspec/bin/git-syspec.js",
+        "packaging/npm/git-syspec/package.json",
+        "packaging/npm/scripts/generate-platform-packages.js",
+        "packaging/pypi/LICENSE",
+        "packaging/pypi/git_syspec/__init__.py",
+        "packaging/pypi/pyproject.toml",
+        "packaging/pypi/scripts/build_wheels.py",
+        "packaging/scripts/verify-release.ps1"
       ]
     }
   ]
