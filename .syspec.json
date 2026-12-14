@@ -505,6 +505,19 @@
       ]
     },
     {
+      "specPath": "specs/14-v07-github-action-ci.md",
+      "kind": "file",
+      "specSha256": "13bb15dd6e0ce5f11153e77c93759c4497b35d2ebc52285a0be276bc4853a35e",
+      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "7d359b26c8e41a91af718df9e6ba2197122e678b",
+      "markedAt": "2026-12-14T21:32:52Z",
+      "files": [
+        ".pre-commit-hooks.yaml",
+        "docs/ci-cd.md"
+      ]
+    },
+    {
       "specPath": "specs/16-v08-mcp-server.md",
       "kind": "file",
       "specSha256": "aa675041eec453dc2168a746eec04316e66c12efe27be780f66fae1ae347c28f",
