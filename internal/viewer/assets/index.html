@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>git-syspec — Spec Viewer</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-elev: #161b22;
+      --bg-soft: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --red: #f85149;
+      --yellow: #d29922;
+      --cyan: #39c5cf;
+      --code-bg: #12171e;
+      --radius: 8px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --bg-elev: #f6f8fa;
+      --bg-soft: #eaeef2;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --accent: #0969da;
+      --green: #1a7f37;
+      --red: #cf222e;
+      --yellow: #9a6700;
+      --cyan: #0e7490;
+      --code-bg: #f6f8fa;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
+    .app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; overflow: hidden; }
+    .sidebar { background: var(--bg-elev); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .brand { padding: 12px 14px 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .brand-pill { font-size: 11px; font-family: var(--mono); color: var(--muted); background: var(--bg-soft); padding: 2px 6px; border-radius: 999px; }
+    .repo-card { margin: 10px 12px 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); display: flex; flex-direction: column; gap: 6px; }
+    .repo-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .repo-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); flex-shrink: 0; }
+    .repo-value { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .repo-value a { color: var(--accent); text-decoration: none; }
+    .repo-value a:hover { text-decoration: underline; }
+    .repo-sub { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 11px; color: var(--muted); }
+    .repo-sub code { font-family: var(--mono); color: var(--text); background: var(--bg-soft); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+    .controls { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .search-wrap { position: relative; }
+    .search { width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; outline: none; }
+    .search:focus { border-color: var(--accent); }
+    .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .filter-select { width: 100%; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12px; outline: none; }
+    .filter-select:focus { border-color: var(--accent); }
+    .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+    .filter-toggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; color: var(--text); }
+    .link-btn { border: none; background: transparent; color: var(--accent); font-size: 11.5px; cursor: pointer; padding: 0; }
+    .link-btn:hover { text-decoration: underline; }
+    .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .pill { border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .collections { display: flex; gap: 4px; padding: 8px 12px 0; }
+    .col-tab { border: 1px solid var(--border); background: var(--bg); color: var(--muted); padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .col-tab.active { color: var(--text); border-color: var(--accent); background: var(--bg-soft); }
+    .tree { flex: 1; overflow-y: auto; padding: 8px 8px 20px; }
+    .tree-group { margin: 6px 0 2px; padding: 4px 8px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .tree-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; color: var(--text); text-decoration: none; border: 1px solid transparent; }
+    .tree-item:hover { background: var(--bg-soft); }
+    .tree-item.active { background: var(--bg-soft); border-color: var(--accent); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot.ALIGNED { background: var(--green); }
+    .dot.BUILDING { background: var(--yellow); }
+    .dot.UNKNOWN { background: var(--cyan); }
+    .dot.BROWSE { background: var(--accent); }
+    .dot.SPEC_DRIFT, .dot.SPEC_REMOVED, .dot.COMMIT_ORPHANED, .dot.CASE_MISMATCH { background: var(--red); }
+    .dot.SPEC_MOVED, .dot.FILTER_CHANGED, .dot.SHALLOW_HISTORY { background: var(--yellow); }
+    .item-main { min-width: 0; flex: 1; }
+    .item-name { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .topbar { padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--bg-elev); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .spec-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .spec-path { font-family: var(--mono); font-size: 15px; font-weight: 600; word-break: break-all; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; font-family: var(--mono); border: 1px solid var(--border); background: var(--bg-soft); }
+    .badge.ALIGNED { color: var(--green); border-color: var(--green); }
+    .badge.BUILDING { color: var(--yellow); border-color: var(--yellow); }
+    .badge.UNKNOWN { color: var(--cyan); border-color: var(--cyan); }
+    .badge.BROWSE { color: var(--accent); border-color: var(--accent); }
+    .badge.SPEC_DRIFT, .badge.SPEC_REMOVED, .badge.COMMIT_ORPHANED, .badge.CASE_MISMATCH { color: var(--red); border-color: var(--red); }
+    .badge.clickable { cursor: pointer; }
+    .badge.clickable:hover { border-color: var(--accent); color: var(--accent); }
+    .repo-banner { font-size: 11.5px; color: var(--muted); font-family: var(--mono); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .repo-banner strong { color: var(--text); }
+    .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn:hover { background: var(--bg-soft); border-color: var(--accent); }
+    .btn-primary { border-color: var(--accent); color: var(--accent); }
+    .tabs { display: flex; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--bg-elev); }
+    .tab { border: none; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); padding: 9px 12px; font-size: 13px; cursor: pointer; }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+    .tab:disabled { opacity: 0.4; cursor: not-allowed; }
+    .content { flex: 1; overflow-y: auto; padding: 24px 32px 48px; }
+    .content-inner { max-width: 900px; margin: 0 auto; }
+    .empty { text-align: center; color: var(--muted); padding: 64px 16px; }
+    .md h1, .md h2, .md h3, .md h4 { margin-top: 22px; margin-bottom: 10px; line-height: 1.3; }
+    .md h1 { font-size: 24px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .md h2 { font-size: 19px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .md h3 { font-size: 16px; }
+    .md p { line-height: 1.65; margin: 10px 0; }
+    .md ul, .md ol { padding-left: 24px; line-height: 1.65; }
+    .md li { margin: 4px 0; }
+    .md code { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); padding: 2px 5px; border-radius: 4px; border: 1px solid var(--border); }
+    .md pre { position: relative; background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; overflow-x: auto; }
+    .md pre code { background: transparent; border: none; padding: 0; font-size: 12.5px; line-height: 1.5; }
+    .md blockquote { margin: 12px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--bg-elev); color: var(--muted); border-radius: 0 6px 6px 0; }
+    .md table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+    .md th, .md td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    .md th { background: var(--bg-elev); }
+    .md a { color: var(--accent); text-decoration: none; }
+    .md a:hover { text-decoration: underline; }
+    .md hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    .copy-code { position: absolute; top: 8px; right: 8px; font-size: 11px; padding: 3px 7px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--muted); cursor: pointer; }
+    .copy-code:hover { color: var(--text); border-color: var(--accent); }
+    .raw-box { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; line-height: 1.55; }
+    .diff-box { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+    .diff-line { padding: 1px 12px; white-space: pre; }
+    .diff-add { background: rgba(63, 185, 80, 0.14); color: var(--green); }
+    .diff-del { background: rgba(248, 81, 73, 0.14); color: var(--red); }
+    .diff-hunk { background: rgba(57, 197, 207, 0.12); color: var(--cyan); font-weight: 600; }
+    .diff-hdr { color: var(--muted); font-weight: 600; }
+    .card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+    .card h3 { margin: 0 0 10px; font-size: 14px; }
+    .kv { display: grid; grid-template-columns: 150px 1fr; gap: 8px; font-size: 13px; }
+    .kv .k { color: var(--muted); }
+    .kv .v { font-family: var(--mono); word-break: break-all; }
+    .manifest-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--border); cursor: pointer; font-family: var(--mono); font-size: 12.5px; }
+    .manifest-row:hover { background: var(--bg-soft); }
+    .toast { position: fixed; bottom: 16px; right: 16px; background: var(--bg-elev); border: 1px solid var(--accent); color: var(--text); padding: 8px 14px; border-radius: 6px; font-size: 12.5px; display: none; z-index: 99; }
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: 260px 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .content { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">git-syspec <span class="brand-pill">viewer</span></div>
+      <div style="display:flex;gap:4px;">
+        <button class="btn" id="themeBtn" title="Toggle theme">Theme</button>
+        <button class="btn" id="refreshBtn" title="Reload local state">Refresh</button>
+      </div>
+    </div>
+    <div class="repo-card" id="repoMeta">Loading repository...</div>
+    <div class="collections" id="collectionsBar"></div>
+    <div class="controls">
+      <div class="search-wrap">
+        <input class="search" id="searchInput" type="search" placeholder="Search path, branch, files, assignee... (/)" autocomplete="off" />
+      </div>
+      <div class="pills" id="statusPills"></div>
+      <select class="filter-select" id="repoFilter" title="Filter by target repository declared in specs">
+        <option value="ALL">Target repo: All</option>
+      </select>
+      <div class="filter-grid" id="filterGrid">
+        <select class="filter-select" id="branchFilter" title="Filter by implementation branch">
+          <option value="ALL">Branch: All</option>
+        </select>
+        <select class="filter-select" id="folderFilter" title="Filter by folder or kind">
+          <option value="ALL">Folder: All</option>
+        </select>
+      </div>
+      <div class="filter-row">
+        <label class="filter-toggle" id="hideUnknownWrap"><input type="checkbox" id="hideUnknownChk" /> Hide UNKNOWN</label>
+        <label class="filter-toggle" id="onlySignalsWrap"><input type="checkbox" id="onlySignalsChk" /> Signals only</label>
+      </div>
+      <div class="filter-row">
+        <span id="filterSummary">0 specs</span>
+        <button class="link-btn" id="resetFiltersBtn" style="display:none;">Reset filters</button>
+      </div>
+    </div>
+    <div class="tree" id="specTree"></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="spec-heading">
+        <div class="repo-banner" id="topbarRepoBanner"></div>
+        <div class="spec-path" id="activeSpecTitle">Select a specification</div>
+        <div class="meta-row" id="activeSpecMeta"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="rawToggleBtn" style="display:none;">Raw</button>
+        <button class="btn btn-primary" id="copyCliBtn" style="display:none;">Copy CLI</button>
+        <button class="btn" id="fetchBtn" title="Fetch remote cache without mutating resolvedCommit">Check updates</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="spec">Spec</button>
+      <button class="tab" data-tab="diff" id="diffTabBtn">Diff</button>
+      <button class="tab" data-tab="meta" id="metaTabBtn">Status &amp; History</button>
+    </div>
+    <div class="content">
+      <div class="content-inner" id="contentRoot">
+        <div class="empty">Loading specifications...</div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const state = {
+    overview: null,
+    collectionId: 'specs',
+    statusFilter: 'ALL',
+    repoFilter: 'ALL',
+    branchFilter: 'ALL',
+    folderFilter: 'ALL',
+    hideUnknown: false,
+    onlySignals: false,
+    search: '',
+    selectedPath: '',
+    selectedFile: '',
+    activeTab: 'spec',
+    rawMode: false,
+    specCache: null,
+    diffCache: null,
+    pollTimer: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
+  }
+
+  function escHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function shortSha(sha) {
+    if (!sha) return '-';
+    return sha.length > 10 ? sha.slice(0, 10) : sha;
+  }
+
+  function safeUrl(raw) {
+    const u = String(raw || '').trim();
+    if (/^https?:\/\//i.test(u) || u.startsWith('#')) return u;
+    return '#';
+  }
+
+  function renderInlineMarkdown(text) {
+    let s = escHtml(text);
+    const codeSpans = [];
+    s = s.replace(/`([^`]+)`/g, (_, c) => {
+      codeSpans.push('<code>' + c + '</code>');
+      return '\x00C' + (codeSpans.length - 1) + '\x00';
+    });
+    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+      const safe = safeUrl(href);
+      return '<a href="' + escHtml(safe) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+    });
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+    s = s.replace(/\x00C(\d+)\x00/g, (_, idx) => codeSpans[Number(idx)]);
+    return s;
+  }
+
+  function stripFrontmatter(md) {
+    const norm = String(md || '').replace(/\r\n/g, '\n').replace(/^\uFEFF/, '');
+    if (!norm.startsWith('---\n')) return norm;
+    const end = norm.indexOf('\n---\n', 4);
+    if (end >= 0) return norm.slice(end + 5);
+    if (norm.endsWith('\n---')) return '';
+    return norm;
+  }
+
+  function renderMarkdown(md) {
+    const lines = stripFrontmatter(md).split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^```/.test(line)) {
+        const lang = line.slice(3).trim();
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        i++;
+        const rawCode = codeLines.join('\n');
+        out.push('<pre><button class="copy-code" data-copy="' + escHtml(rawCode) + '">Copy</button><code data-lang="' + escHtml(lang) + '">' + escHtml(rawCode) + '</code></pre>');
+        continue;
+      }
+      if (/^\s*---+\s*$/.test(line) || /^\s*\*\*\*+\s*$/.test(line)) {
+        out.push('<hr/>');
+        i++;
+        continue;
+      }
+      const hm = line.match(/^(#{1,4})\s+(.*)$/);
+      if (hm) {
+        const lvl = hm[1].length;
+        out.push('<h' + lvl + '>' + renderInlineMarkdown(hm[2]) + '</h' + lvl + '>');
+        i++;
+        continue;
+      }
+      if (/^>\s?/.test(line)) {
+        const bq = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) {
+          bq.push(renderInlineMarkdown(lines[i].replace(/^>\s?/, '')));
+          i++;
+        }
+        out.push('<blockquote>' + bq.join('<br/>') + '</blockquote>');
+        continue;
+      }
+      if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+        const parseRow = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+        const headers = parseRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+          rows.push(parseRow(lines[i]));
+          i++;
+        }
+        let html = '<table><thead><tr>' + headers.map((h) => '<th>' + renderInlineMarkdown(h) + '</th>').join('') + '</tr></thead><tbody>';
+        for (const r of rows) {
+          html += '<tr>' + headers.map((_, idx) => '<td>' + renderInlineMarkdown(r[idx] || '') + '</td>').join('') + '</tr>';
+        }
+        html += '</tbody></table>';
+        out.push(html);
+        continue;
+      }
+      if (/^\s*[-*+]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          let txt = lines[i].replace(/^\s*[-*+]\s+/, '');
+          txt = txt.replace(/^\[x\]\s+/i, '&#9745; ').replace(/^\[\s\]\s+/, '&#9744; ');
+          items.push('<li>' + renderInlineMarkdown(txt) + '</li>');
+          i++;
+        }
+        out.push('<ul>' + items.join('') + '</ul>');
+        continue;
+      }
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push('<li>' + renderInlineMarkdown(lines[i].replace(/^\s*\d+\.\s+/, '')) + '</li>');
+          i++;
+        }
+        out.push('<ol>' + items.join('') + '</ol>');
+        continue;
+      }
+      if (line.trim() === '') {
+        i++;
+        continue;
+      }
+      const para = [];
+      while (i < lines.length && lines[i].trim() !== '' && !/^(#{1,4}\s|```|>\s?|\s*[-*+]\s+|\s*\d+\.\s+|\s*---+\s*$)/.test(lines[i])) {
+        para.push(renderInlineMarkdown(lines[i]));
+        i++;
+      }
+      out.push('<p>' + para.join(' ') + '</p>');
+    }
+    return '<div class="md">' + out.join('\n') + '</div>';
+  }
+
+  function currentCollection() {
+    if (!state.overview || !state.overview.collections) return { id: 'specs', label: 'Specifications', items: [] };
+    return state.overview.collections.find((c) => c.id === state.collectionId) || state.overview.collections[0] || { id: 'specs', label: 'Specifications', items: [] };
+  }
+
+  function findItem(path) {
+    return currentCollection().items.find((it) => it.specPath === path) || null;
+  }
+
+  function renderRepoHeader(ov) {
+    const specsLabel = ov.specsRepoLabel || ov.remoteUrl || ov.embeddedDir || '(specs)';
+    const isHttpRemote = /^https?:\/\//i.test(ov.remoteUrl || '');
+    const specsDisplay = isHttpRemote
+      ? '<a href="' + escHtml(ov.remoteUrl.replace(/\.git$/i, '')) + '" target="_blank" rel="noopener noreferrer" title="' + escHtml(ov.remoteUrl) + '">' + escHtml(specsLabel) + '</a>'
+      : '<span title="' + escHtml(ov.remoteUrl || ov.embeddedDir || '') + '">' + escHtml(specsLabel) + '</span>';
+
+    if (ov.standalone) {
+      document.title = specsLabel + ' — git-syspec viewer';
+      $('repoMeta').innerHTML =
+        '<div class="repo-line"><span class="repo-label">Specs Repo</span><span class="badge BROWSE">standalone</span></div>'
+        + '<div class="repo-value">' + specsDisplay + '</div>'
+        + '<div class="repo-sub"><span>ref <code>' + escHtml(ov.pinnedRef || 'HEAD') + '</code></span>'
+        + '<span>rev <code>' + escHtml(shortSha(ov.resolvedCommit)) + '</code></span></div>';
+      $('topbarRepoBanner').innerHTML = '<span>Specs: <strong>' + escHtml(specsLabel) + '</strong></span><span>@ <code>' + escHtml(ov.pinnedRef || 'HEAD') + '</code></span>';
+      return;
+    }
+
+    const codeName = ov.codeRepoName || '(code repo)';
+    const codeDisplay = ov.codeRepoUrl
+      ? '<a href="' + escHtml(ov.codeRepoUrl) + '" target="_blank" rel="noopener noreferrer" title="' + escHtml(ov.codeRepoPath || '') + '">' + escHtml(ov.codeRepoUrl) + '</a>'
+      : '<span title="' + escHtml(ov.codeRepoPath || '') + '">' + escHtml(codeName) + '</span>';
+    document.title = codeName + ' — git-syspec viewer';
+    const subCode = [];
+    if (ov.currentBranch) subCode.push('branch <code>' + escHtml(ov.currentBranch) + '</code>');
+    if (ov.baseBranch && ov.baseBranch !== ov.currentBranch) subCode.push('base <code>' + escHtml(ov.baseBranch) + '</code>');
+    const subSpecs = ['mode <code>' + escHtml(ov.mode) + '</code>'];
+    if (ov.pinnedRef) subSpecs.push('ref <code>' + escHtml(ov.pinnedRef) + '</code>');
+    if (ov.resolvedCommit) subSpecs.push('rev <code>' + escHtml(shortSha(ov.resolvedCommit)) + '</code>');
+    if (ov.updateAvailable) subSpecs.push('<span class="badge BUILDING">update: ' + escHtml(shortSha(ov.upstreamLatest)) + '</span>');
+
+    $('repoMeta').innerHTML =
+      '<div class="repo-line"><span class="repo-label">Code Repo</span><span class="repo-sub">' + subCode.join(' ') + '</span></div>'
+      + '<div class="repo-value">' + codeDisplay + '</div>'
+      + '<div class="repo-line" style="margin-top:4px;padding-top:6px;border-top:1px solid var(--border);"><span class="repo-label">Specs Repo</span></div>'
+      + '<div class="repo-value">' + specsDisplay + '</div>'
+      + '<div class="repo-sub">' + subSpecs.join(' ') + '</div>';
+
+    $('topbarRepoBanner').innerHTML =
+      '<span>Repo: <strong>' + escHtml(ov.codeRepoUrl || codeName) + '</strong>' + (ov.currentBranch ? ' (' + escHtml(ov.currentBranch) + ')' : '') + '</span>'
+      + '<span>&larr;</span>'
+      + '<span>Specs: <strong>' + escHtml(specsLabel) + '</strong>' + (ov.pinnedRef ? '@' + escHtml(ov.pinnedRef) : '') + '</span>';
+  }
+
+  function itemFolder(specPath) {
+    const clean = specPath.replace(/\/$/, '');
+    const idx = clean.lastIndexOf('/');
+    return idx >= 0 ? clean.slice(0, idx) : '(root)';
+  }
+
+  function repoUrlEquals(a, b) {
+    if (!a || !b) return false;
+    return a.toLowerCase() === b.toLowerCase();
+  }
+
+  function hasActiveFilters() {
+    return state.statusFilter !== 'ALL' || state.repoFilter !== 'ALL' || state.branchFilter !== 'ALL' || state.folderFilter !== 'ALL'
+      || state.hideUnknown || state.onlySignals || state.search.trim() !== '';
+  }
+
+  function renderSidebar() {
+    const ov = state.overview;
+    if (!ov) return;
+
+    renderRepoHeader(ov);
+
+    const colBar = $('collectionsBar');
+    if ((ov.collections || []).length > 1) {
+      colBar.style.display = 'flex';
+      colBar.innerHTML = ov.collections.map((c) =>
+        '<button class="col-tab ' + (c.id === state.collectionId ? 'active' : '') + '" data-col="' + escHtml(c.id) + '">' + escHtml(c.label) + ' (' + c.items.length + ')</button>'
+      ).join('');
+    } else {
+      colBar.style.display = 'none';
+      colBar.innerHTML = '';
+    }
+
+    const items = currentCollection().items;
+    const filters = ov.standalone
+      ? [{ id: 'ALL', label: 'All (' + items.length + ')' }]
+      : [
+          { id: 'ALL', label: 'All (' + items.length + ')' },
+          { id: 'DRIFT', label: 'Drift (' + items.filter((i) => ['SPEC_DRIFT','SPEC_REMOVED','SPEC_MOVED','COMMIT_ORPHANED','FILTER_CHANGED','CASE_MISMATCH'].includes(i.status)).length + ')' },
+          { id: 'BUILDING', label: 'Building (' + items.filter((i) => i.status === 'BUILDING').length + ')' },
+          { id: 'UNKNOWN', label: 'Unknown (' + items.filter((i) => i.status === 'UNKNOWN').length + ')' },
+          { id: 'ALIGNED', label: 'Aligned (' + items.filter((i) => i.status === 'ALIGNED').length + ')' },
+        ];
+    $('statusPills').innerHTML = filters.map((f) =>
+      '<button class="pill ' + (state.statusFilter === f.id ? 'active' : '') + '" data-filter="' + f.id + '">' + escHtml(f.label) + '</button>'
+    ).join('');
+
+    // Populate Target Repo filter strictly from canonical repo URLs declared in spec frontmatter
+    const repoCounts = new Map();
+    for (const it of items) {
+      for (const r of (it.targetRepos || [])) {
+        repoCounts.set(r, (repoCounts.get(r) || 0) + 1);
+      }
+    }
+    const allRepos = Array.from(repoCounts.keys()).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+    const repoSel = $('repoFilter');
+    const rOpts = ['<option value="ALL">Target repo: All (' + items.length + ')</option>'];
+    if (!ov.standalone && ov.codeRepoUrl) {
+      const thisCount = items.filter((it) => (it.targetRepos || []).some((r) => repoUrlEquals(r, ov.codeRepoUrl))).length;
+      rOpts.push('<option value="__THIS_REPO__">This repo (' + thisCount + ')</option>');
+    }
+    for (const r of allRepos) {
+      rOpts.push('<option value="' + escHtml(r) + '">' + escHtml(r) + ' (' + repoCounts.get(r) + ')</option>');
+    }
+    const unspecCount = items.filter((it) => !it.targetRepos || it.targetRepos.length === 0).length;
+    if (unspecCount > 0) {
+      rOpts.push('<option value="__UNSPEC__">No repo URL declared (' + unspecCount + ')</option>');
+    }
+    repoSel.innerHTML = rOpts.join('');
+    repoSel.value = state.repoFilter;
+    if (repoSel.value !== state.repoFilter) {
+      state.repoFilter = 'ALL';
+      repoSel.value = 'ALL';
+    }
+
+    const branches = Array.from(new Set(items.map((it) => it.building?.branch || it.branch).filter(Boolean))).sort();
+    const branchSel = $('branchFilter');
+    if (ov.standalone) {
+      branchSel.style.display = 'none';
+    } else {
+      branchSel.style.display = '';
+      const opts = ['<option value="ALL">Branch: All</option>'];
+      if (ov.currentBranch) {
+        opts.push('<option value="__CURRENT__">Current (' + escHtml(ov.currentBranch) + ')</option>');
+      }
+      for (const b of branches) {
+        opts.push('<option value="' + escHtml(b) + '">' + escHtml(b) + '</option>');
+      }
+      opts.push('<option value="__NONE__">No branch recorded</option>');
+      branchSel.innerHTML = opts.join('');
+      branchSel.value = state.branchFilter;
+      if (branchSel.value !== state.branchFilter) {
+        state.branchFilter = 'ALL';
+        branchSel.value = 'ALL';
+      }
+    }
+
+    const folders = Array.from(new Set(items.map((it) => itemFolder(it.specPath)))).sort();
+    const folderSel = $('folderFilter');
+    const fOpts = ['<option value="ALL">Folder: All</option>'];
+    for (const f of folders) {
+      fOpts.push('<option value="' + escHtml(f) + '">' + escHtml(f) + '</option>');
+    }
+    if (items.some((i) => i.kind === 'directory')) {
+      fOpts.push('<option value="__DIR__">Kind: Directories only</option>');
+      fOpts.push('<option value="__FILE__">Kind: Files only</option>');
+    }
+    folderSel.innerHTML = fOpts.join('');
+    folderSel.value = state.folderFilter;
+    if (folderSel.value !== state.folderFilter) {
+      state.folderFilter = 'ALL';
+      folderSel.value = 'ALL';
+    }
+
+    $('hideUnknownWrap').style.display = ov.standalone ? 'none' : 'inline-flex';
+    $('onlySignalsWrap').style.display = ov.standalone ? 'none' : 'inline-flex';
+    $('hideUnknownChk').checked = state.hideUnknown;
+    $('onlySignalsChk').checked = state.onlySignals;
+
+    const q = state.search.trim().toLowerCase();
+    const filtered = items.filter((it) => {
+      if (state.statusFilter === 'DRIFT' && !['SPEC_DRIFT','SPEC_REMOVED','SPEC_MOVED','COMMIT_ORPHANED','FILTER_CHANGED','CASE_MISMATCH'].includes(it.status)) return false;
+      if (['BUILDING','UNKNOWN','ALIGNED'].includes(state.statusFilter) && it.status !== state.statusFilter) return false;
+      if (state.hideUnknown && it.status === 'UNKNOWN') return false;
+      if (state.onlySignals && (!it.signals || it.signals.length === 0)) return false;
+
+      const tRepos = it.targetRepos || [];
+      if (state.repoFilter === '__THIS_REPO__') {
+        if (!tRepos.some((r) => repoUrlEquals(r, ov.codeRepoUrl))) return false;
+      } else if (state.repoFilter === '__UNSPEC__') {
+        if (tRepos.length > 0) return false;
+      } else if (state.repoFilter !== 'ALL') {
+        if (!tRepos.some((r) => repoUrlEquals(r, state.repoFilter))) return false;
+      }
+
+      const effectiveBranch = it.building?.branch || it.branch || '';
+      if (state.branchFilter === '__CURRENT__') {
+        if (effectiveBranch !== (ov.currentBranch || '')) return false;
+      } else if (state.branchFilter === '__NONE__') {
+        if (effectiveBranch !== '') return false;
+      } else if (state.branchFilter !== 'ALL') {
+        if (effectiveBranch !== state.branchFilter) return false;
+      }
+
+      if (state.folderFilter === '__DIR__') {
+        if (it.kind !== 'directory') return false;
+      } else if (state.folderFilter === '__FILE__') {
+        if (it.kind !== 'file') return false;
+      } else if (state.folderFilter !== 'ALL') {
+        if (itemFolder(it.specPath) !== state.folderFilter) return false;
+      }
+
+      if (q) {
+        const hay = [
+          it.specPath,
+          it.status,
+          effectiveBranch,
+          it.commitSha || '',
+          it.building?.assignee || '',
+          it.building?.note || '',
+          ...(it.targetRepos || []),
+          ...(it.signals || []),
+          ...(it.files || []),
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    $('filterSummary').textContent = 'Showing ' + filtered.length + ' of ' + items.length + ' specs' + (!ov.heuristicsReady && !ov.standalone ? ' · analyzing signals…' : '');
+    $('resetFiltersBtn').style.display = hasActiveFilters() ? 'inline' : 'none';
+
+    if (filtered.length === 0) {
+      $('specTree').innerHTML = '<div class="empty" style="padding:24px 8px;">No matching specs</div>';
+      return;
+    }
+
+    const groups = new Map();
+    for (const it of filtered) {
+      const dir = itemFolder(it.specPath);
+      if (!groups.has(dir)) groups.set(dir, []);
+      groups.get(dir).push(it);
+    }
+
+    let html = '';
+    for (const [dir, list] of groups.entries()) {
+      html += '<div class="tree-group">' + escHtml(dir) + ' (' + list.length + ')</div>';
+      for (const it of list) {
+        const clean = it.specPath.replace(/\/$/, '');
+        const idx = clean.lastIndexOf('/');
+        const base = (idx >= 0 ? clean.slice(idx + 1) : clean) + (it.kind === 'directory' ? '/' : '');
+        const subParts = [];
+        if (it.status !== 'BROWSE') subParts.push(it.status);
+        if (it.building?.branch) subParts.push(it.building.branch);
+        else if (it.branch) subParts.push(it.branch);
+        if (it.signals && it.signals.length > 0) subParts.push(it.signals.join(', '));
+        const active = it.specPath === state.selectedPath ? ' active' : '';
+        html += '<div class="tree-item' + active + '" data-spec="' + escHtml(it.specPath) + '">'
+          + '<span class="dot ' + escHtml(it.status) + '"></span>'
+          + '<div class="item-main"><div class="item-name">' + escHtml(base) + '</div>'
+          + (subParts.length ? '<div class="item-sub">' + escHtml(subParts.join(' · ')) + '</div>' : '')
+          + '</div></div>';
+      }
+    }
+    $('specTree').innerHTML = html;
+  }
+
+  function recommendedCliCommand(item) {
+    if (!item) return '';
+    if (state.overview?.standalone) return 'git syspec show ' + item.specPath;
+    if (item.status === 'UNKNOWN') return 'git syspec start ' + item.specPath + ' --commit-config';
+    if (item.status === 'BUILDING' || item.status === 'SPEC_DRIFT') return 'git syspec mark ' + item.specPath + ' --commit-config';
+    return 'git syspec show ' + item.specPath;
+  }
+
+  function renderHeader() {
+    const item = findItem(state.selectedPath);
+    if (!item) {
+      $('activeSpecTitle').textContent = 'Select a specification';
+      $('activeSpecMeta').innerHTML = '';
+      $('rawToggleBtn').style.display = 'none';
+      $('copyCliBtn').style.display = 'none';
+      return;
+    }
+    $('activeSpecTitle').textContent = item.specPath + (state.selectedFile ? ' → ' + state.selectedFile : '');
+    const badges = ['<span class="badge ' + escHtml(item.status) + '">' + escHtml(item.status) + '</span>'];
+    const br = item.building?.branch || item.branch;
+    if (br) badges.push('<span class="badge clickable" data-filter-branch="' + escHtml(br) + '" title="Filter sidebar by this branch">branch: ' + escHtml(br) + '</span>');
+    if (item.commitSha) badges.push('<span class="badge">commit: ' + escHtml(shortSha(item.commitSha)) + '</span>');
+    if (item.currentSha256) badges.push('<span class="badge">sha256: ' + escHtml(shortSha(item.currentSha256)) + '</span>');
+    for (const sig of (item.signals || [])) {
+      badges.push('<span class="badge BUILDING">' + escHtml(sig) + '</span>');
+    }
+    $('activeSpecMeta').innerHTML = badges.join('');
+
+    $('rawToggleBtn').style.display = state.activeTab === 'spec' ? 'inline-flex' : 'none';
+    $('rawToggleBtn').textContent = state.rawMode ? 'Rendered' : 'Raw';
+    $('copyCliBtn').style.display = 'inline-flex';
+    $('copyCliBtn').dataset.cmd = recommendedCliCommand(item);
+
+    $('diffTabBtn').disabled = Boolean(state.overview?.standalone);
+    $('metaTabBtn').disabled = Boolean(state.overview?.standalone);
+  }
+
+  async function renderActiveTab() {
+    renderHeader();
+    const item = findItem(state.selectedPath);
+    if (!item) {
+      $('contentRoot').innerHTML = '<div class="empty">Choose a specification from the sidebar to read it zero-checkout.</div>';
+      return;
+    }
+
+    if (state.activeTab === 'spec') {
+      await loadAndRenderSpec(item);
+    } else if (state.activeTab === 'diff') {
+      await loadAndRenderDiff(item);
+    } else {
+      renderMetaTab(item);
+    }
+  }
+
+  async function loadAndRenderSpec(item) {
+    $('contentRoot').innerHTML = '<div class="empty">Loading specification...</div>';
+    try {
+      const qs = new URLSearchParams({ path: item.specPath });
+      if (state.selectedFile) qs.set('file', state.selectedFile);
+      const r = await fetch('/api/spec?' + qs.toString());
+      const data = await r.json();
+      if (!r.ok || data.error) {
+        $('contentRoot').innerHTML = '<div class="card"><h3>Unable to load specification</h3><p>' + escHtml(data.error?.message || r.statusText) + '</p></div>';
+        return;
+      }
+      state.specCache = data;
+      if (data.kind === 'directory' && !state.selectedFile) {
+        let html = '<div class="card"><h3>Directory specification (' + (data.entries || []).length + ' files)</h3>';
+        for (const e of (data.entries || [])) {
+          html += '<div class="manifest-row" data-dir-file="' + escHtml(e.relPath) + '"><span>' + escHtml(e.relPath) + '</span><span style="color:var(--muted)">' + escHtml(shortSha(e.sha256)) + ' · ' + e.size + ' B</span></div>';
+        }
+        html += '</div>';
+        $('contentRoot').innerHTML = html;
+        return;
+      }
+      let backHtml = '';
+      if (state.selectedFile) {
+        backHtml = '<div style="margin-bottom:12px;"><button class="btn" id="backToDirBtn">&larr; Back to directory manifest</button></div>';
+      }
+      if (data.isBinary) {
+        $('contentRoot').innerHTML = backHtml + '<div class="card"><h3>Binary file</h3><p>Size: ' + data.size + ' bytes · SHA-256: <code>' + escHtml(data.specSha256) + '</code></p></div>';
+        return;
+      }
+      if (data.truncated) {
+        $('contentRoot').innerHTML = backHtml + '<div class="card"><h3>File truncated</h3><p>File size (' + data.size + ' bytes) exceeds preview limit.</p></div>';
+        return;
+      }
+      const targetName = (state.selectedFile || item.specPath).toLowerCase();
+      const isMd = targetName.endsWith('.md') || targetName.endsWith('.markdown');
+      if (state.rawMode || !isMd) {
+        $('contentRoot').innerHTML = backHtml + '<div class="raw-box">' + escHtml(data.content || '') + '</div>';
+      } else {
+        $('contentRoot').innerHTML = backHtml + renderMarkdown(data.content || '');
+      }
+    } catch (err) {
+      $('contentRoot').innerHTML = '<div class="card"><h3>Error</h3><p>' + escHtml(err.message) + '</p></div>';
+    }
+  }
+
+  async function loadAndRenderDiff(item) {
+    $('contentRoot').innerHTML = '<div class="empty">Computing diff...</div>';
+    try {
+      const qs = new URLSearchParams({ path: item.specPath });
+      const r = await fetch('/api/diff?' + qs.toString());
+      const data = await r.json();
+      if (!r.ok || data.error) {
+        $('contentRoot').innerHTML = '<div class="card"><h3>Diff unavailable</h3><p>' + escHtml(data.error?.message || r.statusText) + '</p></div>';
+        return;
+      }
+      if (!data.hasChanges) {
+        $('contentRoot').innerHTML = '<div class="card"><h3>No changes</h3><p>This specification is aligned with its marked revision (' + escHtml(shortSha(data.baseCommit)) + ').</p></div>';
+        return;
+      }
+      if (data.isBinary) {
+        $('contentRoot').innerHTML = '<div class="card"><h3>Binary specification differs</h3></div>';
+        return;
+      }
+      const lines = String(data.unifiedDiff || '').split('\n').map((ln) => {
+        let cls = '';
+        if (ln.startsWith('+++') || ln.startsWith('---')) cls = ' diff-hdr';
+        else if (ln.startsWith('@@')) cls = ' diff-hunk';
+        else if (ln.startsWith('+')) cls = ' diff-add';
+        else if (ln.startsWith('-')) cls = ' diff-del';
+        return '<div class="diff-line' + cls + '">' + escHtml(ln) + '</div>';
+      }).join('');
+      $('contentRoot').innerHTML = '<div class="card"><h3>Diff (' + escHtml(shortSha(data.baseCommit)) + ' &rarr; ' + escHtml(shortSha(data.targetCommit)) + ')</h3><div class="diff-box">' + lines + '</div></div>';
+    } catch (err) {
+      $('contentRoot').innerHTML = '<div class="card"><h3>Error</h3><p>' + escHtml(err.message) + '</p></div>';
+    }
+  }
+
+  function renderMetaTab(item) {
+    let html = '<div class="card"><h3>Synchronization Metadata</h3><div class="kv">'
+      + '<div class="k">Spec Path</div><div class="v">' + escHtml(item.specPath) + '</div>'
+      + '<div class="k">Status</div><div class="v">' + escHtml(item.status) + '</div>'
+      + '<div class="k">Target Repos</div><div class="v">' + ((item.targetRepos && item.targetRepos.length) ? item.targetRepos.map((r) => '<a href="' + escHtml(safeUrl(r)) + '" target="_blank" rel="noopener noreferrer">' + escHtml(r) + '</a>').join('<br/>') : '-') + '</div>'
+      + '<div class="k">Branch</div><div class="v">' + escHtml(item.branch || item.building?.branch || '-') + '</div>'
+      + '<div class="k">Commit SHA</div><div class="v">' + escHtml(item.commitSha || '-') + '</div>'
+      + '<div class="k">Marked At</div><div class="v">' + escHtml(item.markedAt || '-') + '</div>'
+      + '<div class="k">Current SHA-256</div><div class="v">' + escHtml(item.currentSha256 || '-') + '</div>'
+      + '<div class="k">Expected SHA-256</div><div class="v">' + escHtml(item.expectedSha256 || '-') + '</div>'
+      + '</div></div>';
+
+    if (item.building) {
+      html += '<div class="card"><h3>In Progress (BUILDING)</h3><div class="kv">'
+        + '<div class="k">Assignee</div><div class="v">' + escHtml(item.building.assignee || '-') + '</div>'
+        + '<div class="k">Branch</div><div class="v">' + escHtml(item.building.branch || '-') + '</div>'
+        + '<div class="k">Started At</div><div class="v">' + escHtml(item.building.startedAt || '-') + '</div>'
+        + '<div class="k">Note</div><div class="v">' + escHtml(item.building.note || '-') + '</div>'
+        + '</div></div>';
+    }
+
+    if ((item.files || []).length > 0) {
+      html += '<div class="card"><h3>Mapped Code Files (' + item.files.length + ')</h3><ul>'
+        + item.files.map((f) => '<li><code>' + escHtml(f) + '</code></li>').join('') + '</ul></div>';
+    }
+
+    if ((item.history || []).length > 0) {
+      html += '<div class="card"><h3>Implementation History</h3><div class="md"><table><thead><tr><th>Marked At</th><th>Branch</th><th>Commit</th><th>Spec SHA-256</th></tr></thead><tbody>'
+        + item.history.map((h) => '<tr><td>' + escHtml(h.markedAt) + '</td><td><code>' + escHtml(h.branch || '-') + '</code></td><td><code>' + escHtml(shortSha(h.commitSha)) + '</code></td><td><code>' + escHtml(shortSha(h.specSha256)) + '</code></td></tr>').join('')
+        + '</tbody></table></div></div>';
+    }
+    $('contentRoot').innerHTML = html;
+  }
+
+  async function loadOverview(fetchUpstream = false, forceRefresh = false, silent = false) {
+    try {
+      const qs = fetchUpstream ? '?fetch=1' : (forceRefresh ? '?refresh=1' : '');
+      const r = await fetch('/api/overview' + qs);
+      const data = await r.json();
+      if (!r.ok || data.error) {
+        if (!silent) {
+          $('contentRoot').innerHTML = '<div class="card"><h3>Error</h3><p>' + escHtml(data.error?.message || r.statusText) + '</p></div>';
+        }
+        return;
+      }
+      const prevReady = state.overview?.heuristicsReady;
+      state.overview = data;
+      const hashSpec = new URLSearchParams(location.hash.replace(/^#/, '')).get('spec');
+      const items = currentCollection().items;
+      if (!state.selectedPath) {
+        if (hashSpec && findItem(hashSpec)) state.selectedPath = hashSpec;
+        else if (data.initialSpec && findItem(data.initialSpec)) state.selectedPath = data.initialSpec;
+        else if (items.length > 0) state.selectedPath = items[0].specPath;
+      } else if (!findItem(state.selectedPath) && items.length > 0) {
+        state.selectedPath = items[0].specPath;
+      }
+      renderSidebar();
+      if (!silent || (!prevReady && data.heuristicsReady)) {
+        if (silent) {
+          renderHeader();
+          if (state.activeTab === 'meta') renderActiveTab();
+        } else {
+          await renderActiveTab();
+        }
+      }
+      if (fetchUpstream) showToast('Upstream check complete');
+      clearTimeout(state.pollTimer);
+      if (!data.heuristicsReady && !data.standalone) {
+        state.pollTimer = setTimeout(() => { loadOverview(false, false, true); }, 2500);
+      }
+    } catch (err) {
+      if (!silent) {
+        $('contentRoot').innerHTML = '<div class="card"><h3>Connection Error</h3><p>' + escHtml(err.message) + '</p></div>';
+      }
+    }
+  }
+
+  $('searchInput').addEventListener('input', (e) => { state.search = e.target.value; renderSidebar(); });
+  $('repoFilter').addEventListener('change', (e) => { state.repoFilter = e.target.value; renderSidebar(); });
+  $('branchFilter').addEventListener('change', (e) => { state.branchFilter = e.target.value; renderSidebar(); });
+  $('folderFilter').addEventListener('change', (e) => { state.folderFilter = e.target.value; renderSidebar(); });
+  $('hideUnknownChk').addEventListener('change', (e) => { state.hideUnknown = e.target.checked; renderSidebar(); });
+  $('onlySignalsChk').addEventListener('change', (e) => { state.onlySignals = e.target.checked; renderSidebar(); });
+  $('resetFiltersBtn').addEventListener('click', () => {
+    state.statusFilter = 'ALL';
+    state.repoFilter = 'ALL';
+    state.branchFilter = 'ALL';
+    state.folderFilter = 'ALL';
+    state.hideUnknown = false;
+    state.onlySignals = false;
+    state.search = '';
+    $('searchInput').value = '';
+    renderSidebar();
+  });
+  function handleBadgeFilterClick(e) {
+    const rb = e.target.closest('[data-filter-repo]');
+    if (rb) {
+      state.repoFilter = rb.dataset.filterRepo;
+      renderSidebar();
+      showToast('Filtered by target repo: ' + state.repoFilter);
+      return;
+    }
+    const b = e.target.closest('[data-filter-branch]');
+    if (b) {
+      state.branchFilter = b.dataset.filterBranch;
+      renderSidebar();
+      showToast('Filtered by branch: ' + state.branchFilter);
+    }
+  }
+  $('activeSpecMeta').addEventListener('click', handleBadgeFilterClick);
+  $('contentRoot').addEventListener('click', handleBadgeFilterClick);
+  $('statusPills').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-filter]');
+    if (!btn) return;
+    state.statusFilter = btn.dataset.filter;
+    renderSidebar();
+  });
+  $('collectionsBar').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-col]');
+    if (!btn) return;
+    state.collectionId = btn.dataset.col;
+    state.selectedPath = currentCollection().items[0]?.specPath || '';
+    state.selectedFile = '';
+    renderSidebar();
+    renderActiveTab();
+  });
+  $('specTree').addEventListener('click', (e) => {
+    const el = e.target.closest('[data-spec]');
+    if (!el) return;
+    state.selectedPath = el.dataset.spec;
+    state.selectedFile = '';
+    location.hash = 'spec=' + encodeURIComponent(state.selectedPath);
+    renderSidebar();
+    renderActiveTab();
+  });
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeTab = btn.dataset.tab;
+      renderActiveTab();
+    });
+  });
+  $('contentRoot').addEventListener('click', (e) => {
+    const dirRow = e.target.closest('[data-dir-file]');
+    if (dirRow) {
+      state.selectedFile = dirRow.dataset.dirFile;
+      renderActiveTab();
+      return;
+    }
+    if (e.target.closest('#backToDirBtn')) {
+      state.selectedFile = '';
+      renderActiveTab();
+      return;
+    }
+    const copyBtn = e.target.closest('[data-copy]');
+    if (copyBtn) {
+      navigator.clipboard?.writeText(copyBtn.dataset.copy);
+      showToast('Code copied to clipboard');
+    }
+  });
+  $('rawToggleBtn').addEventListener('click', () => { state.rawMode = !state.rawMode; renderActiveTab(); });
+  $('copyCliBtn').addEventListener('click', () => {
+    const cmd = $('copyCliBtn').dataset.cmd;
+    if (cmd) { navigator.clipboard?.writeText(cmd); showToast('Copied: ' + cmd); }
+  });
+  $('refreshBtn').addEventListener('click', () => loadOverview(false, true));
+  $('fetchBtn').addEventListener('click', () => loadOverview(true, true));
+  $('themeBtn').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    document.documentElement.setAttribute('data-theme', cur === 'light' ? 'dark' : 'light');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== $('searchInput')) {
+      e.preventDefault();
+      $('searchInput').focus();
+    }
+  });
+
+  loadOverview(false);
+})();
+</script>
+</body>
+</html>
