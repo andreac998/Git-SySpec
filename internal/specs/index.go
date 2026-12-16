@@ -14,8 +14,9 @@ import (
 // rawFileEntry is a normalized blob/file entry ready to be grouped into single-file
 // or multi-file/directory spec units.
 type rawFileEntry struct {
-	Path       string // NFC POSIX relative to specs repo root
-	HashResult canon.HashResult
+	Path        string // NFC POSIX relative to specs repo root
+	HashResult  canon.HashResult
+	TargetRepos []string
 }
 
 // buildIndexedSpecs groups hashed file entries into canonical spec units according to
@@ -48,6 +49,7 @@ func buildIndexedSpecs(entries []rawFileEntry, specRoots []string, filters canon
 				IsLFSPointer: e.HashResult.IsLFSPointer,
 				LFSOID:       e.HashResult.LFSOID,
 				FileCount:    1,
+				TargetRepos:  e.TargetRepos,
 			})
 		}
 		sortSpecs(out)
@@ -77,6 +79,7 @@ func buildIndexedSpecs(entries []rawFileEntry, specRoots []string, filters canon
 					IsLFSPointer: e.HashResult.IsLFSPointer,
 					LFSOID:       e.HashResult.LFSOID,
 					FileCount:    1,
+					TargetRepos:  e.TargetRepos,
 				})
 			}
 			continue
@@ -100,6 +103,7 @@ func buildIndexedSpecs(entries []rawFileEntry, specRoots []string, filters canon
 					IsLFSPointer: e.HashResult.IsLFSPointer,
 					LFSOID:       e.HashResult.LFSOID,
 					FileCount:    1,
+					TargetRepos:  e.TargetRepos,
 				})
 			}
 			continue
@@ -121,6 +125,7 @@ func buildIndexedSpecs(entries []rawFileEntry, specRoots []string, filters canon
 						IsLFSPointer: e.HashResult.IsLFSPointer,
 						LFSOID:       e.HashResult.LFSOID,
 						FileCount:    1,
+						TargetRepos:  e.TargetRepos,
 					})
 				}
 				continue
@@ -131,6 +136,8 @@ func buildIndexedSpecs(entries []rawFileEntry, specRoots []string, filters canon
 		prefix := trimmed + "/"
 		var framed []canon.FramedFile
 		hasLFS := false
+		dirRepoSet := make(map[string]struct{})
+		var dirRepos []string
 		for _, e := range entries {
 			if !strings.HasPrefix(e.Path, prefix) {
 				continue
@@ -150,7 +157,14 @@ func buildIndexedSpecs(entries []rawFileEntry, specRoots []string, filters canon
 			if e.HashResult.IsLFSPointer {
 				hasLFS = true
 			}
+			for _, r := range e.TargetRepos {
+				if _, dup := dirRepoSet[r]; !dup {
+					dirRepoSet[r] = struct{}{}
+					dirRepos = append(dirRepos, r)
+				}
+			}
 		}
+		sort.Strings(dirRepos)
 
 		if len(framed) > 0 {
 			specKey := trimmed
@@ -165,6 +179,7 @@ func buildIndexedSpecs(entries []rawFileEntry, specRoots []string, filters canon
 					SpecSHA256:   canon.HashMultiFile(framed),
 					IsLFSPointer: hasLFS,
 					FileCount:    len(framed),
+					TargetRepos:  dirRepos,
 				})
 			}
 		}

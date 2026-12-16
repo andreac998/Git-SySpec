@@ -28,6 +28,7 @@ const (
 // ShowOptions configures `git syspec show`.
 type ShowOptions struct {
 	Spec        string
+	File        string
 	Ref         string
 	MaxBytes    int64
 	ForceUnlock bool
@@ -44,6 +45,7 @@ type ManifestEntry struct {
 // ShowResult is the structured output of `git syspec show`.
 type ShowResult struct {
 	SpecPath       string          `json:"specPath"`
+	File           string          `json:"file,omitempty"`
 	Kind           string          `json:"kind"`
 	SpecSHA256     string          `json:"specSha256"`
 	ResolvedCommit string          `json:"resolvedCommit,omitempty"`
@@ -98,6 +100,14 @@ func ShowSpec(
 			return nil, err
 		}
 	}
+	relFile := ""
+	if strings.TrimSpace(opts.File) != "" {
+		nf, fErr := security.NormalizeRelativeWithin(opts.File)
+		if fErr != nil {
+			return nil, fErr
+		}
+		relFile = nf
+	}
 	maxBytes := opts.MaxBytes
 	if maxBytes <= 0 {
 		maxBytes = DefaultShowMaxBytes
@@ -114,6 +124,9 @@ func ShowSpec(
 		if err != nil {
 			return nil, err
 		}
+		if relFile != "" && cand.Kind != config.SpecKindDir {
+			return nil, errs.New(errs.ErrInvalidArgument, "--file can only be used with directory specifications")
+		}
 
 		commitToRead := idxRes.ResolvedCommit
 		if opts.Ref != "" {
@@ -123,7 +136,7 @@ func ShowSpec(
 			}
 			commitToRead = resolved
 		}
-		return showFromGitObjectDB(ctx, runner, idxRes.SpecsRepoDir, commitToRead, cand, cfg.Specs.Filters.Normalized(), maxBytes, warnings)
+		return showFromGitObjectDB(ctx, runner, idxRes.SpecsRepoDir, commitToRead, cand, relFile, cfg.Specs.Filters.Normalized(), maxBytes, warnings)
 	}
 
 	// Embedded mode
@@ -135,6 +148,9 @@ func ShowSpec(
 	cand, err := resolveSpecCandidate(idxRes.Specs, opts.Spec)
 	if err != nil {
 		return nil, err
+	}
+	if relFile != "" && cand.Kind != config.SpecKindDir {
+		return nil, errs.New(errs.ErrInvalidArgument, "--file can only be used with directory specifications")
 	}
 
 	if opts.Ref != "" {
@@ -150,10 +166,10 @@ func ShowSpec(
 			}
 			specsGitDir = filepath.Clean(gd)
 		}
-		return showFromGitObjectDB(ctx, runner, specsGitDir, resolved, cand, cfg.Specs.Filters.Normalized(), maxBytes, warnings)
+		return showFromGitObjectDB(ctx, runner, specsGitDir, resolved, cand, relFile, cfg.Specs.Filters.Normalized(), maxBytes, warnings)
 	}
 
-	return showFromEmbeddedDisk(idxRes.SpecsRepoDir, idxRes.ResolvedCommit, cand, cfg.Specs.Filters.Normalized(), maxBytes, warnings)
+	return showFromEmbeddedDisk(idxRes.SpecsRepoDir, idxRes.ResolvedCommit, cand, relFile, cfg.Specs.Filters.Normalized(), maxBytes, warnings)
 }
 
 func resolveSpecCandidate(indexed []IndexedSpec, query string) (config.SpecCandidate, error) {
@@ -178,6 +194,7 @@ func showFromGitObjectDB(
 	runner *gitx.Runner,
 	gitDir, commitSHA string,
 	cand config.SpecCandidate,
+	relFile string,
 	filters canon.FilterRules,
 	maxBytes int64,
 	warnings []errs.Warning,
@@ -187,7 +204,7 @@ func showFromGitObjectDB(
 		return nil, err
 	}
 
-	if cand.Kind == config.SpecKindDir {
+	if cand.Kind == config.SpecKindDir && relFile == "" {
 		prefix := strings.TrimSuffix(cand.SpecPath, "/") + "/"
 		var toRead []gitx.TreeEntry
 		for _, te := range treeEntries {
@@ -253,16 +270,23 @@ func showFromGitObjectDB(
 		}, nil
 	}
 
-	// Single file spec
+	// Single file spec (or explicit file inside a directory spec)
+	targetPath := cand.SpecPath
+	if cand.Kind == config.SpecKindDir && relFile != "" {
+		targetPath = strings.TrimSuffix(cand.SpecPath, "/") + "/" + relFile
+		if !filters.Matches(targetPath) {
+			return nil, errs.New(errs.ErrSpecNotFound, "file "+relFile+" is excluded by filters in directory spec "+cand.SpecPath)
+		}
+	}
 	var match *gitx.TreeEntry
 	for i := range treeEntries {
-		if treeEntries[i].Path == cand.SpecPath && treeEntries[i].IsBlob() {
+		if treeEntries[i].Path == targetPath && treeEntries[i].IsBlob() {
 			match = &treeEntries[i]
 			break
 		}
 	}
 	if match == nil {
-		return nil, errs.New(errs.ErrSpecNotFound, "spec "+cand.SpecPath+" not found at commit "+commitSHA)
+		return nil, errs.New(errs.ErrSpecNotFound, "spec "+targetPath+" not found at commit "+commitSHA)
 	}
 
 	batch, bErr := runner.OpenBatchObjectReader(ctx, gitDir)
@@ -289,6 +313,7 @@ func showFromGitObjectDB(
 
 	res := &ShowResult{
 		SpecPath:       cand.SpecPath,
+		File:           relFile,
 		Kind:           config.SpecKindFile,
 		SpecSHA256:     hr.SHA256,
 		ResolvedCommit: commitSHA,
@@ -306,11 +331,12 @@ func showFromGitObjectDB(
 func showFromEmbeddedDisk(
 	absSpecsDir, resolvedCommit string,
 	cand config.SpecCandidate,
+	relFile string,
 	filters canon.FilterRules,
 	maxBytes int64,
 	warnings []errs.Warning,
 ) (*ShowResult, error) {
-	if cand.Kind == config.SpecKindDir {
+	if cand.Kind == config.SpecKindDir && relFile == "" {
 		prefix := strings.TrimSuffix(cand.SpecPath, "/")
 		dirAbs, err := security.JoinWithinRoot(absSpecsDir, prefix)
 		if err != nil {
@@ -368,14 +394,24 @@ func showFromEmbeddedDisk(
 		}, nil
 	}
 
-	fileAbs, err := security.JoinWithinRoot(absSpecsDir, cand.SpecPath)
+	targetPath := cand.SpecPath
+	if cand.Kind == config.SpecKindDir && relFile != "" {
+		targetPath = strings.TrimSuffix(cand.SpecPath, "/") + "/" + relFile
+		if !filters.Matches(targetPath) {
+			return nil, errs.New(errs.ErrSpecNotFound, "file "+relFile+" is excluded by filters in directory spec "+cand.SpecPath)
+		}
+	}
+	fileAbs, err := security.JoinWithinRoot(absSpecsDir, targetPath)
 	if err != nil {
 		return nil, err
+	}
+	if linfo, lErr := os.Lstat(fileAbs); lErr == nil && linfo.Mode()&os.ModeSymlink != 0 && filters.SymlinkPolicy != canon.SymlinkPolicyHashTarget {
+		return nil, errs.New(errs.ErrSpecNotFound, "symlink excluded by symlinkPolicy: "+targetPath)
 	}
 	f, err := os.Open(fileAbs)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return nil, errs.New(errs.ErrSpecNotFound, "spec not found on disk: "+cand.SpecPath)
+			return nil, errs.New(errs.ErrSpecNotFound, "spec not found on disk: "+targetPath)
 		}
 		return nil, errs.Wrap(errs.ErrInternal, "failed opening spec file", err)
 	}
@@ -388,6 +424,7 @@ func showFromEmbeddedDisk(
 	}
 	res := &ShowResult{
 		SpecPath:       cand.SpecPath,
+		File:           relFile,
 		Kind:           config.SpecKindFile,
 		SpecSHA256:     hr.SHA256,
 		ResolvedCommit: resolvedCommit,
@@ -463,7 +500,7 @@ func DiffSpec(
 	targetSHA := cand.SpecSHA256
 	if cfg.Specs.Mode == config.ModeRemote && opts.Fetch && targetCommit != idxRes.ResolvedCommit && targetCommit != "" {
 		// Recompute target SHA at fetched upstream commit
-		if shown, sErr := showFromGitObjectDB(ctx, runner, gitDirForObjects, targetCommit, cand, cfg.Specs.Filters.Normalized(), maxBytes, nil); sErr == nil {
+		if shown, sErr := showFromGitObjectDB(ctx, runner, gitDirForObjects, targetCommit, cand, "", cfg.Specs.Filters.Normalized(), maxBytes, nil); sErr == nil {
 			targetSHA = shown.SpecSHA256
 		}
 	}
@@ -520,7 +557,7 @@ func DiffSpec(
 		if lErr == nil {
 			filters := cfg.Specs.Filters.Normalized()
 			for _, c := range commits {
-				shown, sErr := showFromGitObjectDB(ctx, runner, gitDirForObjects, c, cand, filters, 16, nil)
+				shown, sErr := showFromGitObjectDB(ctx, runner, gitDirForObjects, c, cand, "", filters, 16, nil)
 				if sErr == nil && shown.SpecSHA256 == mapping.SpecSHA256 {
 					baseCommit = c
 					break

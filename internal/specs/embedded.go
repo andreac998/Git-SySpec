@@ -1,7 +1,9 @@
 package specs
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -209,7 +211,13 @@ func IndexEmbedded(
 			return nil
 		}
 
-		hr, hErr := canon.HashFile(fullPath)
+		f, oErr := os.Open(fullPath)
+		if oErr != nil {
+			return oErr
+		}
+		var headBuf bytes.Buffer
+		hr, hErr := canon.HashStream(io.TeeReader(f, &limitedWriter{w: &headBuf, remaining: specHeaderPeekBytes}))
+		_ = f.Close()
 		if hErr != nil {
 			return hErr
 		}
@@ -220,9 +228,14 @@ func IndexEmbedded(
 				Details: map[string]any{"specPath": relPosix, "lfsOid": hr.LFSOID, "lfsSize": hr.LFSSize},
 			})
 		}
+		var targetRepos []string
+		if !hr.IsBinary && !hr.IsLFSPointer {
+			targetRepos = ExtractTargetRepos(headBuf.String())
+		}
 		hashedEntries = append(hashedEntries, rawFileEntry{
-			Path:       relPosix,
-			HashResult: hr,
+			Path:        relPosix,
+			HashResult:  hr,
+			TargetRepos: targetRepos,
 		})
 		return nil
 	})

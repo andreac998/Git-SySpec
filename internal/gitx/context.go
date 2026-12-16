@@ -277,6 +277,58 @@ func (r *Runner) UserIdentity(ctx context.Context, repoDir string) string {
 	return ""
 }
 
+// DetectDefaultBranch attempts to detect the repository's default branch via origin/HEAD,
+// falling back to the provided current branch name when available.
+func (r *Runner) DetectDefaultBranch(ctx context.Context, repoDir, fallbackHeadBranch string) string {
+	if res, err := r.Run(ctx, RunOptions{Dir: repoDir}, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"); err == nil {
+		b := strings.TrimSpace(res.StdoutStr())
+		b = strings.TrimPrefix(b, "origin/")
+		if b != "" {
+			return b
+		}
+	}
+	return strings.TrimSpace(fallbackHeadBranch)
+}
+
+// OriginURL returns the configured remote.origin.url for repoDir, or empty string if unset.
+func (r *Runner) OriginURL(ctx context.Context, repoDir string) string {
+	if res, err := r.Run(ctx, RunOptions{Dir: repoDir}, "config", "--get", "remote.origin.url"); err == nil {
+		return strings.TrimSpace(res.StdoutStr())
+	}
+	return ""
+}
+
+// CommitFile stages and creates an isolated commit exclusively for relPath (never bypassing Git hooks).
+// Returns ("", false, nil) when relPath has no pending changes to commit.
+func (r *Runner) CommitFile(ctx context.Context, repoDir, relPath, message string) (string, bool, error) {
+	statusRes, err := r.RunWithPathspecs(ctx, RunOptions{Dir: repoDir}, []string{"status", "--porcelain=v1"}, []string{relPath})
+	if err != nil {
+		return "", false, errs.Wrap(errs.ErrGitCommandFailed, "failed inspecting status for "+relPath+": "+statusRes.StderrStr(), err)
+	}
+	if strings.TrimSpace(string(statusRes.Stdout)) == "" {
+		return "", false, nil
+	}
+
+	if addRes, addErr := r.RunWithPathspecs(ctx, RunOptions{Dir: repoDir}, []string{"add"}, []string{relPath}); addErr != nil {
+		return "", false, errs.Wrap(errs.ErrGitCommandFailed, "failed staging "+relPath+": "+addRes.StderrStr(), addErr)
+	}
+
+	commitRes, commitErr := r.RunWithPathspecs(ctx, RunOptions{Dir: repoDir}, []string{"commit", "-m", message}, []string{relPath})
+	if commitErr != nil {
+		lowErr := strings.ToLower(commitRes.StderrStr() + " " + commitRes.StdoutStr())
+		if strings.Contains(lowErr, "hook") || strings.Contains(lowErr, "pre-commit") || strings.Contains(lowErr, "commit-msg") {
+			return "", false, errs.Wrap(errs.ErrHookInterrupted, "git commit interrupted by local hook: "+strings.TrimSpace(commitRes.StderrStr()), commitErr)
+		}
+		return "", false, errs.Wrap(errs.ErrCommitFailed, "git commit failed for "+relPath+": "+strings.TrimSpace(commitRes.StderrStr()), commitErr)
+	}
+
+	headRes, headErr := r.Run(ctx, RunOptions{Dir: repoDir}, "rev-parse", "--verify", "HEAD")
+	if headErr != nil {
+		return "", true, nil
+	}
+	return strings.TrimSpace(headRes.StdoutStr()), true, nil
+}
+
 // IntersectsSubmodule checks whether targetPath is inside or equals any submodule path.
 func IntersectsSubmodule(targetPath string, submodules []string) (string, bool) {
 	if len(submodules) == 0 {

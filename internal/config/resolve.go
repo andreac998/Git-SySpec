@@ -1,6 +1,8 @@
 package config
 
 import (
+	"path"
+	"sort"
 	"strings"
 
 	"github.com/andreac998/Git-SySpec/internal/errs"
@@ -15,9 +17,11 @@ type SpecCandidate struct {
 	LFSPointer bool
 }
 
-// ResolveSpec uniquely resolves a user-supplied --spec value (either specPath or specSha256/prefix).
-// Priority: exact normalized specPath -> exact specSha256 -> unique hex prefix (>=7 chars).
-// Returns AMBIGUOUS_SPEC if multiple candidates match, or SPEC_NOT_FOUND if none match.
+// ResolveSpec uniquely resolves a user-supplied spec query (exact path, SHA-256/prefix,
+// directory-aligned path suffix, or unique basename/stem).
+// Priority: exact normalized specPath -> exact specSha256 -> unique hex prefix (>=7 chars)
+// -> unique directory-aligned suffix -> unique stem without extension.
+// Strictly fail-closed: returns AMBIGUOUS_SPEC if multiple candidates match, or SPEC_NOT_FOUND if none match.
 func ResolveSpec(candidates []SpecCandidate, rawQuery, root string) (SpecCandidate, error) {
 	if err := security.ValidateSpecArg(rawQuery); err != nil {
 		return SpecCandidate{}, err
@@ -45,12 +49,7 @@ func ResolveSpec(candidates []SpecCandidate, rawQuery, root string) (SpecCandida
 		return exactSHA[0], nil
 	}
 	if len(exactSHA) > 1 {
-		paths := make([]string, len(exactSHA))
-		for i, c := range exactSHA {
-			paths[i] = c.SpecPath
-		}
-		return SpecCandidate{}, errs.New(errs.ErrAmbiguousSpec, "multiple specs share the same SHA-256; specify exact specPath").
-			WithDetails(map[string]any{"query": rawQuery, "matches": paths})
+		return SpecCandidate{}, ambiguousSpecError(rawQuery, exactSHA, "multiple specs share the same SHA-256; specify exact specPath")
 	}
 
 	// 3. Prefix SHA-256 match (>= 7 hex chars)
@@ -65,12 +64,48 @@ func ResolveSpec(candidates []SpecCandidate, rawQuery, root string) (SpecCandida
 			return prefixMatches[0], nil
 		}
 		if len(prefixMatches) > 1 {
-			paths := make([]string, len(prefixMatches))
-			for i, c := range prefixMatches {
-				paths[i] = c.SpecPath
+			return SpecCandidate{}, ambiguousSpecError(rawQuery, prefixMatches, "SHA-256 prefix matches multiple specs; provide a longer prefix or exact specPath")
+		}
+	}
+
+	// 4. Unique directory-aligned path suffix match (e.g. "auth/oauth2.md" or "oauth2.md" -> "specs/auth/oauth2.md").
+	if pathErr == nil && normPath != "" {
+		suffix := "/" + normPath
+		var suffixMatches []SpecCandidate
+		for _, c := range candidates {
+			trimmed := strings.TrimSuffix(c.SpecPath, "/")
+			if strings.HasSuffix(trimmed, suffix) {
+				suffixMatches = append(suffixMatches, c)
 			}
-			return SpecCandidate{}, errs.New(errs.ErrAmbiguousSpec, "SHA-256 prefix matches multiple specs; provide a longer prefix or exact specPath").
-				WithDetails(map[string]any{"query": rawQuery, "matches": paths})
+		}
+		if len(suffixMatches) == 1 {
+			return suffixMatches[0], nil
+		}
+		if len(suffixMatches) > 1 {
+			return SpecCandidate{}, ambiguousSpecError(rawQuery, suffixMatches, "'"+rawQuery+"' matches multiple specs; specify a more specific path")
+		}
+
+		// 5. Unique filename stem match without extension (only when query has no '/').
+		if !strings.Contains(normPath, "/") {
+			var stemMatches []SpecCandidate
+			for _, c := range candidates {
+				trimmed := strings.TrimSuffix(c.SpecPath, "/")
+				base := path.Base(trimmed)
+				ext := path.Ext(base)
+				if ext == "" {
+					continue
+				}
+				stem := strings.TrimSuffix(base, ext)
+				if stem != "" && stem == normPath {
+					stemMatches = append(stemMatches, c)
+				}
+			}
+			if len(stemMatches) == 1 {
+				return stemMatches[0], nil
+			}
+			if len(stemMatches) > 1 {
+				return SpecCandidate{}, ambiguousSpecError(rawQuery, stemMatches, "'"+rawQuery+"' matches multiple specs; specify a more specific path")
+			}
 		}
 	}
 
@@ -83,4 +118,14 @@ func ResolveSpec(candidates []SpecCandidate, rawQuery, root string) (SpecCandida
 
 	return SpecCandidate{}, errs.New(errs.ErrSpecNotFound, "specification not found: "+rawQuery).
 		WithDetails(map[string]any{"query": rawQuery})
+}
+
+func ambiguousSpecError(rawQuery string, matches []SpecCandidate, msg string) error {
+	paths := make([]string, len(matches))
+	for i, c := range matches {
+		paths[i] = c.SpecPath
+	}
+	sort.Strings(paths)
+	return errs.New(errs.ErrAmbiguousSpec, msg+": "+strings.Join(paths, ", ")).
+		WithDetails(map[string]any{"query": rawQuery, "matches": paths})
 }

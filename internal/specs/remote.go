@@ -1,6 +1,7 @@
 package specs
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -271,9 +272,10 @@ func IndexRemote(
 
 		for _, te := range toRead {
 			var hr canon.HashResult
+			var headBuf bytes.Buffer
 			readErr := batch.ReadObject(te.OID, func(objType string, size int64, r io.Reader) error {
 				var hErr error
-				hr, hErr = canon.HashStream(r)
+				hr, hErr = canon.HashStream(io.TeeReader(r, &limitedWriter{w: &headBuf, remaining: specHeaderPeekBytes}))
 				return hErr
 			})
 			if readErr != nil {
@@ -286,9 +288,14 @@ func IndexRemote(
 					Details: map[string]any{"specPath": te.Path, "lfsOid": hr.LFSOID, "lfsSize": hr.LFSSize},
 				})
 			}
+			var targetRepos []string
+			if !hr.IsBinary && !hr.IsLFSPointer {
+				targetRepos = ExtractTargetRepos(headBuf.String())
+			}
 			hashedEntries = append(hashedEntries, rawFileEntry{
-				Path:       te.Path,
-				HashResult: hr,
+				Path:        te.Path,
+				HashResult:  hr,
+				TargetRepos: targetRepos,
 			})
 		}
 	}

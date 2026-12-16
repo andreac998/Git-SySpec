@@ -8,13 +8,14 @@ import (
 
 // IndexedSpec represents a single canonically hashed specification unit (file or directory).
 type IndexedSpec struct {
-	SpecPath     string `json:"specPath"`
-	Kind         string `json:"kind"` // "file" or "directory"
-	SpecSHA256   string `json:"specSha256"`
-	IsBinary     bool   `json:"isBinary,omitempty"`
-	IsLFSPointer bool   `json:"lfsPointer,omitempty"`
-	LFSOID       string `json:"lfsOid,omitempty"`
-	FileCount    int    `json:"fileCount,omitempty"`
+	SpecPath     string   `json:"specPath"`
+	Kind         string   `json:"kind"` // "file" or "directory"
+	SpecSHA256   string   `json:"specSha256"`
+	IsBinary     bool     `json:"isBinary,omitempty"`
+	IsLFSPointer bool     `json:"lfsPointer,omitempty"`
+	LFSOID       string   `json:"lfsOid,omitempty"`
+	FileCount    int      `json:"fileCount,omitempty"`
+	TargetRepos  []string `json:"targetRepos,omitempty"`
 }
 
 // ToCandidate converts an IndexedSpec to a config.SpecCandidate for --spec lookup.
