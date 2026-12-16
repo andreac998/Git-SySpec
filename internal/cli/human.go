@@ -132,6 +132,10 @@ func renderHuman(stdout, stderr io.Writer, env Envelope) int {
 			return env.ExitCode
 		}
 	case "mark":
+		if res, ok := env.Data.(*drift.BatchMarkResult); ok && res != nil {
+			renderHumanBatchMarkResult(stdout, st, res)
+			return env.ExitCode
+		}
 		if res, ok := env.Data.(*drift.MarkResult); ok && res != nil {
 			renderHumanMarkResult(stdout, st, res)
 			return env.ExitCode
@@ -206,6 +210,8 @@ func renderHumanDrift(w io.Writer, st styler, rep *drift.Report) {
 				if len(bParts) > 0 {
 					details = append(details, strings.Join(bParts, ", "))
 				}
+			} else if item.Branch != "" {
+				details = append(details, "branch "+item.Branch)
 			}
 			if len(item.Signals) > 0 {
 				details = append(details, strings.Join(item.Signals, ", "))
@@ -246,6 +252,19 @@ func renderHumanDrift(w io.Writer, st styler, rep *drift.Report) {
 			fmt.Fprintf(w, "  - %s [%s]\n", label, op.Source)
 		}
 	}
+
+	if st.color && len(rep.Specs) > 0 {
+		hasActionable := false
+		for _, item := range rep.Specs {
+			if item.Status != errs.StatusAligned {
+				hasActionable = true
+				break
+			}
+		}
+		if hasActionable {
+			fmt.Fprintf(w, "\n%s\n", st.wrap(ansiDim, "Tip: run 'git syspec view' to read specs or 'git syspec diff <spec>' to inspect drift."))
+		}
+	}
 }
 
 func renderHumanInit(w io.Writer, st styler, data map[string]any) {
@@ -268,7 +287,38 @@ func renderHumanMarkResult(w io.Writer, st styler, res *drift.MarkResult) {
 		shortSHA(res.CommitSHA),
 	)
 	fmt.Fprintf(w, "  specSha256:  %s\n", shortSHA(res.SpecSHA256))
-	fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	if res.Branch != "" {
+		fmt.Fprintf(w, "  branch:      %s\n", res.Branch)
+	}
+	if res.Committed {
+		fmt.Fprintf(w, "  committed:   %s\n", shortSHA(res.ConfigCommitSHA))
+	} else {
+		fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	}
+}
+
+func renderHumanBatchMarkResult(w io.Writer, st styler, res *drift.BatchMarkResult) {
+	noun := "specs"
+	if res.Count == 1 {
+		noun = "spec"
+	}
+	fmt.Fprintf(w, "%s %d %s -> %s\n",
+		st.wrap(ansiGreen, "✓ marked"),
+		res.Count,
+		noun,
+		shortSHA(res.CommitSHA),
+	)
+	if res.Branch != "" {
+		fmt.Fprintf(w, "  branch:      %s\n", res.Branch)
+	}
+	for _, r := range res.Results {
+		fmt.Fprintf(w, "  - %s (sha256=%s)\n", r.SpecPath, shortSHA(r.SpecSHA256))
+	}
+	if res.Committed {
+		fmt.Fprintf(w, "  committed:   %s\n", shortSHA(res.ConfigCommitSHA))
+	} else {
+		fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	}
 }
 
 func renderHumanMark(w io.Writer, st styler, data map[string]any) {
@@ -278,6 +328,9 @@ func renderHumanMark(w io.Writer, st styler, data map[string]any) {
 		shortSHA(fmt.Sprint(data["commitSha"])),
 	)
 	fmt.Fprintf(w, "  specSha256:  %s\n", shortSHA(fmt.Sprint(data["specSha256"])))
+	if br, _ := data["branch"].(string); br != "" {
+		fmt.Fprintf(w, "  branch:      %s\n", br)
+	}
 	fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", data["staged"], data["configDirty"])
 }
 
@@ -306,7 +359,11 @@ func renderHumanStart(w io.Writer, st styler, res *drift.StartResult) {
 			fmt.Fprintf(w, "  startedAt: %s\n", res.Building.StartedAt)
 		}
 	}
-	fmt.Fprintf(w, "  staged:    %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	if res.Committed {
+		fmt.Fprintf(w, "  committed: %s\n", shortSHA(res.ConfigCommitSHA))
+	} else {
+		fmt.Fprintf(w, "  staged:    %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	}
 }
 
 func renderHumanPropose(w io.Writer, st styler, res *propose.Result) {
@@ -347,7 +404,11 @@ func renderHumanSync(w io.Writer, st styler, res *SyncResult) {
 	if res.RefDiverged {
 		fmt.Fprintf(w, "  %s\n", st.wrap(ansiYellow, "warning: non-fast-forward ref divergence accepted (--allow-diverged)"))
 	}
-	fmt.Fprintf(w, "  staged:  %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	if res.Committed {
+		fmt.Fprintf(w, "  committed: %s\n", shortSHA(res.ConfigCommitSHA))
+	} else {
+		fmt.Fprintf(w, "  staged:  %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	}
 	if res.Pruned != nil {
 		fmt.Fprintf(w, "  pruned:  %d removed, %d kept\n", len(res.Pruned.Removed), len(res.Pruned.Kept))
 	}

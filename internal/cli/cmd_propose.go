@@ -32,10 +32,10 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 			Command: "propose", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	if len(pf.Positionals) > 0 {
+	specArg, err := ResolveSingleSpecArg(pf.Strings["--spec"], pf.Positionals)
+	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "propose", OK: false, ExitCode: errs.ExitError,
-			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
+			Command: "propose", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
 
@@ -79,7 +79,7 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 	}
 
 	res, err := propose.Run(ctx, runner, codeCtx, cfg, propose.Options{
-		SpecQuery:   pf.Strings["--spec"],
+		SpecQuery:   specArg,
 		NewSpec:     pf.Bools["--new"],
 		ContentFile: pf.Strings["--content-file"],
 		PatchFile:   pf.Strings["--patch"],

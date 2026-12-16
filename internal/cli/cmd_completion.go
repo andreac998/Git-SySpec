@@ -66,13 +66,14 @@ _git_syspec_complete() {
   case "${COMP_WORDS[1]}" in
     init)       COMPREPLY=( $(compgen -W "--mode --remote --ref --embedded-dir --specs --base-branch --agent-file --agent-preset --template --shared-files --include --exclude --symlink-policy --repair --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     drift)      COMPREPLY=( $(compgen -W "--fetch --fail-on-drift --fail-on-unknown --strict-heuristics --status --format --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    start)      COMPREPLY=( $(compgen -W "--spec --assignee --branch --note --force --cancel --stage --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    mark)       COMPREPLY=( $(compgen -W "--spec --commit --files --files-mode --watch --shared-files --stage --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    start)      COMPREPLY=( $(compgen -W "--spec --assignee --branch --note --force --cancel --stage --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    mark)       COMPREPLY=( $(compgen -W "--spec --all-building --commit --branch --files --files-mode --watch --shared-files --stage --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     propose)    COMPREPLY=( $(compgen -W "--spec --new --content-file --patch --message --title --body --base-sha --push --create-pr --fetch --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    sync)       COMPREPLY=( $(compgen -W "--ref --stage --prune --allow-diverged --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    sync)       COMPREPLY=( $(compgen -W "--ref --stage --commit-config --prune --allow-diverged --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     prune)      COMPREPLY=( $(compgen -W "--dry-run --all --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    show)       COMPREPLY=( $(compgen -W "--spec --ref --max-bytes --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    show)       COMPREPLY=( $(compgen -W "--spec --file --ref --max-bytes --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     diff)       COMPREPLY=( $(compgen -W "--spec --fetch --context --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    view)       COMPREPLY=( $(compgen -W "--spec --port --no-open --fetch --remote --ref --dir --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     doctor)     COMPREPLY=( $(compgen -W "--network --timeout --json --help" -- "${cur}") ) ;;
     completion) COMPREPLY=( $(compgen -W "bash zsh fish powershell --json --help" -- "${cur}") ) ;;
     mcp)        COMPREPLY=( $(compgen -W "--repo --read-only --timeout --help" -- "${cur}") ) ;;
@@ -94,6 +95,7 @@ _git_syspec() {
     'prune:Remove merged or orphaned local proposals'
     'show:Display specification content or directory manifest zero-checkout'
     'diff:Show unified diff between marked and current specification'
+    'view:Open local offline read-only Spec Viewer in browser'
     'doctor:Run environment and repository health diagnostics'
     'completion:Generate shell completion scripts'
     'mcp:Run built-in MCP server over stdio JSON-RPC 2.0'
@@ -121,6 +123,7 @@ complete -c git-syspec -n '__fish_use_subcommand' -a 'sync' -d 'Advance pinned s
 complete -c git-syspec -n '__fish_use_subcommand' -a 'prune' -d 'Remove merged local proposals'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'show' -d 'Show specification content zero-checkout'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'diff' -d 'Diff marked vs current specification'
+complete -c git-syspec -n '__fish_use_subcommand' -a 'view' -d 'Open local read-only Spec Viewer'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'doctor' -d 'Run repository health checks'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'completion' -d 'Generate shell completions'
 complete -c git-syspec -n '__fish_use_subcommand' -a 'mcp' -d 'Run built-in MCP stdio server'
@@ -141,7 +144,7 @@ Register-ArgumentCompleter -Native -CommandName git-syspec -ScriptBlock {
     }
     return
   }
-  $flags = @('--json', '--help', '--timeout', '--force-unlock', '--spec', '--commit', '--fetch', '--fail-on-drift', '--fail-on-unknown', '--format', '--status', '--stage', '--prune')
+  $flags = @('--json', '--help', '--timeout', '--force-unlock', '--spec', '--commit', '--branch', '--all-building', '--commit-config', '--file', '--port', '--no-open', '--remote', '--dir', '--fetch', '--fail-on-drift', '--fail-on-unknown', '--format', '--status', '--stage', '--prune')
   $flags | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
     [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
   }

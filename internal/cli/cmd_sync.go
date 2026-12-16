@@ -14,6 +14,7 @@ func (a *App) runSync(ctx context.Context, args []string, jsonMode bool) int {
 	pf, err := ParseFlags(args, []FlagSpec{
 		{Name: "--ref"},
 		{Name: "--stage", IsBool: true},
+		{Name: "--commit-config", IsBool: true},
 		{Name: "--prune", IsBool: true},
 		{Name: "--allow-diverged", IsBool: true},
 		{Name: "--force-unlock", IsBool: true},
@@ -49,6 +50,7 @@ func (a *App) runSync(ctx context.Context, args []string, jsonMode bool) int {
 	res, err := drift.SyncSpecs(ctx, runner, codeCtx, drift.SyncOptions{
 		Ref:           pf.Strings["--ref"],
 		Stage:         pf.Bools["--stage"],
+		CommitConfig:  pf.Bools["--commit-config"],
 		Prune:         pf.Bools["--prune"],
 		AllowDiverged: pf.Bools["--allow-diverged"],
 		ForceUnlock:   pf.Bools["--force-unlock"],

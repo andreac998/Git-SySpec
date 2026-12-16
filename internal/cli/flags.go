@@ -122,3 +122,17 @@ func (p *ParsedFlags) ParseTimeoutSeconds() (int, error) {
 	}
 	return sec, nil
 }
+
+// ResolveSingleSpecArg resolves a specification argument from either --spec or a single positional argument.
+func ResolveSingleSpecArg(flagVal string, positionals []string) (string, error) {
+	if len(positionals) > 1 {
+		return "", errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+positionals[1])
+	}
+	if len(positionals) == 1 {
+		if strings.TrimSpace(flagVal) != "" {
+			return "", errs.New(errs.ErrInvalidArgument, "cannot specify both --spec and positional spec argument")
+		}
+		return positionals[0], nil
+	}
+	return flagVal, nil
+}

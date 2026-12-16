@@ -24,10 +24,10 @@ func (a *App) runDiff(ctx context.Context, args []string, jsonMode bool) int {
 			Command: "diff", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	if len(pf.Positionals) > 0 {
+	specArg, err := ResolveSingleSpecArg(pf.Strings["--spec"], pf.Positionals)
+	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "diff", OK: false, ExitCode: errs.ExitError,
-			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
+			Command: "diff", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
 
@@ -65,7 +65,7 @@ func (a *App) runDiff(ctx context.Context, args []string, jsonMode bool) int {
 	}
 
 	res, err := specs.DiffSpec(ctx, runner, codeCtx, cfg, specs.DiffOptions{
-		Spec:        pf.Strings["--spec"],
+		Spec:        specArg,
 		Fetch:       pf.Bools["--fetch"],
 		Context:     contextLines,
 		ForceUnlock: pf.Bools["--force-unlock"],

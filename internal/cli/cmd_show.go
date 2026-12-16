@@ -13,6 +13,7 @@ import (
 func (a *App) runShow(ctx context.Context, args []string, jsonMode bool) int {
 	pf, err := ParseFlags(args, []FlagSpec{
 		{Name: "--spec"},
+		{Name: "--file"},
 		{Name: "--ref"},
 		{Name: "--max-bytes"},
 		{Name: "--force-unlock", IsBool: true},
@@ -24,10 +25,10 @@ func (a *App) runShow(ctx context.Context, args []string, jsonMode bool) int {
 			Command: "show", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	if len(pf.Positionals) > 0 {
+	specArg, err := ResolveSingleSpecArg(pf.Strings["--spec"], pf.Positionals)
+	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "show", OK: false, ExitCode: errs.ExitError,
-			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
+			Command: "show", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
 
@@ -65,7 +66,8 @@ func (a *App) runShow(ctx context.Context, args []string, jsonMode bool) int {
 	}
 
 	res, err := specs.ShowSpec(ctx, runner, codeCtx, cfg, specs.ShowOptions{
-		Spec:        pf.Strings["--spec"],
+		Spec:        specArg,
+		File:        strings.TrimSpace(pf.Strings["--file"]),
 		Ref:         strings.TrimSpace(pf.Strings["--ref"]),
 		MaxBytes:    maxBytes,
 		ForceUnlock: pf.Bools["--force-unlock"],

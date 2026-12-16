@@ -16,6 +16,7 @@ func (a *App) runStart(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--force", IsBool: true},
 		{Name: "--cancel", IsBool: true},
 		{Name: "--stage", IsBool: true},
+		{Name: "--commit-config", IsBool: true},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
 		{Name: "--json", IsBool: true},
@@ -25,10 +26,10 @@ func (a *App) runStart(ctx context.Context, args []string, jsonMode bool) int {
 			Command: "start", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	if len(pf.Positionals) > 0 {
+	specArg, err := ResolveSingleSpecArg(pf.Strings["--spec"], pf.Positionals)
+	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "start", OK: false, ExitCode: errs.ExitError,
-			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
+			Command: "start", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
 
@@ -47,14 +48,15 @@ func (a *App) runStart(ctx context.Context, args []string, jsonMode bool) int {
 	}
 
 	res, err := drift.StartSpec(ctx, runner, codeCtx, drift.StartOptions{
-		Spec:        pf.Strings["--spec"],
-		Assignee:    pf.Strings["--assignee"],
-		Branch:      pf.Strings["--branch"],
-		Note:        pf.Strings["--note"],
-		Force:       pf.Bools["--force"],
-		Cancel:      pf.Bools["--cancel"],
-		Stage:       pf.Bools["--stage"],
-		ForceUnlock: pf.Bools["--force-unlock"],
+		Spec:         specArg,
+		Assignee:     pf.Strings["--assignee"],
+		Branch:       pf.Strings["--branch"],
+		Note:         pf.Strings["--note"],
+		Force:        pf.Bools["--force"],
+		Cancel:       pf.Bools["--cancel"],
+		Stage:        pf.Bools["--stage"],
+		CommitConfig: pf.Bools["--commit-config"],
+		ForceUnlock:  pf.Bools["--force-unlock"],
 	})
 	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{

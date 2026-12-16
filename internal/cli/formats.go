@@ -105,6 +105,8 @@ func formatSpecDetailsPlain(item drift.SpecDriftItem) string {
 		if len(bParts) > 0 {
 			details = append(details, strings.Join(bParts, ", "))
 		}
+	} else if item.Branch != "" {
+		details = append(details, "branch "+item.Branch)
 	}
 	if len(item.Signals) > 0 {
 		details = append(details, strings.Join(item.Signals, ", "))

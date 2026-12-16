@@ -9,13 +9,16 @@ import (
 
 func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 	pf, err := ParseFlags(args, []FlagSpec{
-		{Name: "--spec"},
+		{Name: "--spec", Repeatable: true},
+		{Name: "--all-building", IsBool: true},
 		{Name: "--commit"},
+		{Name: "--branch"},
 		{Name: "--files", Repeatable: true},
 		{Name: "--files-mode"},
 		{Name: "--watch", Repeatable: true},
 		{Name: "--shared-files", Repeatable: true},
 		{Name: "--stage", IsBool: true},
+		{Name: "--commit-config", IsBool: true},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
 		{Name: "--json", IsBool: true},
@@ -25,12 +28,11 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 			Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	if len(pf.Positionals) > 0 {
-		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "mark", OK: false, ExitCode: errs.ExitError,
-			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
-		})
-	}
+
+	var specArgs []string
+	specArgs = append(specArgs, pf.Multi["--spec"]...)
+	specArgs = append(specArgs, pf.Positionals...)
+	allBuilding := pf.Bools["--all-building"]
 
 	runner, err := a.applyTimeoutFlag(pf)
 	if err != nil {
@@ -46,15 +48,50 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
+	if allBuilding || len(specArgs) > 1 {
+		res, mErr := drift.MarkSpecsBatch(ctx, runner, codeCtx, drift.BatchMarkOptions{
+			Specs:        specArgs,
+			AllBuilding:  allBuilding,
+			Commit:       pf.Strings["--commit"],
+			Branch:       pf.Strings["--branch"],
+			Files:        SplitCommaOrRepeat(pf.Multi["--files"]),
+			FilesMode:    pf.Strings["--files-mode"],
+			Watch:        SplitCommaOrRepeat(pf.Multi["--watch"]),
+			SharedFiles:  SplitCommaOrRepeat(pf.Multi["--shared-files"]),
+			Stage:        pf.Bools["--stage"],
+			CommitConfig: pf.Bools["--commit-config"],
+			ForceUnlock:  pf.Bools["--force-unlock"],
+		})
+		if mErr != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(mErr),
+			})
+		}
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command:  "mark",
+			OK:       true,
+			ExitCode: errs.ExitOK,
+			Warnings: res.Warnings,
+			Data:     res,
+		})
+	}
+
+	singleSpec := ""
+	if len(specArgs) == 1 {
+		singleSpec = specArgs[0]
+	}
+
 	res, err := drift.MarkSpec(ctx, runner, codeCtx, drift.MarkOptions{
-		Spec:        pf.Strings["--spec"],
-		Commit:      pf.Strings["--commit"],
-		Files:       SplitCommaOrRepeat(pf.Multi["--files"]),
-		FilesMode:   pf.Strings["--files-mode"],
-		Watch:       SplitCommaOrRepeat(pf.Multi["--watch"]),
-		SharedFiles: SplitCommaOrRepeat(pf.Multi["--shared-files"]),
-		Stage:       pf.Bools["--stage"],
-		ForceUnlock: pf.Bools["--force-unlock"],
+		Spec:         singleSpec,
+		Commit:       pf.Strings["--commit"],
+		Branch:       pf.Strings["--branch"],
+		Files:        SplitCommaOrRepeat(pf.Multi["--files"]),
+		FilesMode:    pf.Strings["--files-mode"],
+		Watch:        SplitCommaOrRepeat(pf.Multi["--watch"]),
+		SharedFiles:  SplitCommaOrRepeat(pf.Multi["--shared-files"]),
+		Stage:        pf.Bools["--stage"],
+		CommitConfig: pf.Bools["--commit-config"],
+		ForceUnlock:  pf.Bools["--force-unlock"],
 	})
 	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{

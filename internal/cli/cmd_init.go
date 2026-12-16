@@ -189,6 +189,10 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 			})
 		}
 		cfg.BaseBranch = bb
+	} else if existingCfg == nil && cfg.BaseBranch == "" && !codeCtx.UnbornHead {
+		if detected := runner.DetectDefaultBranch(ctx, codeCtx.TopLevel, codeCtx.HeadBranch); detected != "" {
+			cfg.BaseBranch = detected
+		}
 	}
 	if af := strings.TrimSpace(pf.Strings["--agent-file"]); af != "" {
 		normAF, afErr := security.NormalizeSpecPath(codeCtx.TopLevel, af)

@@ -104,6 +104,11 @@ func (a *App) Run(ctx context.Context, args []string) int {
 			return a.runCommandHelp("diff", jsonMode)
 		}
 		return a.runDiff(ctx, rest, jsonMode)
+	case "view":
+		if HasHelpFlag(rest) {
+			return a.runCommandHelp("view", jsonMode)
+		}
+		return a.runView(ctx, rest, jsonMode)
 	case "doctor":
 		if HasHelpFlag(rest) {
 			return a.runCommandHelp("doctor", jsonMode)
@@ -124,7 +129,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 			Command:  cmd,
 			OK:       false,
 			ExitCode: errs.ExitError,
-			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, start, mark, propose, sync, prune, show, diff, doctor, completion, mcp, version, help)"),
+			Error:    errs.New(errs.ErrInvalidArgument, "unknown subcommand: "+cmd+" (expected init, drift, start, mark, propose, sync, prune, show, diff, view, doctor, completion, mcp, version, help)"),
 		})
 	}
 }
@@ -156,6 +161,7 @@ Commands:
   prune     Remove merged or orphaned local proposal patches and syspec/* branches
   show      Display canonical specification content or directory manifest zero-checkout
   diff      Show unified diff between marked and current/upstream specification
+  view      Open local offline read-only Spec Viewer in your browser (127.0.0.1)
   doctor    Run non-destructive environment and repository health diagnostics
   completion Generate shell completion script (bash, zsh, fish, powershell)
   mcp       Run built-in Model Context Protocol (MCP) server over stdio JSON-RPC 2.0

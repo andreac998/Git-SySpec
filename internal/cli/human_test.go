@@ -26,6 +26,7 @@ func TestHumanRendererNoANSIAndReadableOutput(t *testing.T) {
 				SpecPath:  "specs/00-architecture.md",
 				Status:    errs.StatusAligned,
 				CommitSHA: "6d0cdae3412af6536a3c878365a2707508e29536",
+				Branch:    "feat/architecture",
 			},
 			{
 				SpecPath:     "specs/06-v02-ergonomics-pr.md",
@@ -62,7 +63,7 @@ func TestHumanRendererNoANSIAndReadableOutput(t *testing.T) {
 	if strings.Contains(out, "\x1b[") {
 		t.Fatalf("non-TTY / NO_COLOR output must not contain ANSI escape codes: %q", out)
 	}
-	for _, want := range []string{"SPEC PATH", "ALIGNED", "SPEC_DRIFT", "UNKNOWN", "BUILDING", "by Andrea", "Open Proposals:", "syspec/specs-07-new"} {
+	for _, want := range []string{"SPEC PATH", "ALIGNED", "branch feat/architecture", "SPEC_DRIFT", "UNKNOWN", "BUILDING", "by Andrea", "Open Proposals:", "syspec/specs-07-new"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("human drift output missing %q:\n%s", want, out)
 		}
@@ -151,5 +152,24 @@ func TestHumanRendererNoANSIAndReadableOutput(t *testing.T) {
 	})
 	if !strings.Contains(stdout.String(), "BUILDING") || !strings.Contains(stdout.String(), "Andrea") {
 		t.Fatalf("human start output invalid:\n%s", stdout.String())
+	}
+
+	// Test mark human output includes branch
+	stdout.Reset()
+	stderr.Reset()
+	WriteResponse(&stdout, &stderr, false, Envelope{
+		Command:  "mark",
+		OK:       true,
+		ExitCode: errs.ExitOK,
+		Data: &drift.MarkResult{
+			SpecPath:   "specs/00-architecture.md",
+			SpecSHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			CommitSHA:  "6d0cdae3412af6536a3c878365a2707508e29536",
+			Branch:     "feat/architecture",
+			Staged:     true,
+		},
+	})
+	if !strings.Contains(stdout.String(), "branch:") || !strings.Contains(stdout.String(), "feat/architecture") {
+		t.Fatalf("human mark output missing branch:\n%s", stdout.String())
 	}
 }
