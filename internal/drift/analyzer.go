@@ -21,6 +21,8 @@ type SpecDriftItem struct {
 	ExpectedSHA256   string               `json:"expectedSha256,omitempty"`
 	CurrentSHA256    string               `json:"currentSha256,omitempty"`
 	CommitSHA        string               `json:"commitSha,omitempty"`
+	Branch           string               `json:"branch,omitempty"`
+	TargetRepos      []string             `json:"targetRepos,omitempty"`
 	Building         *config.BuildingInfo `json:"building,omitempty"`
 	FromPath         string               `json:"fromPath,omitempty"`
 	ToPath           string               `json:"toPath,omitempty"`
@@ -191,6 +193,7 @@ func Analyze(
 				Status:         errs.StatusCaseMismatch,
 				ExpectedSHA256: m.SpecSHA256,
 				CommitSHA:      m.CommitSHA,
+				Branch:         m.Branch,
 				ActualCasePath: actualCase,
 			}
 			if cur, ok := indexedByPath[actualCase]; ok {
@@ -219,6 +222,7 @@ func Analyze(
 					Signals:        []string{errs.WarnSparseCheckoutActive},
 					ExpectedSHA256: m.SpecSHA256,
 					CommitSHA:      m.CommitSHA,
+					Branch:         m.Branch,
 				})
 				continue
 			}
@@ -241,6 +245,7 @@ func Analyze(
 					ExpectedSHA256: m.SpecSHA256,
 					CurrentSHA256:  movedTarget.SpecSHA256,
 					CommitSHA:      m.CommitSHA,
+					Branch:         m.Branch,
 					FromPath:       m.SpecPath,
 					ToPath:         movedTarget.SpecPath,
 					LFSPointer:     movedTarget.IsLFSPointer,
@@ -255,6 +260,7 @@ func Analyze(
 				Status:         errs.StatusSpecRemoved,
 				ExpectedSHA256: m.SpecSHA256,
 				CommitSHA:      m.CommitSHA,
+				Branch:         m.Branch,
 			})
 			continue
 		}
@@ -267,6 +273,8 @@ func Analyze(
 			ExpectedSHA256: m.SpecSHA256,
 			CurrentSHA256:  cur.SpecSHA256,
 			CommitSHA:      m.CommitSHA,
+			Branch:         m.Branch,
+			TargetRepos:    cur.TargetRepos,
 			LFSPointer:     cur.IsLFSPointer,
 		}
 
@@ -390,6 +398,7 @@ func Analyze(
 			Kind:          s.Kind,
 			Status:        errs.StatusUnknown,
 			CurrentSHA256: s.SpecSHA256,
+			TargetRepos:   s.TargetRepos,
 			LFSPointer:    s.IsLFSPointer,
 		}
 		if s.IsLFSPointer {

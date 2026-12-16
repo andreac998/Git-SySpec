@@ -148,6 +148,10 @@
             "pattern": "^[0-9a-fA-F]{40}$",
             "description": "Code repository commit SHA implementing this specification."
           },
+          "branch": {
+            "type": "string",
+            "description": "Optional Git branch name where this specification revision was implemented and marked."
+          },
           "markedAt": {
             "type": "string",
             "format": "date-time",
@@ -226,6 +230,9 @@
                 "commitSha": {
                   "type": "string",
                   "pattern": "^[0-9a-fA-F]{40}$"
+                },
+                "branch": {
+                  "type": "string"
                 },
                 "markedAt": {
                   "type": "string",

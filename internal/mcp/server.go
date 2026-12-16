@@ -58,7 +58,7 @@ func NewServer(opts ServerOptions) *Server {
 		opts.Stderr = os.Stderr
 	}
 	if opts.Version == "" {
-		opts.Version = "0.6.0"
+		opts.Version = "0.7.0"
 	}
 	return &Server{opts: opts}
 }
@@ -267,7 +267,8 @@ func (s *Server) listTools() []toolDefinition {
 				"type":     "object",
 				"required": []string{"spec"},
 				"properties": map[string]any{
-					"spec":     map[string]any{"type": "string", "description": "Canonical spec path or SHA-256 prefix"},
+					"spec":     map[string]any{"type": "string", "description": "Canonical spec path, unique short name, or SHA-256 prefix"},
+					"file":     map[string]any{"type": "string", "description": "Optional relative file path inside a directory specification"},
 					"ref":      map[string]any{"type": "string", "description": "Optional specs-repo commit or ref"},
 					"maxBytes": map[string]any{"type": "integer", "description": "Maximum content bytes (default 1048576)"},
 					"repo":     map[string]any{"type": "string", "description": "Optional code repository directory"},
@@ -330,16 +331,18 @@ func (s *Server) listTools() []toolDefinition {
 				Annotations: mutAnnot,
 				InputSchema: map[string]any{
 					"type":     "object",
-					"required": []string{"spec", "commit"},
+					"required": []string{"spec"},
 					"properties": map[string]any{
-						"spec":        map[string]any{"type": "string"},
-						"commit":      map[string]any{"type": "string"},
-						"files":       map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-						"filesMode":   map[string]any{"type": "string", "enum": []string{"merge", "replace"}},
-						"watch":       map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-						"sharedFiles": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-						"stage":       map[string]any{"type": "boolean"},
-						"repo":        map[string]any{"type": "string"},
+						"spec":         map[string]any{"type": "string"},
+						"commit":       map[string]any{"type": "string", "description": "Code commit SHA or ref reachable from HEAD (defaults to HEAD)"},
+						"branch":       map[string]any{"type": "string", "description": "Optional implementation branch name (defaults to current Git branch)"},
+						"files":        map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"filesMode":    map[string]any{"type": "string", "enum": []string{"merge", "replace"}},
+						"watch":        map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"sharedFiles":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"stage":        map[string]any{"type": "boolean"},
+						"commitConfig": map[string]any{"type": "boolean", "description": "Stage and commit .syspec.json in a dedicated commit (respects Git hooks)"},
+						"repo":         map[string]any{"type": "string"},
 					},
 				},
 			},
@@ -460,6 +463,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 	case "syspec_show":
 		var args struct {
 			Spec     string `json:"spec"`
+			File     string `json:"file"`
 			Ref      string `json:"ref"`
 			MaxBytes int64  `json:"maxBytes"`
 			Repo     string `json:"repo"`
@@ -481,6 +485,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		}
 		res, err := specs.ShowSpec(ctx, s.opts.Runner, codeCtx, cfg, specs.ShowOptions{
 			Spec:     args.Spec,
+			File:     args.File,
 			Ref:      args.Ref,
 			MaxBytes: args.MaxBytes,
 		})
@@ -574,14 +579,16 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 
 	case "syspec_mark":
 		var args struct {
-			Spec        string   `json:"spec"`
-			Commit      string   `json:"commit"`
-			Files       []string `json:"files"`
-			FilesMode   string   `json:"filesMode"`
-			Watch       []string `json:"watch"`
-			SharedFiles []string `json:"sharedFiles"`
-			Stage       bool     `json:"stage"`
-			Repo        string   `json:"repo"`
+			Spec         string   `json:"spec"`
+			Commit       string   `json:"commit"`
+			Branch       string   `json:"branch"`
+			Files        []string `json:"files"`
+			FilesMode    string   `json:"filesMode"`
+			Watch        []string `json:"watch"`
+			SharedFiles  []string `json:"sharedFiles"`
+			Stage        bool     `json:"stage"`
+			CommitConfig bool     `json:"commitConfig"`
+			Repo         string   `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
 			return toolErrorResult(errs.Wrap(errs.ErrInvalidArgument, "invalid arguments", err)), nil
@@ -598,13 +605,15 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			return toolErrorResult(err), nil
 		}
 		res, err := drift.MarkSpec(ctx, s.opts.Runner, codeCtx, drift.MarkOptions{
-			Spec:        args.Spec,
-			Commit:      args.Commit,
-			Files:       args.Files,
-			FilesMode:   args.FilesMode,
-			Watch:       args.Watch,
-			SharedFiles: args.SharedFiles,
-			Stage:       args.Stage,
+			Spec:         args.Spec,
+			Commit:       args.Commit,
+			Branch:       args.Branch,
+			Files:        args.Files,
+			FilesMode:    args.FilesMode,
+			Watch:        args.Watch,
+			SharedFiles:  args.SharedFiles,
+			Stage:        args.Stage,
+			CommitConfig: args.CommitConfig,
 		})
 		if err != nil {
 			return toolErrorResult(err), nil

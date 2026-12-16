@@ -16,26 +16,29 @@ import (
 
 // StartOptions configures `git syspec start` (claim or release BUILDING status).
 type StartOptions struct {
-	Spec        string
-	Assignee    string
-	Branch      string
-	Note        string
-	Force       bool
-	Cancel      bool
-	Stage       bool
-	ForceUnlock bool
+	Spec         string
+	Assignee     string
+	Branch       string
+	Note         string
+	Force        bool
+	Cancel       bool
+	Stage        bool
+	CommitConfig bool
+	ForceUnlock  bool
 }
 
 // StartResult is the structured output of `git syspec start`.
 type StartResult struct {
-	SpecPath    string               `json:"specPath"`
-	Action      string               `json:"action"` // "started", "updated", "cancelled", "unchanged"
-	Status      string               `json:"status"` // "BUILDING", "UNKNOWN", "ALIGNED", "SPEC_DRIFT"
-	Building    *config.BuildingInfo `json:"building,omitempty"`
-	CommitSHA   string               `json:"commitSha,omitempty"`
-	Staged      bool                 `json:"staged"`
-	ConfigDirty bool                 `json:"configDirty"`
-	Warnings    []errs.Warning       `json:"-"`
+	SpecPath        string               `json:"specPath"`
+	Action          string               `json:"action"` // "started", "updated", "cancelled", "unchanged"
+	Status          string               `json:"status"` // "BUILDING", "UNKNOWN", "ALIGNED", "SPEC_DRIFT"
+	Building        *config.BuildingInfo `json:"building,omitempty"`
+	CommitSHA       string               `json:"commitSha,omitempty"`
+	Staged          bool                 `json:"staged"`
+	Committed       bool                 `json:"committed,omitempty"`
+	ConfigCommitSHA string               `json:"configCommitSha,omitempty"`
+	ConfigDirty     bool                 `json:"configDirty"`
+	Warnings        []errs.Warning       `json:"-"`
 }
 
 // StartSpec transitions a specification into BUILDING status (or releases it with Cancel: true).
@@ -237,7 +240,19 @@ func StartSpec(
 		return nil, err
 	}
 
-	if opts.Stage {
+	if opts.CommitConfig {
+		msg := "chore(syspec): start " + res.SpecPath
+		if opts.Cancel {
+			msg = "chore(syspec): cancel " + res.SpecPath
+		}
+		sha, didCommit, cErr := runner.CommitFile(ctx, codeCtx.TopLevel, config.ConfigFileName, msg)
+		if cErr != nil {
+			return nil, cErr
+		}
+		res.Committed = didCommit
+		res.ConfigCommitSHA = sha
+		res.Staged = didCommit
+	} else if opts.Stage {
 		if addRes, addErr := runner.RunWithPathspecs(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, []string{"add"}, []string{config.ConfigFileName}); addErr != nil {
 			return nil, errs.Wrap(errs.ErrGitCommandFailed, "failed staging .syspec.json: "+addRes.StderrStr(), addErr)
 		}

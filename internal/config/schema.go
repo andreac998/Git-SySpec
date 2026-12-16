@@ -68,6 +68,7 @@ type Mapping struct {
 	SpecCommitSHA     string         `json:"specCommitSha,omitempty"`
 	FilterFingerprint string         `json:"filterFingerprint,omitempty"`
 	CommitSHA         string         `json:"commitSha,omitempty"`
+	Branch            string         `json:"branch,omitempty"`
 	MarkedAt          string         `json:"markedAt,omitempty"`
 	Status            string         `json:"status,omitempty"`
 	Building          *BuildingInfo  `json:"building,omitempty"`
@@ -83,6 +84,7 @@ type HistoryEntry struct {
 	SpecSHA256    string `json:"specSha256"`
 	SpecCommitSHA string `json:"specCommitSha,omitempty"`
 	CommitSHA     string `json:"commitSha"`
+	Branch        string `json:"branch,omitempty"`
 	MarkedAt      string `json:"markedAt"`
 }
 
@@ -114,6 +116,7 @@ func (c *Config) Normalize() {
 			m.Kind = SpecKindFile
 		}
 		m.Status = strings.ToLower(strings.TrimSpace(m.Status))
+		m.Branch = norm.NFC.String(strings.TrimSpace(m.Branch))
 		if m.Building != nil {
 			m.Building.Assignee = norm.NFC.String(strings.TrimSpace(m.Building.Assignee))
 			m.Building.Branch = norm.NFC.String(strings.TrimSpace(m.Building.Branch))
@@ -124,6 +127,9 @@ func (c *Config) Normalize() {
 		m.Files = dedupeSortedNFC(m.Files)
 		m.WatchedFiles = dedupeSortedNFC(m.WatchedFiles)
 		m.SharedFiles = dedupeSortedNFC(m.SharedFiles)
+		for j := range m.History {
+			m.History[j].Branch = norm.NFC.String(strings.TrimSpace(m.History[j].Branch))
+		}
 		// Sort history descending by MarkedAt (UTC ISO-8601), deterministic tie-break by CommitSHA, SpecSHA256
 		sort.Slice(m.History, func(a, b int) bool {
 			if m.History[a].MarkedAt != m.History[b].MarkedAt {
