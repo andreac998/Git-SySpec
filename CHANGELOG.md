@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
+### Added
+- **1:N Repository Scope Filtering (`repoScope`):** Opt-in `"repoScope": "this-repo"` in `.syspec.json` (plus per-command `--this-repo` / `--all-repos` overrides on `drift`, `--this-repo` / `--repo-scope` on `init`, and `thisRepo` / `allRepos` on MCP `syspec_drift`). Unmapped specifications whose canonical YAML frontmatter (`repo:`/`repos:`) targets only other repositories are skipped (`skippedOtherRepos`) instead of failing `--fail-on-unknown` CI gates.
+- **Branch Display Filter (`--branch`):** Filter `git syspec drift` (and MCP `syspec_drift`) output by implementation or `BUILDING` branch name.
+- **Zero-Glob Directory Onboarding (`init --dir`):** Repeatable `--dir <dir>` flag on `git syspec init` translates cleanly to `<dir>/**/*` without hand-writing glob expressions.
+- **Zero-Tempfile Stdin Proposals & Canonical Frontmatter Injection (`propose`):** `git syspec propose --stdin` (or `--content-file -`) reads proposed spec content directly from `stdin`, while `--this-repo` and repeatable `--repo <url>` validate canonical URLs (blocking credentials) and auto-inject `repo:`/`repos:` YAML frontmatter on `--new`.
+- **MCP Parity:** Added `thisRepo`, `allRepos`, and `branch` to `syspec_drift`; `commitConfig` to `syspec_start` and `syspec_sync`; `repos`, `thisRepo`, and direct in-memory `content` (eliminating temp files) to `syspec_propose`.
+
+### Changed
+- **~12x Faster `git syspec drift` (`HistoryCache`):** Amortized Git history reachability, post-commit modified file scans, and inverse `patch-id --stable` revert detection across all specs in a single analysis pass (~32s → ~2.5s on Windows across 21 specs).
+- **Safe Default `--files-mode merge` on `mark`:** Unified `git syspec mark` default `--files-mode` from `"replace"` to `"merge"` (matching MCP and docs) and consolidated `MarkSpec` onto `MarkSpecsBatch`.
+- **Updated Managed `AGENTS.md` & Preset Blocks:** Refreshed `DefaultBlock()` and `AdapterBlock()` to document `--this-repo`, `targetRepos`, `branch`, `--commit-config`, `--stdin`, and the `merge` default.
+
+### Fixed
+- Fixed inverse `patch-id --stable` computation in `git diff-tree -p -R` / `git log -p -R` by passing `--no-prefix` so swapped `a/`/`b/` diff headers produce matching patch IDs for revert detection.
+
 ## [0.7.1] - 2026-12-16
 
 ### Changed

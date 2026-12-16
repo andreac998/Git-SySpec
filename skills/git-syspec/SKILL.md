@@ -13,6 +13,7 @@ Use this skill whenever a repository contains a `.syspec.json` file or the user 
    ```bash
    git syspec drift --json
    ```
+   *(In `1:N` multi-repo hubs, pass `--this-repo` or set `"repoScope": "this-repo"` in `.syspec.json` so unmapped specs targeting only other repositories are skipped cleanly; pass `--branch <name>` to focus on a specific branch.)*
    - Never silently mutate the pinned specification ref (`pinnedRef` / `resolvedCommit`) mid-task.
 2. Interpret each entry in `data.specs`:
    - **`SPEC_DRIFT`**: An already-implemented specification changed upstream. Inspect exact changes with `git syspec diff --spec <specPath> --json` and `git syspec show --spec <specPath> --json`.
@@ -21,8 +22,9 @@ Use this skill whenever a repository contains a `.syspec.json` file or the user 
    - **`CODE_SHIFTED`, `REVERTED_COMMIT`, `UNMERGED_COMMIT`**: Heuristic/informational signals — evaluate them carefully, do not treat them as automatic hard blockers.
 3. Optional team coordination: when starting implementation of an `UNKNOWN` or `SPEC_DRIFT` specification in a shared repo, claim it with:
    ```bash
-   git syspec start --spec <specPath> --stage --json
+   git syspec start <specPath> --commit-config --json
    ```
+   *(Or use `--stage` to stage `.syspec.json` without committing.)*
 
 ## 2. Cross-Session Anti-Loop Guards
 
@@ -34,7 +36,7 @@ Use this skill whenever a repository contains a `.syspec.json` file or the user 
 
 Always stop and ask the developer for explicit confirmation before:
 1. Acting on structural anomalies: `SPEC_REMOVED`, `COMMIT_ORPHANED`, `REF_DIVERGED`, `FILTER_CHANGED`, `CASE_MISMATCH`.
-2. Running `git syspec propose` — especially with `--new`, `--push`, or `--create-pr`.
+2. Running `git syspec propose` — especially with `--new`, `--push`, or `--create-pr`. For new specifications, prefer `--new --this-repo --stdin` (or `--repo <canonical-url>`) so canonical `repo:` YAML frontmatter is automatically injected without temporary files.
 3. Running `git syspec sync --allow-diverged` or switching `--ref`.
 
 After specification PRs are merged upstream, advance and clean up local proposal artifacts with:
@@ -50,11 +52,11 @@ git syspec sync --prune --json
    git add <code-files>
    git commit -m "<type>(<scope>): <imperative summary>"
    ```
-3. Bind the specification to the new commit SHA and stage `.syspec.json` (or pass `--commit-config` to commit `.syspec.json` directly while respecting Git hooks):
+3. Bind the specification to the new commit SHA and commit `.syspec.json` directly while respecting Git hooks (or pass `--stage` instead of `--commit-config`):
    ```bash
-   git syspec mark --spec <specPath> --commit HEAD --files-mode merge --stage --json
+   git syspec mark <specPath> --commit HEAD --commit-config --json
    ```
-   *(Marking automatically clears any `BUILDING` status, records the implementation `branch` and `history`, and stores `specCommitSha` for O(1) future diffs. For interactive terminal usage, `<spec>` can also be passed positionally and resolved via unique short names.)*
+   *(Marking defaults to `--files-mode merge`, automatically clears any `BUILDING` status, records the implementation `branch` and `history`, and stores `specCommitSha` for O(1) future diffs. Supports positional `<spec>` / unique short names and `--all-building`.)*
 4. If `data.configDirty` is `true`, commit `.syspec.json` separately:
    ```bash
    git commit -m "chore(syspec): mark <specPath> aligned"

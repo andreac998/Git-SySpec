@@ -183,7 +183,7 @@
       ]
     },
     {
-      cmd: 'git commit -m "feat(auth): enforce PKCE S256" && git syspec mark 01-auth --files-mode merge --commit-config',
+      cmd: 'git commit -m "feat(auth): enforce PKCE S256" && git syspec mark 01-auth --commit-config',
       lines: [
         '<span class="t-dim">[feat/auth 9c4f1e2] feat(auth): enforce PKCE S256</span>',
         '<span class="t-dim"> 2 files changed, 48 insertions(+), 4 deletions(-)</span>',

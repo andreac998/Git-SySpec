@@ -225,8 +225,6 @@
       <tspan class="prompt">$</tspan>
       <tspan class="cmd"> git syspec mark </tspan>
       <tspan class="text">auth </tspan>
-      <tspan class="flag">--files-mode</tspan>
-      <tspan class="text"> merge </tspan>
       <tspan class="flag">--commit-config</tspan>
     </text>
   </g>

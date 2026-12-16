@@ -15,14 +15,14 @@ Expected JSON output:
 ```json
 {
   "schemaVersion": 1,
-  "version": "0.7.1",
+  "version": "0.8.0",
   "command": "version",
   "ok": true,
   "exitCode": 0,
   "data": {
     "license": "MIT",
     "name": "git-syspec",
-    "version": "0.7.1"
+    "version": "0.8.0"
   }
 }
 ```
@@ -52,7 +52,7 @@ git commit -m "chore: initial commit"
 ## Step 2 — Initialize `git-syspec` in Embedded Mode
 
 ```bash
-git syspec init --mode embedded --embedded-dir .specs --specs "specs/**/*.md"
+git syspec init --mode embedded --embedded-dir .specs --dir specs
 ```
 
 This creates `.syspec.json`, initializes an isolated Git repository in `.specs/`, adds `.specs/` to `.gitignore`, and injects the managed `git-syspec` block into `AGENTS.md`.
@@ -119,13 +119,13 @@ git add main.go
 git commit -m "feat: implement greeting spec"
 ```
 
-Now bind the specification to that commit (defaults to `--commit HEAD` and auto-records the current branch) and commit `.syspec.json` separately:
+Now bind the specification to that commit (defaults to `--commit HEAD`, `--files-mode merge`, and auto-records the current branch) and commit `.syspec.json` separately:
 
 ```bash
-git syspec mark greeting --files-mode merge --commit-config
+git syspec mark greeting --commit-config
 ```
 
-*(Equivalently, run `git syspec mark --spec specs/greeting.md --commit HEAD --files-mode merge --stage` followed by `git commit -m "chore(syspec): mark greeting spec aligned"`. Never combine code changes and `.syspec.json` into the same commit, and never `git commit --amend` a commit already marked in `.syspec.json`.)*
+*(Equivalently, run `git syspec mark --spec specs/greeting.md --commit HEAD --stage` followed by `git commit -m "chore(syspec): mark greeting spec aligned"`. Never combine code changes and `.syspec.json` into the same commit, and never `git commit --amend` a commit already marked in `.syspec.json`.)*
 
 ## Step 6 — Verify Zero Drift (`ALIGNED`)
 
@@ -160,16 +160,16 @@ Update `main.go`, commit the code change, and mark aligned again:
 printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("Hello, git-syspec!") }\n' > main.go
 git add main.go
 git commit -m "feat: update greeting message"
-git syspec mark greeting --files-mode merge --commit-config
+git syspec mark greeting --commit-config
 git syspec drift --fail-on-drift        # exits 0 (ALIGNED)
 ```
 
 ## Step 8 — Graduate to `remote` Mode (`1:N` Topology)
 
-When a second code repository needs to share the same canonical specifications, push `.specs/` to a dedicated Git remote and migrate without losing any mappings or history:
+When a second code repository needs to share the same canonical specifications, push `.specs/` to a dedicated Git remote and migrate without losing any mappings or history (pass `--this-repo` so unmapped specs targeting other repositories are skipped cleanly):
 
 ```bash
-git syspec init --mode remote --remote https://github.com/<org>/<specs-repo>.git --ref main
+git syspec init --mode remote --remote https://github.com/<org>/<specs-repo>.git --ref main --dir specs --this-repo
 ```
 
 All existing mappings, `history`, `watchedFiles`, and `sharedFiles` are preserved automatically.
