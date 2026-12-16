@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -26,8 +27,11 @@ var slugNonAlnumRe = regexp.MustCompile(`[^a-z0-9]+`)
 type Options struct {
 	SpecQuery   string
 	NewSpec     bool
+	Content     string // Optional inline content (e.g. from --stdin or MCP)
 	ContentFile string
 	PatchFile   string
+	TargetRepos []string // Optional canonical repo URLs to inject as YAML frontmatter on --new
+	ThisRepo    bool     // Automatically include current code repository origin URL in frontmatter on --new
 	Message     string
 	Title       string
 	Body        string
@@ -71,8 +75,18 @@ func Run(
 	if err := security.ValidateSpecArg(opts.SpecQuery); err != nil {
 		return nil, err
 	}
-	if opts.ContentFile != "" && opts.PatchFile != "" {
-		return nil, errs.New(errs.ErrInvalidArgument, "cannot combine --content-file and --patch; specify only one")
+	contentSources := 0
+	if opts.Content != "" {
+		contentSources++
+	}
+	if opts.ContentFile != "" {
+		contentSources++
+	}
+	if opts.PatchFile != "" {
+		contentSources++
+	}
+	if contentSources > 1 {
+		return nil, errs.New(errs.ErrInvalidArgument, "cannot combine --content-file, --stdin, and --patch; specify only one")
 	}
 	if opts.ContentFile != "" {
 		if err := security.ValidateSafeArg("--content-file", opts.ContentFile); err != nil {
@@ -84,6 +98,42 @@ func Run(
 			return nil, err
 		}
 	}
+	if (len(opts.TargetRepos) > 0 || opts.ThisRepo) && !opts.NewSpec {
+		return nil, errs.New(errs.ErrInvalidArgument, "--repo and --this-repo can only be used with --new")
+	}
+
+	var canonicalRepos []string
+	seenRepos := make(map[string]struct{})
+	addCanonicalRepo := func(raw string) error {
+		c, ok := specs.CanonicalRepoURL(raw)
+		if !ok {
+			if err := security.ValidateRemoteURL(raw); err != nil {
+				return err
+			}
+			return errs.New(errs.ErrInvalidArgument, "invalid repository URL: "+raw+" (expected canonical https:// or ssh Git URL)")
+		}
+		if _, dup := seenRepos[c]; !dup {
+			seenRepos[c] = struct{}{}
+			canonicalRepos = append(canonicalRepos, c)
+		}
+		return nil
+	}
+	for _, r := range opts.TargetRepos {
+		if err := addCanonicalRepo(r); err != nil {
+			return nil, err
+		}
+	}
+	if opts.ThisRepo {
+		origin := runner.OriginURL(ctx, codeCtx.TopLevel)
+		if origin == "" {
+			return nil, errs.New(errs.ErrInvalidArgument, "--this-repo requires a configured remote.origin.url in the code repository")
+		}
+		if err := addCanonicalRepo(origin); err != nil {
+			return nil, err
+		}
+	}
+	sort.Strings(canonicalRepos)
+	opts.TargetRepos = canonicalRepos
 
 	// Index specs-repo (optionally fetching remote first) to validate upstream state
 	var idx *specs.IndexResult
@@ -176,7 +226,7 @@ func Run(
 			// In embedded mode without explicit content/patch, local modification is expected!
 			// Only flag UPSTREAM_SPEC_CHANGED when user supplied an explicit --content-file/--patch
 			// or in remote mode where current spec hash drifted from mapped baseSpecSha256.
-			if cfg.Specs.Mode == config.ModeRemote || opts.ContentFile != "" || opts.PatchFile != "" {
+			if cfg.Specs.Mode == config.ModeRemote || opts.Content != "" || opts.ContentFile != "" || opts.PatchFile != "" {
 				return nil, errs.New(errs.CodeUpstreamSpecChanged, "specification hash changed since baseSpecSha256; update base or sync first").
 					WithDetails(map[string]any{
 						"specPath":          specCand.SpecPath,
@@ -248,8 +298,8 @@ func proposeRemote(
 	commitMsg string,
 	opts Options,
 ) (*Result, error) {
-	if opts.ContentFile == "" && opts.PatchFile == "" {
-		return nil, errs.New(errs.ErrInvalidArgument, "remote mode requires --content-file or --patch to supply proposed specification changes")
+	if opts.Content == "" && opts.ContentFile == "" && opts.PatchFile == "" {
+		return nil, errs.New(errs.ErrInvalidArgument, "remote mode requires --content-file, --stdin, or --patch to supply proposed specification changes")
 	}
 
 	fl, err := lock.Acquire(specs.RemoteCacheLockPath(codeCtx.GitCommonDir), "propose-remote", opts.ForceUnlock, lock.DefaultTTL)
@@ -362,8 +412,8 @@ func proposeEmbedded(
 		action = "updated"
 	}
 
-	// Hybrid Mode A: explicit --content-file or --patch -> apply via clean temp worktree so user's <specsDir> stays untouched
-	if opts.ContentFile != "" || opts.PatchFile != "" {
+	// Hybrid Mode A: explicit --content-file, --stdin, or --patch -> apply via clean temp worktree so user's <specsDir> stays untouched
+	if opts.Content != "" || opts.ContentFile != "" || opts.PatchFile != "" {
 		startPoint := specsCtx.HeadSHA
 		if action == "updated" {
 			startPoint = "refs/heads/" + branchName
@@ -444,10 +494,19 @@ func proposeEmbedded(
 }
 
 func applyProposalChanges(ctx context.Context, runner *gitx.Runner, workDir, specPath string, opts Options) error {
-	if opts.ContentFile != "" {
-		raw, err := os.ReadFile(opts.ContentFile)
-		if err != nil {
-			return errs.Wrap(errs.ErrInvalidArgument, "cannot read --content-file "+opts.ContentFile, err)
+	if opts.Content != "" || opts.ContentFile != "" {
+		var raw []byte
+		if opts.Content != "" {
+			raw = []byte(opts.Content)
+		} else {
+			var err error
+			raw, err = os.ReadFile(opts.ContentFile)
+			if err != nil {
+				return errs.Wrap(errs.ErrInvalidArgument, "cannot read --content-file "+opts.ContentFile, err)
+			}
+		}
+		if len(opts.TargetRepos) > 0 {
+			raw = prependRepoFrontmatter(raw, opts.TargetRepos)
 		}
 		dst, err := security.JoinWithinRoot(workDir, specPath)
 		if err != nil {
@@ -690,4 +749,31 @@ func buildProposalBranch(specPath, baseSHA string) string {
 		short = "head"
 	}
 	return "syspec/" + slug + "-" + short
+}
+
+func prependRepoFrontmatter(raw []byte, repos []string) []byte {
+	if len(repos) == 0 {
+		return raw
+	}
+	text := strings.TrimPrefix(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\uFEFF")
+	if strings.HasPrefix(text, "---\n") {
+		return raw
+	}
+	var sb strings.Builder
+	sb.WriteString("---\n")
+	if len(repos) == 1 {
+		sb.WriteString("repo: ")
+		sb.WriteString(repos[0])
+		sb.WriteString("\n")
+	} else {
+		sb.WriteString("repos:\n")
+		for _, r := range repos {
+			sb.WriteString("  - ")
+			sb.WriteString(r)
+			sb.WriteString("\n")
+		}
+	}
+	sb.WriteString("---\n\n")
+	sb.WriteString(text)
+	return []byte(sb.String())
 }

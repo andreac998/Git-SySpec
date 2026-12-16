@@ -19,6 +19,9 @@ func renderMarkdownDrift(w io.Writer, rep *drift.Report, warnings []errs.Warning
 	if rep.UpdateAvailable {
 		fmt.Fprintf(w, "- **Upstream update available:** `%s` (diverged=%v)\n", shortSHA(rep.UpstreamLatest), rep.RefDiverged)
 	}
+	if rep.SkippedOtherRepos > 0 {
+		fmt.Fprintf(w, "- **Scope:** `this-repo` (skipped `%d` specs targeting other repositories)\n", rep.SkippedOtherRepos)
+	}
 	fmt.Fprintln(w)
 
 	if len(rep.Specs) == 0 {

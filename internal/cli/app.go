@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"time"
 
 	"github.com/andreac998/Git-SySpec/internal/errs"
@@ -12,6 +13,7 @@ import (
 
 // App encapsulates CLI execution and I/O streams (fully testable in-process).
 type App struct {
+	Stdin   io.Reader
 	Stdout  io.Writer
 	Stderr  io.Writer
 	WorkDir string
@@ -21,6 +23,7 @@ type App struct {
 // NewApp constructs an App with default gitx.Runner and provided streams.
 func NewApp(stdout, stderr io.Writer, workDir string) *App {
 	return &App{
+		Stdin:   os.Stdin,
 		Stdout:  stdout,
 		Stderr:  stderr,
 		WorkDir: workDir,

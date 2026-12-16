@@ -17,6 +17,9 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--fail-on-unknown", IsBool: true},
 		{Name: "--strict-heuristics", IsBool: true},
 		{Name: "--status", Repeatable: true},
+		{Name: "--branch"},
+		{Name: "--this-repo", IsBool: true},
+		{Name: "--all-repos", IsBool: true},
 		{Name: "--format"},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
@@ -58,6 +61,18 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 	}
 	effectiveJSON := jsonMode || format == "json"
 
+	if pf.Bools["--this-repo"] && pf.Bools["--all-repos"] {
+		return WriteResponse(a.Stdout, a.Stderr, effectiveJSON, Envelope{
+			Command: "drift", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrInvalidArgument, "cannot combine --this-repo and --all-repos"),
+		})
+	}
+	repoScope := ""
+	if pf.Bools["--this-repo"] {
+		repoScope = config.RepoScopeThisRepo
+	} else if pf.Bools["--all-repos"] {
+		repoScope = config.RepoScopeAll
+	}
 	rawStatuses := SplitCommaOrRepeat(pf.Multi["--status"])
 	statusFilter := make([]string, 0, len(rawStatuses))
 	for _, rs := range rawStatuses {
@@ -108,6 +123,8 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 		StrictHeuristics: pf.Bools["--strict-heuristics"],
 		FailOnUnknown:    pf.Bools["--fail-on-unknown"],
 		StatusFilter:     statusFilter,
+		RepoScope:        repoScope,
+		BranchFilter:     strings.TrimSpace(pf.Strings["--branch"]),
 	})
 	if err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{

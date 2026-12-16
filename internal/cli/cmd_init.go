@@ -21,7 +21,10 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--ref"},
 		{Name: "--embedded-dir"},
 		{Name: "--specs", Repeatable: true},
+		{Name: "--dir", Repeatable: true},
 		{Name: "--base-branch"},
+		{Name: "--repo-scope"},
+		{Name: "--this-repo", IsBool: true},
 		{Name: "--agent-file"},
 		{Name: "--agent-preset", Repeatable: true},
 		{Name: "--template"},
@@ -194,6 +197,17 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 			cfg.BaseBranch = detected
 		}
 	}
+	if rs := strings.ToLower(strings.TrimSpace(pf.Strings["--repo-scope"])); rs != "" {
+		if rs != config.RepoScopeAll && rs != config.RepoScopeThisRepo {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+				Error: errs.New(errs.ErrInvalidArgument, "--repo-scope must be 'all' or 'this-repo'"),
+			})
+		}
+		cfg.RepoScope = rs
+	} else if pf.Bools["--this-repo"] {
+		cfg.RepoScope = config.RepoScopeThisRepo
+	}
 	if af := strings.TrimSpace(pf.Strings["--agent-file"]); af != "" {
 		normAF, afErr := security.NormalizeSpecPath(codeCtx.TopLevel, af)
 		if afErr != nil {
@@ -213,8 +227,10 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 	if rawShared := SplitCommaOrRepeat(pf.Multi["--shared-files"]); len(rawShared) > 0 {
 		cfg.SharedFiles = rawShared
 	}
-	if rawSpecs := SplitCommaOrRepeat(pf.Multi["--specs"]); len(rawSpecs) > 0 {
-		normRoots := make([]string, 0, len(rawSpecs))
+	rawSpecs := SplitCommaOrRepeat(pf.Multi["--specs"])
+	rawDirs := SplitCommaOrRepeat(pf.Multi["--dir"])
+	if len(rawSpecs) > 0 || len(rawDirs) > 0 {
+		normRoots := make([]string, 0, len(rawSpecs)+len(rawDirs))
 		for _, rs := range rawSpecs {
 			np, pErr := security.NormalizeSpecRootPattern(rs)
 			if pErr != nil {
@@ -223,6 +239,19 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 				})
 			}
 			normRoots = append(normRoots, np)
+		}
+		for _, d := range rawDirs {
+			trimmed := strings.TrimSuffix(strings.TrimSpace(d), "/")
+			if trimmed == "" || trimmed == "." {
+				continue
+			}
+			nd, dErr := security.NormalizeRelativeWithin(trimmed)
+			if dErr != nil {
+				return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+					Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(dErr),
+				})
+			}
+			normRoots = append(normRoots, nd+"/**/*")
 		}
 		cfg.Specs.SpecRoots = normRoots
 	}

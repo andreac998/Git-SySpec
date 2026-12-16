@@ -2,7 +2,10 @@ package cli
 
 import (
 	"context"
+	"io"
+	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/andreac998/Git-SySpec/internal/config"
 	"github.com/andreac998/Git-SySpec/internal/errs"
@@ -14,8 +17,11 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 	pf, err := ParseFlags(args, []FlagSpec{
 		{Name: "--spec"},
 		{Name: "--new", IsBool: true},
+		{Name: "--stdin", IsBool: true},
 		{Name: "--content-file"},
 		{Name: "--patch"},
+		{Name: "--repo", Repeatable: true},
+		{Name: "--this-repo", IsBool: true},
 		{Name: "--message"},
 		{Name: "--title"},
 		{Name: "--body"},
@@ -78,11 +84,53 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 		})
 	}
 
+	contentFile := strings.TrimSpace(pf.Strings["--content-file"])
+	readStdin := pf.Bools["--stdin"] || contentFile == "-"
+	if contentFile == "-" {
+		contentFile = ""
+	}
+	var inlineContent string
+	if readStdin {
+		if contentFile != "" || strings.TrimSpace(pf.Strings["--patch"]) != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "propose", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot combine --stdin with --content-file or --patch"),
+			})
+		}
+		in := a.Stdin
+		if in == nil {
+			in = os.Stdin
+		}
+		raw, rErr := io.ReadAll(io.LimitReader(in, 4*1024*1024+1))
+		if rErr != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "propose", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+				Error: errs.Wrap(errs.ErrInvalidArgument, "failed reading proposal content from stdin", rErr),
+			})
+		}
+		if len(raw) == 0 {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "propose", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+				Error: errs.New(errs.ErrInvalidArgument, "empty proposal content received on stdin"),
+			})
+		}
+		if len(raw) > 4*1024*1024 {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "propose", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+				Error: errs.New(errs.ErrInvalidArgument, "stdin proposal content exceeds 4 MiB limit"),
+			})
+		}
+		inlineContent = string(raw)
+	}
+
 	res, err := propose.Run(ctx, runner, codeCtx, cfg, propose.Options{
 		SpecQuery:   specArg,
 		NewSpec:     pf.Bools["--new"],
-		ContentFile: pf.Strings["--content-file"],
+		Content:     inlineContent,
+		ContentFile: contentFile,
 		PatchFile:   pf.Strings["--patch"],
+		TargetRepos: SplitCommaOrRepeat(pf.Multi["--repo"]),
+		ThisRepo:    pf.Bools["--this-repo"],
 		Message:     pf.Strings["--message"],
 		Title:       pf.Strings["--title"],
 		Body:        pf.Strings["--body"],

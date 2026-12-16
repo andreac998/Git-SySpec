@@ -140,10 +140,6 @@ func renderHuman(stdout, stderr io.Writer, env Envelope) int {
 			renderHumanMarkResult(stdout, st, res)
 			return env.ExitCode
 		}
-		if m, ok := env.Data.(map[string]any); ok {
-			renderHumanMark(stdout, st, m)
-			return env.ExitCode
-		}
 	}
 
 	fmt.Fprintf(stdout, "git-syspec %s: ok\n", env.Command)
@@ -181,6 +177,13 @@ func renderHumanDrift(w io.Writer, st styler, rep *drift.Report) {
 		fmt.Fprintf(w, "  working trees: code=%s  specs=%s\n", dirtySummary, specsSum)
 	} else {
 		fmt.Fprintf(w, "  code repo: %s\n", dirtySummary)
+	}
+	if rep.SkippedOtherRepos > 0 {
+		noun := "specs"
+		if rep.SkippedOtherRepos == 1 {
+			noun = "spec"
+		}
+		fmt.Fprintf(w, "  scope:     this-repo (skipped %d %s targeting other repos; pass --all-repos to view all)\n", rep.SkippedOtherRepos, noun)
 	}
 
 	fmt.Fprintln(w)
@@ -319,19 +322,6 @@ func renderHumanBatchMarkResult(w io.Writer, st styler, res *drift.BatchMarkResu
 	} else {
 		fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
 	}
-}
-
-func renderHumanMark(w io.Writer, st styler, data map[string]any) {
-	fmt.Fprintf(w, "%s %v -> %s\n",
-		st.wrap(ansiGreen, "✓ marked"),
-		data["specPath"],
-		shortSHA(fmt.Sprint(data["commitSha"])),
-	)
-	fmt.Fprintf(w, "  specSha256:  %s\n", shortSHA(fmt.Sprint(data["specSha256"])))
-	if br, _ := data["branch"].(string); br != "" {
-		fmt.Fprintf(w, "  branch:      %s\n", br)
-	}
-	fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", data["staged"], data["configDirty"])
 }
 
 func renderHumanStart(w io.Writer, st styler, res *drift.StartResult) {

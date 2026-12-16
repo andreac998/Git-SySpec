@@ -58,7 +58,7 @@ func NewServer(opts ServerOptions) *Server {
 		opts.Stderr = os.Stderr
 	}
 	if opts.Version == "" {
-		opts.Version = "0.7.1"
+		opts.Version = "0.8.0"
 	}
 	return &Server{opts: opts}
 }
@@ -254,6 +254,9 @@ func (s *Server) listTools() []toolDefinition {
 					"fetch":            map[string]any{"type": "boolean", "description": "Fetch remote specs cache without mutating resolvedCommit"},
 					"strictHeuristics": map[string]any{"type": "boolean", "description": "Treat CODE_SHIFTED and REVERTED_COMMIT as blocking"},
 					"failOnUnknown":    map[string]any{"type": "boolean", "description": "Treat UNKNOWN specs as blocking"},
+					"thisRepo":         map[string]any{"type": "boolean", "description": "Skip unmapped specs whose targetRepos frontmatter targets only other repositories"},
+					"allRepos":         map[string]any{"type": "boolean", "description": "Include specs targeting other repositories even if .syspec.json sets repoScope='this-repo'"},
+					"branch":           map[string]any{"type": "string", "description": "Optional display filter matching implementation or building branch"},
 					"status":           map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Optional status display filter"},
 					"repo":             map[string]any{"type": "string", "description": "Optional code repository directory"},
 				},
@@ -314,14 +317,15 @@ func (s *Server) listTools() []toolDefinition {
 					"type":     "object",
 					"required": []string{"spec"},
 					"properties": map[string]any{
-						"spec":     map[string]any{"type": "string"},
-						"assignee": map[string]any{"type": "string"},
-						"branch":   map[string]any{"type": "string"},
-						"note":     map[string]any{"type": "string"},
-						"force":    map[string]any{"type": "boolean"},
-						"cancel":   map[string]any{"type": "boolean"},
-						"stage":    map[string]any{"type": "boolean"},
-						"repo":     map[string]any{"type": "string"},
+						"spec":         map[string]any{"type": "string"},
+						"assignee":     map[string]any{"type": "string"},
+						"branch":       map[string]any{"type": "string"},
+						"note":         map[string]any{"type": "string"},
+						"force":        map[string]any{"type": "boolean"},
+						"cancel":       map[string]any{"type": "boolean"},
+						"stage":        map[string]any{"type": "boolean"},
+						"commitConfig": map[string]any{"type": "boolean", "description": "Stage and commit .syspec.json in a dedicated commit (respects Git hooks)"},
+						"repo":         map[string]any{"type": "string"},
 					},
 				},
 			},
@@ -357,6 +361,8 @@ func (s *Server) listTools() []toolDefinition {
 						"spec":     map[string]any{"type": "string"},
 						"new":      map[string]any{"type": "boolean"},
 						"content":  map[string]any{"type": "string", "description": "Full proposed specification text content"},
+						"repos":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Optional canonical target repository URLs injected into YAML frontmatter on new=true"},
+						"thisRepo": map[string]any{"type": "boolean", "description": "Auto-inject the current code repository origin URL into YAML frontmatter on new=true"},
 						"message":  map[string]any{"type": "string"},
 						"title":    map[string]any{"type": "string"},
 						"body":     map[string]any{"type": "string"},
@@ -377,6 +383,7 @@ func (s *Server) listTools() []toolDefinition {
 					"properties": map[string]any{
 						"ref":           map[string]any{"type": "string"},
 						"stage":         map[string]any{"type": "boolean"},
+						"commitConfig":  map[string]any{"type": "boolean", "description": "Stage and commit .syspec.json in a dedicated commit (respects Git hooks)"},
 						"prune":         map[string]any{"type": "boolean"},
 						"allowDiverged": map[string]any{"type": "boolean"},
 						"repo":          map[string]any{"type": "string"},
@@ -413,11 +420,23 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			Fetch            bool     `json:"fetch"`
 			StrictHeuristics bool     `json:"strictHeuristics"`
 			FailOnUnknown    bool     `json:"failOnUnknown"`
+			ThisRepo         bool     `json:"thisRepo"`
+			AllRepos         bool     `json:"allRepos"`
+			Branch           string   `json:"branch"`
 			Status           []string `json:"status"`
 			Repo             string   `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
 			return toolErrorResult(errs.Wrap(errs.ErrInvalidArgument, "invalid arguments", err)), nil
+		}
+		if args.ThisRepo && args.AllRepos {
+			return toolErrorResult(errs.New(errs.ErrInvalidArgument, "thisRepo and allRepos are mutually exclusive")), nil
+		}
+		repoScope := ""
+		if args.ThisRepo {
+			repoScope = config.RepoScopeThisRepo
+		} else if args.AllRepos {
+			repoScope = config.RepoScopeAll
 		}
 		for i, st := range args.Status {
 			up := strings.ToUpper(strings.TrimSpace(st))
@@ -451,6 +470,8 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			StrictHeuristics: args.StrictHeuristics,
 			FailOnUnknown:    args.FailOnUnknown,
 			StatusFilter:     args.Status,
+			RepoScope:        repoScope,
+			BranchFilter:     args.Branch,
 		})
 		if err != nil {
 			return toolErrorResult(err), nil
@@ -543,14 +564,15 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 
 	case "syspec_start":
 		var args struct {
-			Spec     string `json:"spec"`
-			Assignee string `json:"assignee"`
-			Branch   string `json:"branch"`
-			Note     string `json:"note"`
-			Force    bool   `json:"force"`
-			Cancel   bool   `json:"cancel"`
-			Stage    bool   `json:"stage"`
-			Repo     string `json:"repo"`
+			Spec         string `json:"spec"`
+			Assignee     string `json:"assignee"`
+			Branch       string `json:"branch"`
+			Note         string `json:"note"`
+			Force        bool   `json:"force"`
+			Cancel       bool   `json:"cancel"`
+			Stage        bool   `json:"stage"`
+			CommitConfig bool   `json:"commitConfig"`
+			Repo         string `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
 			return toolErrorResult(errs.Wrap(errs.ErrInvalidArgument, "invalid arguments", err)), nil
@@ -564,13 +586,14 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			return toolErrorResult(err), nil
 		}
 		res, err := drift.StartSpec(ctx, s.opts.Runner, codeCtx, drift.StartOptions{
-			Spec:     args.Spec,
-			Assignee: args.Assignee,
-			Branch:   args.Branch,
-			Note:     args.Note,
-			Force:    args.Force,
-			Cancel:   args.Cancel,
-			Stage:    args.Stage,
+			Spec:         args.Spec,
+			Assignee:     args.Assignee,
+			Branch:       args.Branch,
+			Note:         args.Note,
+			Force:        args.Force,
+			Cancel:       args.Cancel,
+			Stage:        args.Stage,
+			CommitConfig: args.CommitConfig,
 		})
 		if err != nil {
 			return toolErrorResult(err), nil
@@ -622,17 +645,19 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 
 	case "syspec_propose":
 		var args struct {
-			Spec     string `json:"spec"`
-			New      bool   `json:"new"`
-			Content  string `json:"content"`
-			Message  string `json:"message"`
-			Title    string `json:"title"`
-			Body     string `json:"body"`
-			BaseSHA  string `json:"baseSha"`
-			Push     bool   `json:"push"`
-			CreatePR bool   `json:"createPr"`
-			Fetch    bool   `json:"fetch"`
-			Repo     string `json:"repo"`
+			Spec     string   `json:"spec"`
+			New      bool     `json:"new"`
+			Content  string   `json:"content"`
+			Repos    []string `json:"repos"`
+			ThisRepo bool     `json:"thisRepo"`
+			Message  string   `json:"message"`
+			Title    string   `json:"title"`
+			Body     string   `json:"body"`
+			BaseSHA  string   `json:"baseSha"`
+			Push     bool     `json:"push"`
+			CreatePR bool     `json:"createPr"`
+			Fetch    bool     `json:"fetch"`
+			Repo     string   `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
 			return toolErrorResult(errs.Wrap(errs.ErrInvalidArgument, "invalid arguments", err)), nil
@@ -654,24 +679,12 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		if err != nil {
 			return toolErrorResult(err), nil
 		}
-		contentFile := ""
-		if args.Content != "" {
-			tmpF, tErr := os.CreateTemp("", "syspec-mcp-propose-*.md")
-			if tErr != nil {
-				return toolErrorResult(errs.Wrap(errs.ErrInternal, "cannot create temp file for proposal content", tErr)), nil
-			}
-			contentFile = tmpF.Name()
-			defer os.Remove(contentFile)
-			if _, wErr := tmpF.WriteString(args.Content); wErr != nil {
-				_ = tmpF.Close()
-				return toolErrorResult(errs.Wrap(errs.ErrInternal, "cannot write temp proposal content", wErr)), nil
-			}
-			_ = tmpF.Close()
-		}
 		res, err := propose.Run(ctx, s.opts.Runner, codeCtx, cfg, propose.Options{
 			SpecQuery:   args.Spec,
 			NewSpec:     args.New,
-			ContentFile: contentFile,
+			Content:     args.Content,
+			TargetRepos: args.Repos,
+			ThisRepo:    args.ThisRepo,
 			Message:     args.Message,
 			Title:       args.Title,
 			Body:        args.Body,
@@ -689,6 +702,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		var args struct {
 			Ref           string `json:"ref"`
 			Stage         bool   `json:"stage"`
+			CommitConfig  bool   `json:"commitConfig"`
 			Prune         bool   `json:"prune"`
 			AllowDiverged bool   `json:"allowDiverged"`
 			Repo          string `json:"repo"`
@@ -707,6 +721,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		res, err := drift.SyncSpecs(ctx, s.opts.Runner, codeCtx, drift.SyncOptions{
 			Ref:           args.Ref,
 			Stage:         args.Stage,
+			CommitConfig:  args.CommitConfig,
 			Prune:         args.Prune,
 			AllowDiverged: args.AllowDiverged,
 		})
