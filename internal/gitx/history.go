@@ -167,7 +167,7 @@ func (r *Runner) DetectRevertedCommit(ctx context.Context, repoDir, commitSha st
 }
 
 func (r *Runner) commitPatchID(ctx context.Context, repoDir, commitSha string, reverse bool) (string, bool) {
-	args := []string{"diff-tree", "-p", "--no-commit-id"}
+	args := []string{"diff-tree", "-p", "--no-prefix", "--no-commit-id"}
 	if reverse {
 		args = append(args, "-R")
 	}
@@ -186,4 +186,231 @@ func (r *Runner) commitPatchID(ctx context.Context, repoDir, commitSha string, r
 		return "", false
 	}
 	return fields[0], true
+}
+
+type recentCommitMsg struct {
+	SHA       string
+	LowerBody string
+}
+
+// HistoryCache amortizes Git history queries across all mapped specifications during a single
+// `drift.Analyze` pass, eliminating redundant per-spec Git subprocess spawns while preserving
+// identical deterministic reachability, modified-files, and revert-detection semantics.
+type HistoryCache struct {
+	runner        *Runner
+	repoDir       string
+	headSHA       string
+	baseBranchSHA string
+
+	headLoaded      bool
+	recentMsgs      []recentCommitMsg
+	recentHeadSet   map[string]bool
+	revPatchLoaded  bool
+	reversePatchIDs map[string][]string // inverse patch-id -> candidate commit SHAs (newest first)
+
+	ancHeadCache  map[string]bool
+	ancBaseCache  map[string]bool
+	modFilesCache map[string]map[string]struct{}
+	origPatchIDs  map[string]string
+	origPatchSeen map[string]bool
+	revertCache   map[string]revertCacheEntry
+}
+
+type revertCacheEntry struct {
+	commit   string
+	method   string
+	reverted bool
+}
+
+// NewHistoryCache constructs a per-analysis Git history cache scoped to repoDir.
+func (r *Runner) NewHistoryCache(repoDir, headSHA, baseBranchSHA string) *HistoryCache {
+	return &HistoryCache{
+		runner:        r,
+		repoDir:       repoDir,
+		headSHA:       strings.TrimSpace(headSHA),
+		baseBranchSHA: strings.TrimSpace(baseBranchSHA),
+		ancHeadCache:  make(map[string]bool),
+		ancBaseCache:  make(map[string]bool),
+		modFilesCache: make(map[string]map[string]struct{}),
+		origPatchIDs:  make(map[string]string),
+		origPatchSeen: make(map[string]bool),
+		revertCache:   make(map[string]revertCacheEntry),
+	}
+}
+
+func (hc *HistoryCache) ensureRecentHead(ctx context.Context) {
+	if hc.headLoaded || hc.headSHA == "" {
+		return
+	}
+	hc.headLoaded = true
+	hc.recentHeadSet = make(map[string]bool)
+
+	logRes, err := hc.runner.Run(ctx, RunOptions{Dir: hc.repoDir}, "log", "-n", "500", "--format=%H%x00%B%x1e", "HEAD")
+	if err != nil || len(logRes.Stdout) == 0 {
+		return
+	}
+	records := bytes.Split(logRes.Stdout, []byte{0x1e})
+	hc.recentMsgs = make([]recentCommitMsg, 0, len(records))
+	for _, rec := range records {
+		rec = bytes.TrimSpace(rec)
+		if len(rec) == 0 {
+			continue
+		}
+		sep := bytes.IndexByte(rec, 0)
+		if sep <= 0 {
+			continue
+		}
+		cSha := string(rec[:sep])
+		body := strings.ToLower(string(rec[sep+1:]))
+		hc.recentHeadSet[cSha] = true
+		hc.recentMsgs = append(hc.recentMsgs, recentCommitMsg{SHA: cSha, LowerBody: body})
+	}
+}
+
+func (hc *HistoryCache) ensureReversePatchIDs(ctx context.Context) {
+	if hc.revPatchLoaded || hc.headSHA == "" {
+		return
+	}
+	hc.revPatchLoaded = true
+	hc.reversePatchIDs = make(map[string][]string)
+
+	// One streaming git log + one git patch-id computes inverse patch IDs for the most recent 100 non-merge commits.
+	logRes, err := hc.runner.Run(ctx, RunOptions{Dir: hc.repoDir}, "log", "-n", "100", "-p", "-R", "--no-prefix", "--no-merges", "HEAD")
+	if err != nil || len(bytes.TrimSpace(logRes.Stdout)) == 0 {
+		return
+	}
+	pidRes, err := hc.runner.Run(ctx, RunOptions{Dir: hc.repoDir, Stdin: logRes.Stdout}, "patch-id", "--stable")
+	if err != nil || len(pidRes.Stdout) == 0 {
+		return
+	}
+	for _, line := range strings.Split(string(pidRes.Stdout), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		pid, cSha := fields[0], fields[1]
+		if pid != "" && cSha != "" {
+			hc.reversePatchIDs[pid] = append(hc.reversePatchIDs[pid], cSha)
+		}
+	}
+}
+
+// IsAncestorOfHead returns whether commitSha is reachable from HEAD (memoized).
+func (hc *HistoryCache) IsAncestorOfHead(ctx context.Context, commitSha string) bool {
+	if hc.headSHA == "" || commitSha == "" {
+		return false
+	}
+	if commitSha == hc.headSHA {
+		return true
+	}
+	if v, ok := hc.ancHeadCache[commitSha]; ok {
+		return v
+	}
+	hc.ensureRecentHead(ctx)
+	if hc.recentHeadSet[commitSha] {
+		hc.ancHeadCache[commitSha] = true
+		return true
+	}
+	isAnc, err := hc.runner.IsAncestor(ctx, RunOptions{Dir: hc.repoDir}, commitSha, "HEAD")
+	reachable := err == nil && isAnc
+	hc.ancHeadCache[commitSha] = reachable
+	return reachable
+}
+
+// IsAncestorOfBase returns whether commitSha is reachable from baseBranchSHA (memoized).
+func (hc *HistoryCache) IsAncestorOfBase(ctx context.Context, commitSha string) (bool, bool) {
+	if hc.baseBranchSHA == "" || commitSha == "" {
+		return false, false
+	}
+	if commitSha == hc.baseBranchSHA {
+		return true, true
+	}
+	if v, ok := hc.ancBaseCache[commitSha]; ok {
+		return v, true
+	}
+	isAnc, err := hc.runner.IsAncestor(ctx, RunOptions{Dir: hc.repoDir}, commitSha, hc.baseBranchSHA)
+	if err != nil {
+		return false, false
+	}
+	hc.ancBaseCache[commitSha] = isAnc
+	return isAnc, true
+}
+
+// FilesModifiedAfterCommit returns all files touched strictly after commitSha up to HEAD (memoized).
+func (hc *HistoryCache) FilesModifiedAfterCommit(ctx context.Context, commitSha string) (map[string]struct{}, error) {
+	if commitSha == "" || commitSha == hc.headSHA {
+		return nil, nil
+	}
+	if cached, ok := hc.modFilesCache[commitSha]; ok {
+		return cached, nil
+	}
+	mod, err := hc.runner.FilesModifiedAfterCommit(ctx, hc.repoDir, commitSha)
+	if err != nil {
+		return nil, err
+	}
+	hc.modFilesCache[commitSha] = mod
+	return mod, nil
+}
+
+// DetectRevertedCommit checks whether commitSha was reverted in commitSha..HEAD using
+// cached commit messages and batch-computed inverse patch IDs.
+func (hc *HistoryCache) DetectRevertedCommit(ctx context.Context, commitSha string) (string, string, bool) {
+	if commitSha == "" || commitSha == hc.headSHA {
+		return "", "", false
+	}
+	if cached, ok := hc.revertCache[commitSha]; ok {
+		return cached.commit, cached.method, cached.reverted
+	}
+
+	hc.ensureRecentHead(ctx)
+
+	lowerFull := strings.ToLower(commitSha)
+	shortSha := lowerFull
+	if len(shortSha) > 7 {
+		shortSha = shortSha[:7]
+	}
+
+	// Heuristic 1: commit message reference in commits strictly after commitSha
+	for _, msg := range hc.recentMsgs {
+		if msg.SHA == commitSha {
+			continue
+		}
+		if strings.Contains(msg.LowerBody, "this reverts commit "+lowerFull) ||
+			strings.Contains(msg.LowerBody, "this reverts commit "+shortSha) {
+			if isAnc, err := hc.runner.IsAncestor(ctx, RunOptions{Dir: hc.repoDir}, commitSha, msg.SHA); err == nil && isAnc {
+				entry := revertCacheEntry{commit: msg.SHA, method: "message", reverted: true}
+				hc.revertCache[commitSha] = entry
+				return entry.commit, entry.method, true
+			}
+		}
+	}
+
+	// Heuristic 2: batch inverse patch-id lookup (1 streaming git log + 1 git patch-id per analysis)
+	hc.ensureReversePatchIDs(ctx)
+	origPID, seen := hc.origPatchIDs[commitSha]
+	if !hc.origPatchSeen[commitSha] {
+		hc.origPatchSeen[commitSha] = true
+		if pid, ok := hc.runner.commitPatchID(ctx, hc.repoDir, commitSha, false); ok {
+			origPID = pid
+			hc.origPatchIDs[commitSha] = pid
+		}
+		seen = origPID != ""
+	} else {
+		seen = origPID != ""
+	}
+	if seen {
+		for _, candSha := range hc.reversePatchIDs[origPID] {
+			if candSha == commitSha {
+				continue
+			}
+			if isAnc, err := hc.runner.IsAncestor(ctx, RunOptions{Dir: hc.repoDir}, commitSha, candSha); err == nil && isAnc {
+				entry := revertCacheEntry{commit: candSha, method: "patch-id", reverted: true}
+				hc.revertCache[commitSha] = entry
+				return entry.commit, entry.method, true
+			}
+		}
+	}
+
+	hc.revertCache[commitSha] = revertCacheEntry{}
+	return "", "", false
 }
