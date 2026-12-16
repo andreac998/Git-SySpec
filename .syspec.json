@@ -5,7 +5,7 @@
     "mode": "remote",
     "url": "https://github.com/andreac998/Git-SySpec-specs.git",
     "pinnedRef": "main",
-    "resolvedCommit": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+    "resolvedCommit": "b46ab83b456e40015208625323ec122eae145877",
     "specRoots": [
       "specs/**/*.md"
     ],
@@ -37,26 +37,82 @@
     {
       "specPath": "specs/00-architecture.md",
       "kind": "file",
-      "specSha256": "08b205e7ed32815dd70fd2f054d3722305f370be0713a9b9ac121074eb5a2575",
+      "specSha256": "2b01af966e0f16347b547e962a5a395633317422e45dd6d4efe19a6cf0ede23b",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
-      "markedAt": "2026-12-14T14:01:45Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:51Z",
       "files": [
         ".gitignore",
         "LICENSE",
         "README.md",
+        "cmd/git-syspec/main.go",
         "go.mod",
-        "go.sum"
+        "go.sum",
+        "internal/agentmd/injector.go",
+        "internal/agentmd/injector_test.go",
+        "internal/canon/canon_test.go",
+        "internal/canon/filters.go",
+        "internal/canon/hasher.go",
+        "internal/canon/lfs.go",
+        "internal/canon/multifile.go",
+        "internal/cli/app.go",
+        "internal/cli/cmd_drift.go",
+        "internal/cli/cmd_init.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/cmd_propose.go",
+        "internal/cli/flags.go",
+        "internal/cli/output.go",
+        "internal/config/config_test.go",
+        "internal/config/resolve.go",
+        "internal/config/schema.go",
+        "internal/config/store.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/proposals.go",
+        "internal/errs/codes.go",
+        "internal/gitx/context.go",
+        "internal/gitx/history.go",
+        "internal/gitx/objects.go",
+        "internal/gitx/runner.go",
+        "internal/lock/atomic.go",
+        "internal/lock/lock.go",
+        "internal/lock/lock_test.go",
+        "internal/lock/proc_unix.go",
+        "internal/lock/proc_windows.go",
+        "internal/propose/engine.go",
+        "internal/security/args.go",
+        "internal/security/path.go",
+        "internal/security/security_test.go",
+        "internal/security/url.go",
+        "internal/specs/embedded.go",
+        "internal/specs/index.go",
+        "internal/specs/provider.go",
+        "internal/specs/remote.go",
+        "test/integration/integration_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "08b205e7ed32815dd70fd2f054d3722305f370be0713a9b9ac121074eb5a2575",
+          "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+          "markedAt": "2026-12-14T14:01:45Z"
+        }
       ]
     },
     {
       "specPath": "specs/01-cli-contract.md",
       "kind": "file",
-      "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
+      "specSha256": "13bdef3b33ea3e11488b98fcac5de1efa354cd8d40eea80c189822e6945c4a02",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
-      "markedAt": "2026-12-14T15:53:45Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:52Z",
       "files": [
+        "AGENT.md",
+        "AGENTS.md",
+        "internal/agentmd/injector.go",
+        "internal/agentmd/injector_test.go",
         "internal/cli/app.go",
         "internal/cli/cmd_init.go",
         "internal/cli/cmd_mark.go",
@@ -64,9 +120,17 @@
         "internal/cli/cmd_sync.go",
         "internal/cli/human.go",
         "internal/cli/human_test.go",
-        "internal/cli/output.go"
+        "internal/cli/output.go",
+        "internal/config/schema.go",
+        "internal/drift/analyzer.go",
+        "test/integration/integration_test.go"
       ],
       "history": [
+        {
+          "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
+          "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
+          "markedAt": "2026-12-14T15:53:45Z"
+        },
         {
           "specSha256": "221f228491583924d2020a7065080d70715db3fdebf7c55b216df94d10c5462b",
           "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
@@ -102,29 +166,97 @@
     {
       "specPath": "specs/02-git-context.md",
       "kind": "file",
-      "specSha256": "74dc2f863ee81063d5edfa482e516e7524b5de46d992be1a07058dd395389ff2",
+      "specSha256": "08451595227255a732b8039334a33afab5dc73fb757d393420c6c133f4f7bc5c",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
-      "markedAt": "2026-12-14T14:01:46Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:52Z",
       "files": [
+        ".gitignore",
+        "LICENSE",
+        "README.md",
+        "cmd/git-syspec/main.go",
+        "go.mod",
+        "go.sum",
+        "internal/agentmd/injector.go",
+        "internal/agentmd/injector_test.go",
+        "internal/canon/canon_test.go",
+        "internal/canon/filters.go",
+        "internal/canon/hasher.go",
+        "internal/canon/lfs.go",
+        "internal/canon/multifile.go",
+        "internal/cli/app.go",
+        "internal/cli/cmd_drift.go",
+        "internal/cli/cmd_init.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/cmd_propose.go",
+        "internal/cli/flags.go",
+        "internal/cli/output.go",
+        "internal/config/config_test.go",
+        "internal/config/resolve.go",
+        "internal/config/schema.go",
+        "internal/config/store.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/proposals.go",
+        "internal/errs/codes.go",
         "internal/gitx/context.go",
         "internal/gitx/history.go",
         "internal/gitx/objects.go",
-        "internal/gitx/runner.go"
+        "internal/gitx/runner.go",
+        "internal/lock/atomic.go",
+        "internal/lock/lock.go",
+        "internal/lock/lock_test.go",
+        "internal/lock/proc_unix.go",
+        "internal/lock/proc_windows.go",
+        "internal/propose/engine.go",
+        "internal/security/args.go",
+        "internal/security/path.go",
+        "internal/security/security_test.go",
+        "internal/security/url.go",
+        "internal/specs/embedded.go",
+        "internal/specs/index.go",
+        "internal/specs/provider.go",
+        "internal/specs/remote.go",
+        "test/integration/integration_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "74dc2f863ee81063d5edfa482e516e7524b5de46d992be1a07058dd395389ff2",
+          "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
+          "markedAt": "2026-12-14T14:01:46Z"
+        }
       ]
     },
     {
       "specPath": "specs/03-canon-hashing.md",
       "kind": "file",
-      "specSha256": "f821570de179a7219ec924b72538e1f1806178bcad15ff050f46621cdff527c6",
+      "specSha256": "dc544042e5ede605e44a51d7db99182e7660986c8727985ddd936dd9421e84c1",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
-      "markedAt": "2026-12-14T14:38:47Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:53Z",
       "files": [
         "internal/canon/canon_test.go",
-        "internal/canon/filters.go"
+        "internal/canon/filters.go",
+        "internal/cli/cmd_drift.go",
+        "internal/cli/cmd_mark.go",
+        "internal/cli/human.go",
+        "internal/cli/human_test.go",
+        "internal/cli/output.go",
+        "internal/config/schema.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/proposals.go",
+        "internal/propose/pr/provider_test.go",
+        "test/integration/integration_test.go"
       ],
       "history": [
+        {
+          "specSha256": "f821570de179a7219ec924b72538e1f1806178bcad15ff050f46621cdff527c6",
+          "commitSha": "0cfa3f6b1b893b51fa6fac4a270deba1de8c3c51",
+          "markedAt": "2026-12-14T14:38:47Z"
+        },
         {
           "specSha256": "f821570de179a7219ec924b72538e1f1806178bcad15ff050f46621cdff527c6",
           "commitSha": "6d0cdae3412af6536a3c878365a2707508e29536",
@@ -135,14 +267,29 @@
     {
       "specPath": "specs/04-storage-locking.md",
       "kind": "file",
-      "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
+      "specSha256": "e77402cf972ba9b5c0bc90bd2370170c16ad55fcb48639552a498343399dc01b",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
-      "markedAt": "2026-12-14T15:53:46Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:53Z",
       "files": [
-        "internal/config/schema.go"
+        "AGENT.md",
+        "AGENTS.md",
+        "internal/agentmd/injector.go",
+        "internal/agentmd/injector_test.go",
+        "internal/cli/cmd_init.go",
+        "internal/cli/output.go",
+        "internal/config/schema.go",
+        "internal/drift/analyzer.go",
+        "test/integration/integration_test.go"
       ],
       "history": [
+        {
+          "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
+          "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
+          "markedAt": "2026-12-14T15:53:46Z"
+        },
         {
           "specSha256": "c793610ba60d0990c4b73e7a10bc0726a0441c1b4d4762799f6ae198e5bc9a97",
           "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
@@ -163,19 +310,31 @@
     {
       "specPath": "specs/05-commands-core.md",
       "kind": "file",
-      "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
+      "specSha256": "5834c7a23d0b84fb2a1d2d3d161a416c312061876706a4ed49142be878b346fc",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
-      "markedAt": "2026-12-14T15:53:46Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:54Z",
       "files": [
+        "AGENT.md",
+        "AGENTS.md",
         "internal/agentmd/injector.go",
         "internal/agentmd/injector_test.go",
+        "internal/cli/cmd_init.go",
+        "internal/cli/output.go",
+        "internal/config/schema.go",
         "internal/drift/analyzer.go",
         "internal/drift/prune.go",
         "internal/propose/engine.go",
         "test/integration/integration_test.go"
       ],
       "history": [
+        {
+          "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
+          "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
+          "markedAt": "2026-12-14T15:53:46Z"
+        },
         {
           "specSha256": "9cddcb61a13f16431df8c7d95404b6b4183191a8c0176ca4459df5034f80939e",
           "commitSha": "81ece1c774fccbe9aabb536ee5dd2850b81d3250",
@@ -201,12 +360,19 @@
     {
       "specPath": "specs/06-v02-ergonomics-pr.md",
       "kind": "file",
-      "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
+      "specSha256": "d6be6f17875124cfe1d37b88d254866923956e5770568347074ef9243607cb11",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
-      "markedAt": "2026-12-14T15:53:47Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:55Z",
       "files": [
+        "AGENT.md",
+        "AGENTS.md",
+        "internal/agentmd/injector.go",
+        "internal/agentmd/injector_test.go",
         "internal/cli/app.go",
+        "internal/cli/cmd_init.go",
         "internal/cli/cmd_mark.go",
         "internal/cli/cmd_prune.go",
         "internal/cli/cmd_sync.go",
@@ -220,6 +386,11 @@
         "test/integration/integration_test.go"
       ],
       "history": [
+        {
+          "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
+          "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
+          "markedAt": "2026-12-14T15:53:47Z"
+        },
         {
           "specSha256": "adeb7dbc8c694eb019ce3ca6e9220af74ba14156b73e6f03422336c981d1d830",
           "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
@@ -245,10 +416,12 @@
     {
       "specPath": "specs/07-v03-distribution.md",
       "kind": "file",
-      "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
+      "specSha256": "49e6be85be92535d4eb107d4eef8196116e90cccec13480be939851264ec7c1b",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "8e52ed8fe40aa2a85336b0d0448196ffaced7545",
-      "markedAt": "2026-12-14T20:22:50Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:55Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
@@ -265,6 +438,11 @@
         "packaging/pypi/scripts/build_wheels.py"
       ],
       "history": [
+        {
+          "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
+          "commitSha": "8e52ed8fe40aa2a85336b0d0448196ffaced7545",
+          "markedAt": "2026-12-14T20:22:50Z"
+        },
         {
           "specSha256": "ad8a0db1d6957c60b85a8d4cd0b1561d4bee42ca42630cdb71166c8610611dfa",
           "commitSha": "be5393fc53beefe098723919717cb93bfd32ca71",
@@ -310,12 +488,19 @@
     {
       "specPath": "specs/08-v04-workflow-ergonomics.md",
       "kind": "file",
-      "specSha256": "be3267c5b7a9f60488f82656ea8b5278f0bdadd0c19ffcbd62e3df23f33f6848",
+      "specSha256": "b007524e131ecdefea79cf1895e7735bd2a956062c87853b2c9c17aa927bf700",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
-      "markedAt": "2026-12-14T15:53:48Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:56Z",
       "files": [
+        "AGENT.md",
+        "AGENTS.md",
+        "internal/agentmd/injector.go",
+        "internal/agentmd/injector_test.go",
         "internal/cli/app.go",
+        "internal/cli/cmd_init.go",
         "internal/cli/cmd_mark.go",
         "internal/cli/cmd_prune.go",
         "internal/cli/cmd_sync.go",
@@ -335,6 +520,11 @@
       "history": [
         {
           "specSha256": "be3267c5b7a9f60488f82656ea8b5278f0bdadd0c19ffcbd62e3df23f33f6848",
+          "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
+          "markedAt": "2026-12-14T15:53:48Z"
+        },
+        {
+          "specSha256": "be3267c5b7a9f60488f82656ea8b5278f0bdadd0c19ffcbd62e3df23f33f6848",
           "commitSha": "f20bcb3a4b1e96b2f71f8c83c888e2164571a064",
           "markedAt": "2026-12-14T15:32:46Z"
         },
@@ -348,10 +538,12 @@
     {
       "specPath": "specs/09-v04-registry-publishing.md",
       "kind": "file",
-      "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
+      "specSha256": "f3765ea0676ac905c7a982e1fc3af5f599734475161550bf9f8773b563d9c3b5",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "8e52ed8fe40aa2a85336b0d0448196ffaced7545",
-      "markedAt": "2026-12-14T20:22:52Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:57Z",
       "files": [
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
@@ -371,6 +563,11 @@
         "packaging/**"
       ],
       "history": [
+        {
+          "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
+          "commitSha": "8e52ed8fe40aa2a85336b0d0448196ffaced7545",
+          "markedAt": "2026-12-14T20:22:52Z"
+        },
         {
           "specSha256": "82a17135a0368e18b6a34bb3c552d99dfeacc2c7a34639e43c439064b9f41b41",
           "commitSha": "be5393fc53beefe098723919717cb93bfd32ca71",
@@ -401,10 +598,12 @@
     {
       "specPath": "specs/10-v05-agents-md-guidelines.md",
       "kind": "file",
-      "specSha256": "64348837690286157106f8481c993d2b85fd18d7417beca009f9639b40953384",
+      "specSha256": "42bd8571f18917de0b1391d27931b38d7dc6cf288b3931c7d2e9dfaa4acfee0e",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
-      "markedAt": "2026-12-14T16:16:07Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:57Z",
       "files": [
         "AGENTS.md",
         "README.md",
@@ -426,6 +625,11 @@
       "history": [
         {
           "specSha256": "64348837690286157106f8481c993d2b85fd18d7417beca009f9639b40953384",
+          "commitSha": "25c086c616ea285868403d6953eb88ecfa7770fd",
+          "markedAt": "2026-12-14T16:16:07Z"
+        },
+        {
+          "specSha256": "64348837690286157106f8481c993d2b85fd18d7417beca009f9639b40953384",
           "commitSha": "0d53154fc9760a134ea0c668a83fa3bba0cab90c",
           "markedAt": "2026-12-14T15:53:45Z"
         }
@@ -434,11 +638,12 @@
     {
       "specPath": "specs/11-v06-community-onboarding-docs.md",
       "kind": "file",
-      "specSha256": "0d6e969598f161114d57176a3e0fcc0dbc37d127171fccaaadaff5439798c589",
-      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "specSha256": "2e8f88f38f348b92f1c961e2d9551826fb5ba0739b90b91f3859b5661d8f87d1",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "7b3b09b5177f92f678aa572aec8345138287af89",
-      "markedAt": "2026-12-14T21:32:27Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:58Z",
       "files": [
         ".github/ISSUE_TEMPLATE/bug_report.yml",
         ".github/ISSUE_TEMPLATE/config.yml",
@@ -451,17 +656,32 @@
         "SECURITY.md",
         "docs/quickstart.md",
         "test/integration/spec11_quickstart_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "0d6e969598f161114d57176a3e0fcc0dbc37d127171fccaaadaff5439798c589",
+          "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+          "commitSha": "7b3b09b5177f92f678aa572aec8345138287af89",
+          "markedAt": "2026-12-14T21:32:27Z"
+        }
       ]
     },
     {
       "specPath": "specs/12-v06-cli-dx-inspection.md",
       "kind": "file",
-      "specSha256": "a1e67ede55f83b916421e45759208229f954511ccad38ce68693378c9c9d43de",
-      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "specSha256": "c7cda2cc442436e67f93dc46c6d037c7a0f9bbba961a86877542f8a288207f14",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "09d6ebb88b88318fbf08a65c6314be768691f5bd",
-      "markedAt": "2026-12-14T21:26:13Z",
+      "commitSha": "f584f8c0fa9bbd032d650755899fa61dc30d6b41",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:59Z",
       "files": [
+        "CHANGELOG.md",
+        "README.md",
+        "assets/demo.svg",
+        "docs/how-it-works.md",
+        "docs/mcp.md",
+        "docs/quickstart.md",
         "internal/cli/app.go",
         "internal/cli/cmd_completion.go",
         "internal/cli/cmd_diff.go",
@@ -479,17 +699,30 @@
         "internal/gitx/objects.go",
         "internal/specs/inspect.go",
         "schemas/syspec.v1.schema.json",
+        "site/app.js",
+        "site/i18n.js",
+        "site/index.html",
+        "skills/git-syspec/SKILL.md",
         "test/integration/spec12_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "a1e67ede55f83b916421e45759208229f954511ccad38ce68693378c9c9d43de",
+          "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+          "commitSha": "09d6ebb88b88318fbf08a65c6314be768691f5bd",
+          "markedAt": "2026-12-14T21:26:13Z"
+        }
       ]
     },
     {
       "specPath": "specs/13-v06-agent-presets-skills.md",
       "kind": "file",
-      "specSha256": "725e802afb0cb8cad50ad5f21a1744bc791f66cbb14d12f42e3c885963db7871",
-      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "specSha256": "40b10fd06a957011811db7cbcde66cedb46a906b9682d38c18d151f7defc5fb8",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "6b1412d9f28f957c4c0c5a1e72cc369f56417946",
-      "markedAt": "2026-12-14T21:27:57Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:04:59Z",
       "files": [
         "docs/agents/README.md",
         "docs/agents/anti-loop-patterns.md",
@@ -502,29 +735,47 @@
         "internal/drift/analyzer.go",
         "skills/git-syspec/SKILL.md",
         "test/integration/spec13_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "725e802afb0cb8cad50ad5f21a1744bc791f66cbb14d12f42e3c885963db7871",
+          "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+          "commitSha": "6b1412d9f28f957c4c0c5a1e72cc369f56417946",
+          "markedAt": "2026-12-14T21:27:57Z"
+        }
       ]
     },
     {
       "specPath": "specs/14-v07-github-action-ci.md",
       "kind": "file",
-      "specSha256": "13bb15dd6e0ce5f11153e77c93759c4497b35d2ebc52285a0be276bc4853a35e",
-      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "specSha256": "b6d34e7372e631d5f4d6415ba86a12a8a5e6b9d6e18d164d6dd528f3be418334",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "7d359b26c8e41a91af718df9e6ba2197122e678b",
-      "markedAt": "2026-12-14T21:32:52Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:05:00Z",
       "files": [
         ".pre-commit-hooks.yaml",
         "docs/ci-cd.md"
+      ],
+      "history": [
+        {
+          "specSha256": "13bb15dd6e0ce5f11153e77c93759c4497b35d2ebc52285a0be276bc4853a35e",
+          "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+          "commitSha": "7d359b26c8e41a91af718df9e6ba2197122e678b",
+          "markedAt": "2026-12-14T21:32:52Z"
+        }
       ]
     },
     {
       "specPath": "specs/15-v07-examples-starter-templates.md",
       "kind": "file",
-      "specSha256": "9a2423ef598640fc623e7a508f5ca4809a4abc89589f6dff8350f982c10c48c2",
-      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "specSha256": "d6c3b96393ac7fabe5bb4e70d05b605b837fd194e5d726e044a8b0e4239cef66",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
       "commitSha": "02a41b29dc742681e2803a117e1ac508f441ca63",
-      "markedAt": "2026-12-14T21:34:56Z",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:05:00Z",
       "files": [
         "examples/01-embedded-quickstart/README.md",
         "examples/01-embedded-quickstart/run.sh",
@@ -536,18 +787,32 @@
         "examples/04-api-refactoring-propose/run.sh",
         "examples/README.md",
         "test/integration/spec15_examples_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "9a2423ef598640fc623e7a508f5ca4809a4abc89589f6dff8350f982c10c48c2",
+          "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+          "commitSha": "02a41b29dc742681e2803a117e1ac508f441ca63",
+          "markedAt": "2026-12-14T21:34:56Z"
+        }
       ]
     },
     {
       "specPath": "specs/16-v08-mcp-server.md",
       "kind": "file",
-      "specSha256": "aa675041eec453dc2168a746eec04316e66c12efe27be780f66fae1ae347c28f",
-      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "specSha256": "fe234a78be414f4e1963d3e11cde6277fea8f60dc1314284c04fc52d35580f90",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "8ac11986573ad81056d74647bbd1d2c8540a8af4",
-      "markedAt": "2026-12-14T21:30:53Z",
+      "commitSha": "f584f8c0fa9bbd032d650755899fa61dc30d6b41",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:05:01Z",
       "files": [
+        "CHANGELOG.md",
+        "README.md",
+        "assets/demo.svg",
+        "docs/how-it-works.md",
         "docs/mcp.md",
+        "docs/quickstart.md",
         "internal/cli/app.go",
         "internal/cli/cmd_completion.go",
         "internal/cli/cmd_mark.go",
@@ -558,34 +823,71 @@
         "internal/drift/ops.go",
         "internal/mcp/server.go",
         "internal/mcp/server_test.go",
+        "site/app.js",
+        "site/i18n.js",
+        "site/index.html",
+        "skills/git-syspec/SKILL.md",
         "test/integration/spec16_mcp_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "aa675041eec453dc2168a746eec04316e66c12efe27be780f66fae1ae347c28f",
+          "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+          "commitSha": "8ac11986573ad81056d74647bbd1d2c8540a8af4",
+          "markedAt": "2026-12-14T21:30:53Z"
+        }
       ]
     },
     {
       "specPath": "specs/17-v08-human-first-docs-comparisons.md",
       "kind": "file",
-      "specSha256": "52fd923fb641d87d0ef439dd44b8d6709058dedded672c5e4b0ffc1cabc1172a",
-      "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+      "specSha256": "59554b3b3058debfc368539a4afc427ddd0792dc2ddd4d207d8da13c7c223354",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "2536924b9a337c050b49dbda259aa5c164e08b51",
-      "markedAt": "2026-12-14T21:36:20Z",
+      "commitSha": "f584f8c0fa9bbd032d650755899fa61dc30d6b41",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:05:01Z",
       "files": [
+        "CHANGELOG.md",
         "README.md",
+        "assets/demo.svg",
         "docs/adoption-guide.md",
         "docs/comparisons.md",
         "docs/edge-cases.md",
         "docs/how-it-works.md",
+        "docs/mcp.md",
+        "docs/quickstart.md",
+        "site/app.js",
+        "site/i18n.js",
+        "site/index.html",
+        "skills/git-syspec/SKILL.md",
         "test/integration/spec17_docs_links_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "52fd923fb641d87d0ef439dd44b8d6709058dedded672c5e4b0ffc1cabc1172a",
+          "specCommitSha": "dd665e68f6aabd82b092daab70bd661eb56c0c1b",
+          "commitSha": "2536924b9a337c050b49dbda259aa5c164e08b51",
+          "markedAt": "2026-12-14T21:36:20Z"
+        }
       ]
     },
     {
       "specPath": "specs/19-v06-spec-lifecycle-discovery.md",
       "kind": "file",
-      "specSha256": "dc95883d67f98fc0347003641bffd054fcda68ac29ba61cb4378b7136384d0f5",
+      "specSha256": "89925ec7b2cd39d94e41345acd8bd1760f759c8e318a5f22049b661ca40d320b",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
       "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
-      "commitSha": "ee9473e1a6d480f4daed6606869ff102040e5a2b",
-      "markedAt": "2026-12-14T21:21:31Z",
+      "commitSha": "f584f8c0fa9bbd032d650755899fa61dc30d6b41",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:05:02Z",
       "files": [
+        "CHANGELOG.md",
+        "README.md",
+        "assets/demo.svg",
+        "docs/how-it-works.md",
+        "docs/mcp.md",
+        "docs/quickstart.md",
         "internal/agentmd/injector.go",
         "internal/cli/app.go",
         "internal/cli/cmd_drift.go",
@@ -602,8 +904,44 @@
         "internal/security/security_test.go",
         "internal/specs/index.go",
         "internal/specs/remote.go",
+        "site/app.js",
+        "site/i18n.js",
+        "site/index.html",
+        "skills/git-syspec/SKILL.md",
         "test/integration/integration_test.go",
         "test/integration/spec19_test.go"
+      ],
+      "history": [
+        {
+          "specSha256": "dc95883d67f98fc0347003641bffd054fcda68ac29ba61cb4378b7136384d0f5",
+          "commitSha": "ee9473e1a6d480f4daed6606869ff102040e5a2b",
+          "markedAt": "2026-12-14T21:21:31Z"
+        }
+      ]
+    },
+    {
+      "specPath": "specs/20-v07-branch-ux-viewer.md",
+      "kind": "file",
+      "specSha256": "5160e47ea7a79752448d5bd05012f04edba5be1e916de787db1d5a5b9de32619",
+      "specCommitSha": "b46ab83b456e40015208625323ec122eae145877",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "f584f8c0fa9bbd032d650755899fa61dc30d6b41",
+      "branch": "main",
+      "markedAt": "2026-12-16T16:05:03Z",
+      "files": [
+        "internal/cli/cmd_view.go",
+        "internal/config/resolve.go",
+        "internal/drift/analyzer.go",
+        "internal/drift/ops.go",
+        "internal/specs/meta.go",
+        "internal/viewer/assets/index.html",
+        "internal/viewer/browser.go",
+        "internal/viewer/server.go",
+        "schemas/syspec.v1.schema.json",
+        "site/index.html"
+      ],
+      "watchedFiles": [
+        "internal/viewer/**"
       ]
     }
   ]
