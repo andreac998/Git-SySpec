@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
   "baseBranch": "main",
+  "repoScope": "this-repo",
   "specs": {
     "mode": "remote",
     "url": "https://github.com/andreac998/Git-SySpec-specs.git",
     "pinnedRef": "main",
-    "resolvedCommit": "b46ab83b456e40015208625323ec122eae145877",
+    "resolvedCommit": "b6b51d379e28e9a61ccbd45060e6ef1336e002e8",
     "specRoots": [
       "specs/**/*.md"
     ],
@@ -942,6 +943,32 @@
       ],
       "watchedFiles": [
         "internal/viewer/**"
+      ]
+    },
+    {
+      "specPath": "specs/21-v08-rationalization.md",
+      "kind": "file",
+      "specSha256": "05cb7abc18f68ba3c8d981bdf0d9e01a4b0633e7fe6970ab689f1b6453d1c624",
+      "specCommitSha": "b6b51d379e28e9a61ccbd45060e6ef1336e002e8",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "d4fc230ab61f3a4e82b6fc6a907e882fda64bdda",
+      "branch": "main",
+      "markedAt": "2026-12-16T17:03:18Z",
+      "files": [
+        "internal/agentmd/injector.go",
+        "internal/agentmd/presets.go",
+        "internal/cli/app.go",
+        "internal/cli/cmd_completion.go",
+        "internal/cli/cmd_drift.go",
+        "internal/cli/cmd_init.go",
+        "internal/cli/cmd_propose.go",
+        "internal/cli/formats.go",
+        "internal/cli/help.go",
+        "internal/cli/human.go",
+        "internal/cli/output.go",
+        "internal/mcp/server.go",
+        "internal/propose/engine.go",
+        "test/integration/spec21_rationalization_test.go"
       ]
     }
   ]
