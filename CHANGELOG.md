@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-16
+
+### Changed
+- Upgraded `golang.org/x/text` from `v0.21.0` to `v0.45.0` and Go module directive to `go 1.26.0` (#4).
+- Upgraded GitHub Actions workflow dependencies: `actions/checkout@v7` (#6), `actions/setup-go@v7` (#3), `actions/setup-node@v7` (#1), `actions/upload-artifact@v7` (#5), and `goreleaser/goreleaser-action@v7` (#2).
+
 ## [0.7.0] - 2026-12-16
 
 ### Added
