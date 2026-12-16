@@ -59,7 +59,7 @@ window.SYSPEC_I18N = {
       '<strong>Smarter AI agents:</strong> Built-in <code>git syspec mcp</code> server, shared <code>AGENTS.md</code> rules, and open-proposal tracking prevent duplicate work across sessions.',
       '<strong>Live spec overview:</strong> Automatic file discovery (<code>specs/**/*.md</code>) shows every spec as <code>ALIGNED</code>, <code>BUILDING</code>, <code>UNKNOWN</code>, or <code>SPEC_DRIFT</code>.',
       '<strong>No submodules, same hash everywhere:</strong> Reads specs directly from a local Git cache with normalized SHA-256 hashes that match across Windows, macOS, and Linux.',
-      '<strong>One-command inspection:</strong> Run <code>git syspec show</code> or <code>git syspec diff</code> to read specs and exact changes without leaving your code repo.'
+      '<strong>One-command inspection &amp; offline viewer:</strong> Run <code>git syspec view</code> to browse specs in your browser, or <code>show</code>/<code>diff</code> in the terminal without leaving your code repo.'
     ],
     lifeKicker: 'Spec Lifecycle',
     lifeTitle: 'Every specification, always accounted for.',
@@ -101,7 +101,7 @@ window.SYSPEC_I18N = {
     ecoKicker: 'Ecosystem',
     ecoTitle: 'Built and kept in sync with <code>git-syspec</code> itself.',
     eco0Tag: 'Core CLI + MCP',
-    eco0Desc: 'Single static Go binary with drift checks, inline spec diffs, <code>doctor</code> diagnostics, team <code>start</code> claiming, and a built-in MCP server.',
+    eco0Desc: 'Single static Go binary with drift checks, built-in offline Spec Viewer (<code>view</code>), branch tracking, inline diffs, <code>doctor</code>, and MCP server.',
     eco0Link: 'Explore repo →',
     eco1Tag: 'GitHub Action @v1',
     eco1Desc: 'Checksum-verified binary installer, auto-updating PR comments, Job Summaries, inline annotations, and private spec repo auth.',
@@ -183,7 +183,7 @@ window.SYSPEC_I18N = {
       '<strong>Agenti AI sempre aggiornati:</strong> server <code>git syspec mcp</code> integrato, regole condivise in <code>AGENTS.md</code> e tracciamento delle proposte aperte per evitare duplicati.',
       '<strong>Quadro completo in tempo reale:</strong> il rilevamento automatico (<code>specs/**/*.md</code>) mostra ogni specifica come <code>ALIGNED</code>, <code>BUILDING</code>, <code>UNKNOWN</code> o <code>SPEC_DRIFT</code>.',
       '<strong>Senza submodule, stesso hash ovunque:</strong> legge le specifiche dalla cache Git locale con hash SHA-256 normalizzati identici su Windows, macOS e Linux.',
-      '<strong>Ispezione in un comando:</strong> usa <code>git syspec show</code> e <code>git syspec diff</code> per leggere le specifiche e le differenze esatte senza uscire dal repo codice.'
+      '<strong>Ispezione in un comando e viewer offline:</strong> lancia <code>git syspec view</code> per leggere e filtrare le specifiche nel browser, oppure <code>show</code> e <code>diff</code> da terminale senza uscire dal repo.'
     ],
     lifeKicker: 'Ciclo di Vita',
     lifeTitle: 'Ogni specifica sempre sotto controllo.',
@@ -225,7 +225,7 @@ window.SYSPEC_I18N = {
     ecoKicker: 'Ecosistema',
     ecoTitle: 'Costruito e mantenuto allineato con <code>git-syspec</code> stesso.',
     eco0Tag: 'CLI Core + MCP',
-    eco0Desc: 'Singolo binario statico Go con controllo drift, diff inline delle specifiche, diagnostica <code>doctor</code>, coordinamento <code>start</code> e server MCP integrato.',
+    eco0Desc: 'Singolo binario statico Go con controllo drift, Spec Viewer locale offline (<code>view</code>), tracciamento branch, diff inline, <code>doctor</code> e server MCP.',
     eco0Link: 'Esplora repo →',
     eco1Tag: 'GitHub Action @v1',
     eco1Desc: 'Installazione verificata tramite checksum, commenti PR aggiornati automaticamente, Job Summary, annotazioni inline e supporto per repo privati.',
@@ -307,7 +307,7 @@ window.SYSPEC_I18N = {
       '<strong>Agents IA mieux guidés :</strong> serveur <code>git syspec mcp</code> intégré, règles partagées <code>AGENTS.md</code> et suivi des propositions ouvertes pour éviter les doublons.',
       '<strong>Vue d’ensemble en direct :</strong> la découverte automatique (<code>specs/**/*.md</code>) affiche chaque spec en <code>ALIGNED</code>, <code>BUILDING</code>, <code>UNKNOWN</code> ou <code>SPEC_DRIFT</code>.',
       '<strong>Sans sous-module, même hash partout :</strong> lit les specs depuis un cache Git local avec un SHA-256 normalisé identique sur Windows, macOS et Linux.',
-      '<strong>Inspection en 1 commande :</strong> lancez <code>git syspec show</code> ou <code>git syspec diff</code> pour lire les specs et les changements exacts sans quitter votre dépôt.'
+      '<strong>Inspection et viewer hors ligne :</strong> lancez <code>git syspec view</code> pour parcourir les specs dans le navigateur, ou <code>show</code>/<code>diff</code> sans quitter votre dépôt.'
     ],
     lifeKicker: 'Cycle de vie',
     lifeTitle: 'Chaque spécification est suivie automatiquement.',
@@ -349,7 +349,7 @@ window.SYSPEC_I18N = {
     ecoKicker: 'Écosystème',
     ecoTitle: 'Construit et synchronisé avec <code>git-syspec</code> lui-même.',
     eco0Tag: 'CLI Core + MCP',
-    eco0Desc: 'Binaire Go statique unique avec détection de dérive, diffs inline, diagnostic <code>doctor</code>, coordination <code>start</code> et serveur MCP intégré.',
+    eco0Desc: 'Binaire Go statique unique avec détection de dérive, Spec Viewer local hors ligne (<code>view</code>), suivi des branches, diffs inline, <code>doctor</code> et serveur MCP.',
     eco0Link: 'Explorer le dépôt →',
     eco1Tag: 'GitHub Action @v1',
     eco1Desc: 'Installation vérifiée par empreinte, commentaires PR mis à jour automatiquement, Job Summaries, annotations inline et accès aux dépôts privés.',
@@ -431,7 +431,7 @@ window.SYSPEC_I18N = {
       '<strong>Klügere KI-Agenten:</strong> Integrierter <code>git syspec mcp</code>-Server, gemeinsame <code>AGENTS.md</code>-Regeln und Tracking offener Vorschläge verhindern Doppelarbeit.',
       '<strong>Live-Überblick:</strong> Automatische Dateierkennung (<code>specs/**/*.md</code>) zeigt jede Spec als <code>ALIGNED</code>, <code>BUILDING</code>, <code>UNKNOWN</code> oder <code>SPEC_DRIFT</code>.',
       '<strong>Ohne Submodules, gleicher Hash überall:</strong> Liest Specs direkt aus einem lokalen Git-Cache mit normalisiertem SHA-256 über Windows, macOS und Linux.',
-      '<strong>Prüfung mit einem Befehl:</strong> Mit <code>git syspec show</code> und <code>git syspec diff</code> siehst du Specs und Änderungen direkt im Code-Repo.'
+      '<strong>Prüfung &amp; Offline-Viewer:</strong> Öffne Specs im Browser mit <code>git syspec view</code> oder prüfe Änderungen direkt per <code>show</code> und <code>diff</code> im Code-Repo.'
     ],
     lifeKicker: 'Spec-Lebenszyklus',
     lifeTitle: 'Jede Spezifikation jederzeit im Blick.',
@@ -473,7 +473,7 @@ window.SYSPEC_I18N = {
     ecoKicker: 'Ökosystem',
     ecoTitle: 'Entwickelt und synchron gehalten mit <code>git-syspec</code> selbst.',
     eco0Tag: 'Core CLI + MCP',
-    eco0Desc: 'Einzelne statische Go-Binary mit Drift-Prüfung, Inline-Diffs, <code>doctor</code>-Diagnose, Team-Koordination (<code>start</code>) und integriertem MCP-Server.',
+    eco0Desc: 'Einzelne statische Go-Binary mit Drift-Prüfung, lokalem Offline-Spec-Viewer (<code>view</code>), Branch-Tracking, Inline-Diffs, <code>doctor</code> und MCP-Server.',
     eco0Link: 'Repo ansehen →',
     eco1Tag: 'GitHub Action @v1',
     eco1Desc: 'Prüfsummen-gesicherter Installer, automatisch aktualisierte PR-Kommentare, Job Summaries, Inline-Annotationen und Private-Repo-Auth.',
@@ -555,7 +555,7 @@ window.SYSPEC_I18N = {
       '<strong>Agentes IA más precisos:</strong> servidor <code>git syspec mcp</code> integrado, reglas compartidas en <code>AGENTS.md</code> y seguimiento de propuestas abiertas para evitar duplicados.',
       '<strong>Vista en tiempo real:</strong> el descubrimiento automático (<code>specs/**/*.md</code>) muestra cada spec como <code>ALIGNED</code>, <code>BUILDING</code>, <code>UNKNOWN</code> o <code>SPEC_DRIFT</code>.',
       '<strong>Sin submódulos, mismo hash siempre:</strong> lee las specs desde una caché Git local con hashes SHA-256 normalizados idénticos en Windows, macOS y Linux.',
-      '<strong>Inspección en 1 comando:</strong> ejecuta <code>git syspec show</code> o <code>git syspec diff</code> para ver las specs y sus cambios exactos sin salir de tu repo.'
+      '<strong>Inspección y visor local sin conexión:</strong> ejecuta <code>git syspec view</code> para navegar las specs en tu navegador, o <code>show</code>/<code>diff</code> sin salir de tu repo.'
     ],
     lifeKicker: 'Ciclo de Vida',
     lifeTitle: 'Cada especificación siempre bajo control.',
@@ -597,7 +597,7 @@ window.SYSPEC_I18N = {
     ecoKicker: 'Ecosistema',
     ecoTitle: 'Construido y sincronizado con <code>git-syspec</code> mismo.',
     eco0Tag: 'CLI Core + MCP',
-    eco0Desc: 'Binario estático único en Go con detección de deriva, diffs inline, diagnóstico <code>doctor</code>, coordinación <code>start</code> y servidor MCP integrado.',
+    eco0Desc: 'Binario estático único en Go con detección de deriva, Spec Viewer local offline (<code>view</code>), seguimiento de ramas, diffs inline, <code>doctor</code> y servidor MCP.',
     eco0Link: 'Explorar repo →',
     eco1Tag: 'GitHub Action @v1',
     eco1Desc: 'Instalador verificado por checksum, comentarios PR actualizados automáticamente, Job Summaries, anotaciones inline y soporte para repos privados.',
@@ -679,7 +679,7 @@ window.SYSPEC_I18N = {
       '<strong>Точная работа ИИ-агентов:</strong> встроенный <code>git syspec mcp</code>, общие правила <code>AGENTS.md</code> и учёт открытых предложений исключают дубликаты.',
       '<strong>Живой обзор спеков:</strong> автообнаружение файлов (<code>specs/**/*.md</code>) показывает каждый спек как <code>ALIGNED</code>, <code>BUILDING</code>, <code>UNKNOWN</code> или <code>SPEC_DRIFT</code>.',
       '<strong>Без submodules, единый хэш везде:</strong> читает спеки из локального Git-кэша с нормализованным SHA-256 для Windows, macOS и Linux.',
-      '<strong>Инспекция одной командой:</strong> запускайте <code>git syspec show</code> и <code>git syspec diff</code>, чтобы смотреть спеки и точные изменения прямо в репо кода.'
+      '<strong>Инспекция и офлайн-просмотрщик:</strong> открывайте спеки в браузере командой <code>git syspec view</code> или смотрите диффы через <code>show</code>/<code>diff</code> прямо в репо кода.'
     ],
     lifeKicker: 'Жизненный цикл',
     lifeTitle: 'Каждая спецификация под контролем.',
@@ -721,7 +721,7 @@ window.SYSPEC_I18N = {
     ecoKicker: 'Экосистема',
     ecoTitle: 'Создано и синхронизируется с помощью самого <code>git-syspec</code>.',
     eco0Tag: 'Core CLI + MCP',
-    eco0Desc: 'Один статический бинарник Go: проверка дрейфа, inline-diff, диагностика <code>doctor</code>, координация <code>start</code> и встроенный MCP-сервер.',
+    eco0Desc: 'Один статический бинарник Go: проверка дрейфа, локальный офлайн Spec Viewer (<code>view</code>), учёт веток, inline-diff, <code>doctor</code> и MCP-сервер.',
     eco0Link: 'Открыть репо →',
     eco1Tag: 'GitHub Action @v1',
     eco1Desc: 'Установка с проверкой контрольной суммы, автообновляемые комментарии PR, Job Summary, inline-аннотации и доступ к приватным спекам.',
@@ -803,7 +803,7 @@ window.SYSPEC_I18N = {
       '<strong>更聪明的 AI 代理：</strong>内置 <code>git syspec mcp</code> 服务器、共享 <code>AGENTS.md</code> 规则与未合并提案追踪，避免跨会话重复工作。',
       '<strong>实时规范总览：</strong>自动发现规范文件（<code>specs/**/*.md</code>），清晰展示 <code>ALIGNED</code>、<code>BUILDING</code>、<code>UNKNOWN</code> 与 <code>SPEC_DRIFT</code>。',
       '<strong>免子模块、全平台一致：</strong>从本地 Git 缓存直读规范，标准化 SHA-256 在 Windows、macOS 和 Linux 上完全一致。',
-      '<strong>单命令查看差异：</strong>无需离开代码仓库，运行 <code>git syspec show</code> 或 <code>git syspec diff</code> 即可查看规范内容与精确变更。'
+      '<strong>单命令查看与离线浏览器：</strong>运行 <code>git syspec view</code> 在浏览器中离线阅读与筛选规范，或在终端使用 <code>show</code> 与 <code>diff</code> 查看精确变更。'
     ],
     lifeKicker: '规范生命周期',
     lifeTitle: '每一份规范都有清晰状态。',
@@ -845,7 +845,7 @@ window.SYSPEC_I18N = {
     ecoKicker: '生态项目',
     ecoTitle: '整个生态本身也由 <code>git-syspec</code> 保持同步。',
     eco0Tag: '核心 CLI + MCP',
-    eco0Desc: '单静态 Go 二进制，内置漂移检查、规范差异查看、<code>doctor</code> 诊断、团队 <code>start</code> 认领与 MCP 服务器。',
+    eco0Desc: '单静态 Go 二进制，内置漂移检查、离线本地 Spec Viewer（<code>view</code>）、分支追踪、规范差异、<code>doctor</code> 诊断与 MCP 服务器。',
     eco0Link: '查看仓库 →',
     eco1Tag: 'GitHub Action @v1',
     eco1Desc: '带校验和验证的安装器、自动更新的 PR 评论、Job Summary、行内注解及私有规范仓库认证。',
@@ -927,7 +927,7 @@ window.SYSPEC_I18N = {
       '<strong>賢い AI エージェント連携：</strong>内蔵 <code>git syspec mcp</code>、共有 <code>AGENTS.md</code>、未マージ提案の追跡で重複作業を防止。',
       '<strong>リアルタイム一覧：</strong>ファイル自動検出（<code>specs/**/*.md</code>）で <code>ALIGNED</code>・<code>BUILDING</code>・<code>UNKNOWN</code>・<code>SPEC_DRIFT</code> を一目で把握。',
       '<strong>Submodule 不要・全 OS 同一ハッシュ：</strong>ローカル Git キャッシュから直接読み取り、正規化 SHA-256 で Windows・macOS・Linux すべて一致。',
-      '<strong>1コマンドで詳細確認：</strong>コードリポジトリのまま <code>git syspec show</code> と <code>git syspec diff</code> で仕様内容と正確な差分を確認。'
+      '<strong>1コマンド確認＆オフラインビューア：</strong><code>git syspec view</code> でブラウザから仕様書を閲覧・検索、<code>show</code> / <code>diff</code> でターミナルから即差分確認。'
     ],
     lifeKicker: '仕様ライフサイクル',
     lifeTitle: 'すべての仕様を漏れなく把握。',
@@ -969,7 +969,7 @@ window.SYSPEC_I18N = {
     ecoKicker: 'エコシステム',
     ecoTitle: 'エコシステム自体も <code>git-syspec</code> で同期管理。',
     eco0Tag: 'コア CLI + MCP',
-    eco0Desc: 'ドリフト検知・仕様差分表示・<code>doctor</code> 診断・チーム向け <code>start</code>・内蔵 MCP サーバーを備えた単一静的 Go バイナリ。',
+    eco0Desc: 'ドリフト検知・ローカルオフライン Spec Viewer（<code>view</code>）・ブランチ追跡・差分表示・<code>doctor</code>・MCP サーバーを備えた単一静的 Go バイナリ。',
     eco0Link: 'リポジトリを見る →',
     eco1Tag: 'GitHub Action @v1',
     eco1Desc: 'チェックサム検証付きインストーラー、自動更新 PR コメント、Job Summary、インライン注釈、プライベート仕様リポジトリ認証。',

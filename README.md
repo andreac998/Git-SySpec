@@ -35,7 +35,7 @@
 ## Why `git-syspec`
 
 - **Instant visibility over every spec:** Auto-discover specs via globs (`specs/**/*.md`) and see at a glance which specs are `ALIGNED`, `BUILDING` (claimed by a teammate via `git syspec start`), `UNKNOWN` (not started yet), or `SPEC_DRIFT` (changed upstream).
-- **Zero-checkout `1:N` inspection:** Read (`git syspec show`) and diff (`git syspec diff`) specifications directly from a shared bare Git cache without submodules or dirty trees.
+- **Zero-checkout `1:N` inspection & offline Spec Viewer:** Read (`git syspec show`), diff (`git syspec diff`), or browse specs in your browser (`git syspec view`, 100% local `127.0.0.1`, read-only, zero dependencies) directly from the shared bare cache without cloning or checking out the specs repo.
 - **Built for humans, CI, and AI agents:** Colored TTY output, strict `--json`, `--format markdown|github` PR gates (`exit code 2`), multi-agent presets (`AGENTS.md`, `CLAUDE.md`, Copilot, Cursor, Windsurf), portable [SKILL.md](skills/git-syspec/SKILL.md), and a zero-dependency native MCP server (`git syspec mcp`).
 - **Deterministic & secure by construction:** Cross-OS canonical streaming SHA-256 (`CRLF`/`LF`, UTF-8 BOM, Unicode NFC), atomic `.syspec.json` writes with PID+UTC locks, `GIT_TERMINAL_PROMPT=0`, and zero credentials in URLs.
 
@@ -51,15 +51,15 @@ git syspec init --mode embedded --embedded-dir .specs --specs "specs/**/*.md"
 mkdir -p .specs/specs && printf '# Greeting\nPrint Hello, World!\n' > .specs/specs/greeting.md
 git -C .specs add specs/greeting.md && git -C .specs commit -m "docs: add greeting spec"
 
-# 3. Inspect status (UNKNOWN), optionally claim work (BUILDING), implement, commit code, then mark aligned
+# 3. Inspect status (UNKNOWN), optionally browse in Spec Viewer or claim work (BUILDING), implement, commit code, then mark aligned
 git syspec drift
-git syspec start --spec specs/greeting.md --stage
+git syspec start greeting --commit-config
 # ... implement code & commit code first ...
-git syspec mark --spec specs/greeting.md --commit HEAD --files-mode merge --stage
-git commit -m "chore(syspec): mark greeting spec aligned"
+git syspec mark greeting --files-mode merge --commit-config
 
-# 4. Verify zero drift (exit code 0)
+# 4. Verify zero drift (exit code 0) or browse specs in your browser
 git syspec drift --fail-on-drift
+git syspec view
 ```
 
 ## Installation
@@ -87,9 +87,10 @@ git syspec doctor
 | :--- | :--- |
 | `git syspec init` | Configure `remote`/`embedded` specs, glob `specRoots`, and `--agent-preset` files |
 | `git syspec drift` | List all specs (`ALIGNED`, `BUILDING`, `UNKNOWN`, `SPEC_DRIFT`), `openProposals`, `--format markdown\|github` |
-| `git syspec start` | Claim a spec as `BUILDING` (`--assignee`, `--branch`, `--note`) or release with `--cancel` |
-| `git syspec show` / `diff` | Read canonical spec content or unified diff against the marked revision zero-checkout |
-| `git syspec mark` | Bind a spec to a code commit (`--files-mode merge --stage`), clearing `BUILDING` |
+| `git syspec start` | Claim a spec as `BUILDING` (`--assignee`, `--branch`, `--note`, `--commit-config`) or release with `--cancel` |
+| `git syspec show` / `diff` | Read canonical spec content (`--file` for dir specs) or unified diff against the marked revision zero-checkout |
+| `git syspec view` | Open the built-in local offline read-only Spec Viewer (`127.0.0.1`, supports standalone `--remote <url>`) |
+| `git syspec mark` | Bind one or more specs (`--all-building`, default `HEAD`, auto-tracked `branch`, `--commit-config`), clearing `BUILDING` |
 | `git syspec propose` | Create an isolated spec proposal branch + `.patch` (optional `--new --push --create-pr`) |
 | `git syspec sync` / `prune` | Advance `resolvedCommit` and clean up merged local proposal artifacts |
 | `git syspec doctor` | Diagnose Git version, PATH, `.syspec.json`, locks, agent markers, and remote access |

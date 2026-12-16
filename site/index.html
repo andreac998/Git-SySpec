@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -26,7 +26,7 @@
       <a class="brand" href="#">
         <img src="favicon.svg" alt="" width="26" height="26" />
         <span class="brand-name">git-syspec</span>
-        <span class="version-pill">v0.6.0</span>
+        <span class="version-pill">v0.7.0</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#compare" data-i18n="navWhy">Why</a>
@@ -214,7 +214,7 @@
               <text x="16" y="88" class="svg-sub" data-i18n="svgEngineSub">Direct Git · No submodules</text>
               <line x1="16" y1="104" x2="228" y2="104" stroke="#26303d" />
               <text x="16" y="128" class="svg-mono cyan">git syspec drift --json</text>
-              <text x="16" y="150" class="svg-mono cyan">git syspec show / diff</text>
+              <text x="16" y="150" class="svg-mono cyan">git syspec view / diff</text>
               <text x="16" y="172" class="svg-mono cyan">git syspec start / mark</text>
               <text x="16" y="192" class="svg-mono amber">git syspec mcp (stdio)</text>
             </g>
@@ -284,7 +284,7 @@
               <li><strong>Smarter AI agents:</strong> Built-in <code>git syspec mcp</code> server, shared <code>AGENTS.md</code> rules, and open-proposal tracking prevent duplicate work across sessions.</li>
               <li><strong>Live spec overview:</strong> Automatic file discovery (<code>specs/**/*.md</code>) shows every spec as <code>ALIGNED</code>, <code>BUILDING</code>, <code>UNKNOWN</code>, or <code>SPEC_DRIFT</code>.</li>
               <li><strong>No submodules, same hash everywhere:</strong> Reads specs directly from a local Git cache with normalized SHA-256 hashes that match across Windows, macOS, and Linux.</li>
-              <li><strong>One-command inspection:</strong> Run <code>git syspec show</code> or <code>git syspec diff</code> to read specs and exact changes without leaving your code repo.</li>
+              <li><strong>One-command inspection &amp; offline viewer:</strong> Run <code>git syspec view</code> to browse specs in your browser, or <code>show</code>/<code>diff</code> in the terminal without leaving your code repo.</li>
             </ul>
           </article>
         </div>
@@ -403,7 +403,7 @@
           <a class="eco-card" href="https://github.com/andreac998/Git-SySpec" target="_blank" rel="noopener">
             <span class="eco-tag blue" data-i18n="eco0Tag">Core CLI + MCP</span>
             <h3>andreac998/Git-SySpec</h3>
-            <p data-i18n-html="eco0Desc">Single static Go binary with drift checks, inline spec diffs, <code>doctor</code> diagnostics, team <code>start</code> claiming, and a built-in MCP server.</p>
+            <p data-i18n-html="eco0Desc">Single static Go binary with drift checks, built-in offline Spec Viewer (<code>view</code>), branch tracking, inline diffs, <code>doctor</code>, and MCP server.</p>
             <span class="eco-link" data-i18n="eco0Link">Explore repo →</span>
           </a>
           <a class="eco-card" href="https://github.com/andreac998/git-syspec-action" target="_blank" rel="noopener">
@@ -458,7 +458,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="i18n.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

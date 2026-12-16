@@ -18,11 +18,11 @@ git syspec mcp [--repo <dir>] [--read-only] [--timeout <sec>]
 | Tool | Mode | Purpose |
 | :--- | :--- | :--- |
 | `syspec_drift` | Read-only | Inspect status (`ALIGNED`, `UNKNOWN`, `BUILDING`, `SPEC_DRIFT`), `openProposals`, and warnings |
-| `syspec_show` | Read-only | Read canonical spec content or directory manifest zero-checkout |
+| `syspec_show` | Read-only | Read canonical spec content, directory manifest, or individual directory `file` zero-checkout |
 | `syspec_diff` | Read-only | Unified diff between marked and current/upstream spec revision |
 | `syspec_doctor` | Read-only | Run environment and repository health diagnostics |
 | `syspec_start` | Mutation | Claim a spec as `BUILDING` or release with `cancel: true` |
-| `syspec_mark` | Mutation | Bind a spec to a commit (defaults to `filesMode: "merge"`) |
+| `syspec_mark` | Mutation | Bind a spec to a commit (defaults to `HEAD`, auto-detected `branch`, `filesMode: "merge"`, optional `commitConfig`) |
 | `syspec_propose` | Mutation | Create an isolated proposal branch + patch (optional `push` / `createPr`) |
 | `syspec_sync` | Mutation | Advance `resolvedCommit` with optional `ref`, `stage`, and `prune` |
 

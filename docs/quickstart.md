@@ -15,14 +15,14 @@ Expected JSON output:
 ```json
 {
   "schemaVersion": 1,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "command": "version",
   "ok": true,
   "exitCode": 0,
   "data": {
     "license": "MIT",
     "name": "git-syspec",
-    "version": "0.6.0"
+    "version": "0.7.0"
   }
 }
 ```
@@ -97,9 +97,10 @@ Or machine-readable JSON:
 git syspec drift --json
 ```
 
-Optional: claim the specification while working in a team so others see `BUILDING`:
+Optional: browse specs in the built-in local viewer or claim the specification while working in a team so others see `BUILDING`:
 ```bash
-git syspec start --spec specs/greeting.md --note "Implementing greeting" --stage
+git syspec view
+git syspec start greeting --note "Implementing greeting" --commit-config
 ```
 
 ## Step 5 — Implement Code, Commit Code First, Then `mark`
@@ -118,14 +119,13 @@ git add main.go
 git commit -m "feat: implement greeting spec"
 ```
 
-Now bind the specification to that commit and commit `.syspec.json` separately:
+Now bind the specification to that commit (defaults to `--commit HEAD` and auto-records the current branch) and commit `.syspec.json` separately:
 
 ```bash
-git syspec mark --spec specs/greeting.md --commit HEAD --files-mode merge --stage
-git commit -m "chore(syspec): mark greeting spec aligned"
+git syspec mark greeting --files-mode merge --commit-config
 ```
 
-*(Never combine code changes and `.syspec.json` into the same commit, and never `git commit --amend` a commit already marked in `.syspec.json`.)*
+*(Equivalently, run `git syspec mark --spec specs/greeting.md --commit HEAD --files-mode merge --stage` followed by `git commit -m "chore(syspec): mark greeting spec aligned"`. Never combine code changes and `.syspec.json` into the same commit, and never `git commit --amend` a commit already marked in `.syspec.json`.)*
 
 ## Step 6 — Verify Zero Drift (`ALIGNED`)
 
@@ -136,7 +136,7 @@ git syspec drift --fail-on-drift
 Expected output (exit code `0`):
 ```text
 SPEC PATH          STATUS     COMMIT      SIGNALS / DETAILS
-specs/greeting.md  ✓ ALIGNED  <short-sha> -
+specs/greeting.md  ✓ ALIGNED  <short-sha> branch main
 ```
 
 ## Step 7 — Modify the Spec, Inspect `SPEC_DRIFT`, and Realign
@@ -152,7 +152,7 @@ git -C .specs commit -m "docs: update greeting message"
 Check drift and inspect the exact unified diff:
 ```bash
 git syspec drift --fail-on-drift        # exits 2 (SPEC_DRIFT)
-git syspec diff --spec specs/greeting.md
+git syspec diff greeting
 ```
 
 Update `main.go`, commit the code change, and mark aligned again:
@@ -160,8 +160,7 @@ Update `main.go`, commit the code change, and mark aligned again:
 printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("Hello, git-syspec!") }\n' > main.go
 git add main.go
 git commit -m "feat: update greeting message"
-git syspec mark --spec specs/greeting.md --commit HEAD --files-mode merge --stage
-git commit -m "chore(syspec): realign greeting spec"
+git syspec mark greeting --files-mode merge --commit-config
 git syspec drift --fail-on-drift        # exits 0 (ALIGNED)
 ```
 

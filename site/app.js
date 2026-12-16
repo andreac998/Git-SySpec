@@ -170,7 +170,7 @@
       ]
     },
     {
-      cmd: 'git syspec diff --spec specs/01-auth.md',
+      cmd: 'git syspec diff 01-auth',
       lines: [
         '<span class="t-dim">git-syspec diff: specs/01-auth.md [</span><span class="t-red">✗ SPEC_DRIFT</span><span class="t-dim">] (346b22c5 -> dd665e68)</span>',
         '<span class="t-dim">--- a/specs/01-auth.md</span>',
@@ -183,17 +183,15 @@
       ]
     },
     {
-      cmd: 'git commit -m "feat(auth): enforce PKCE S256" && git syspec mark --spec specs/01-auth.md --commit HEAD --files-mode merge --stage',
+      cmd: 'git commit -m "feat(auth): enforce PKCE S256" && git syspec mark 01-auth --files-mode merge --commit-config',
       lines: [
-        '<span class="t-dim">[main 9c4f1e2] feat(auth): enforce PKCE S256</span>',
+        '<span class="t-dim">[feat/auth 9c4f1e2] feat(auth): enforce PKCE S256</span>',
         '<span class="t-dim"> 2 files changed, 48 insertions(+), 4 deletions(-)</span>',
         '',
         '<span class="t-green">✓ marked</span> specs/01-auth.md -> 9c4f1e28a1',
         '<span class="t-dim">  specSha256:  92f41bc08e</span>',
-        '<span class="t-dim">  staged:      .syspec.json</span>',
-        '',
-        '<span class="t-prompt">$</span> <span class="t-cmd">git commit -m "chore(syspec): align specs/01-auth.md"</span>',
-        '<span class="t-dim">[main 3e8a701] chore(syspec): align specs/01-auth.md</span>'
+        '<span class="t-dim">  branch:      feat/auth</span>',
+        '<span class="t-dim">  committed:   3e8a701c4b</span>'
       ]
     },
     {
@@ -203,10 +201,10 @@
         '<span class="t-dim">  code repo: clean</span>',
         '',
         '<span class="t-dim">SPEC PATH            STATUS        COMMIT      SIGNALS / DETAILS</span>',
-        'specs/01-auth.md     <span class="t-green">✓ ALIGNED</span>     9c4f1e28a1  -',
+        'specs/01-auth.md     <span class="t-green">✓ ALIGNED</span>     9c4f1e28a1  branch feat/auth | UNMERGED_COMMIT',
         'specs/02-billing.md  <span class="t-amber">⚙ BUILDING</span>    -           by Andrea, branch feat/billing',
         'specs/03-mcp.md      <span class="t-cyan">? UNKNOWN</span>     -           -',
-        'specs/00-core.md     <span class="t-green">✓ ALIGNED</span>     7f2b910d44  -',
+        'specs/00-core.md     <span class="t-green">✓ ALIGNED</span>     7f2b910d44  branch main',
         '',
         '<span class="t-green">exit 0</span> <span class="t-dim">(all implemented specifications aligned)</span>'
       ]

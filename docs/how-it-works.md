@@ -32,6 +32,22 @@ flowchart LR
 
 Each code repository tracks its own pinned commit (`resolvedCommit`) and its own commit-level implementation bindings (`mappings`) inside `.syspec.json`. Repositories never share release cadences or pollute each other with Git submodules.
 
+### Declaring Target Repositories in Specs (`repo` / `repos` Frontmatter)
+
+In a `1:N` topology, each specification can explicitly declare the canonical Git URL(s) of the code repository (or repositories) it applies to using YAML frontmatter:
+
+```markdown
+---
+repos:
+  - https://github.com/org/backend-api
+  - https://github.com/org/web-frontend
+---
+# Authentication Specification
+```
+
+*(Single repository shorthand `repo: https://github.com/org/backend-api` is also supported. HTTPS, `.git`, and SSH forms like `git@github.com:org/backend-api.git` are normalized to the same canonical repository URL, with embedded credentials strictly rejected.)*
+`git syspec drift --json`, MCP, and `git syspec view` expose these canonical URLs so teams and agents can filter specifications cleanly by target repository.
+
 ## 2. Specification Lifecycle
 
 ```mermaid

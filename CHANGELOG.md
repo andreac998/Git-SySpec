@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
+### Added
+- **Built-in local offline Spec Viewer (`git syspec view`):** Zero-dependency `127.0.0.1` read-only browser viewer with sub-second startup, live Markdown rendering (auto-hiding YAML frontmatter), directory spec browsing, unified diff tab, implementation history, repo identity card, and dynamic filters by status, canonical target repository URL, branch, folder, and signals. Supports standalone remote browsing (`--remote <url> --ref <ref> --dir <dir>`) with default root meta-file exclusions.
+- **Implementation branch tracking:** `git syspec mark` automatically records the current Git branch (overrideable via `--branch`) in `.syspec.json` mappings and `history[]`, exposed across `drift` (human, JSON, Markdown), JSON Schema (`schemas/syspec.v1.schema.json`), Viewer, and MCP (`syspec_mark` / `syspec_drift`).
+- **Canonical target repository URLs in spec YAML frontmatter:** Specifications can declare `repo:` or `repos:` (canonical HTTPS/SSH URLs normalized without credentials) in YAML frontmatter, surfaced in `drift --json`, MCP, and `git syspec view` for clean `1:N` repository filtering.
+- **CLI workflow ergonomics (100% backward-compatible):**
+  - Positional `<spec>` arguments accepted in `show`, `diff`, `start`, `mark`, `propose`, and `view`.
+  - Fail-closed short-name spec resolution (exact path → SHA-256 → unique suffix → unique stem; rejects ambiguity with `AMBIGUOUS_SPEC`).
+  - `mark` defaults `--commit` to `HEAD`, supports multi-spec marking and `--all-building`, and `--commit-config` on `mark`/`start`/`sync` commits `.syspec.json` in a dedicated commit while respecting Git hooks.
+  - `show --file <relPath>` reads individual files inside `kind: "directory"` specifications; `init` auto-detects `baseBranch` on fresh repositories.
+- **GitHub Pages landing page (`site/`):** Dark-mode interactive landing page with 8-language i18n switcher (`en`, `it`, `fr`, `de`, `es`, `ru`, `zh`, `ja`) and automated Pages deploy workflow.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added

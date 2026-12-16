@@ -50,11 +50,11 @@ git syspec sync --prune --json
    git add <code-files>
    git commit -m "<type>(<scope>): <imperative summary>"
    ```
-3. Bind the specification to the new commit SHA and stage `.syspec.json`:
+3. Bind the specification to the new commit SHA and stage `.syspec.json` (or pass `--commit-config` to commit `.syspec.json` directly while respecting Git hooks):
    ```bash
    git syspec mark --spec <specPath> --commit HEAD --files-mode merge --stage --json
    ```
-   *(Marking automatically clears any `BUILDING` status and records `specCommitSha` for O(1) future diffs.)*
+   *(Marking automatically clears any `BUILDING` status, records the implementation `branch` and `history`, and stores `specCommitSha` for O(1) future diffs. For interactive terminal usage, `<spec>` can also be passed positionally and resolved via unique short names.)*
 4. If `data.configDirty` is `true`, commit `.syspec.json` separately:
    ```bash
    git commit -m "chore(syspec): mark <specPath> aligned"

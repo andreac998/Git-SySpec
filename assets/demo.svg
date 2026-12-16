@@ -216,7 +216,7 @@
 
   <g class="out2a">
     <text x="26" y="235" class="mono">
-      <tspan class="muted">[main </tspan><tspan class="cyan">9e4f1a2</tspan><tspan class="muted">] feat(auth): enforce PKCE token rotation</tspan>
+      <tspan class="muted">[feat/auth </tspan><tspan class="cyan">9e4f1a2</tspan><tspan class="muted">] feat(auth): enforce PKCE token rotation</tspan>
     </text>
   </g>
 
@@ -224,11 +224,10 @@
     <text x="26" y="261" class="mono">
       <tspan class="prompt">$</tspan>
       <tspan class="cmd"> git syspec mark </tspan>
-      <tspan class="flag">--spec</tspan>
-      <tspan class="text"> specs/auth.md </tspan>
-      <tspan class="flag">--commit</tspan>
-      <tspan class="text"> HEAD </tspan>
-      <tspan class="flag">--stage</tspan>
+      <tspan class="text">auth </tspan>
+      <tspan class="flag">--files-mode</tspan>
+      <tspan class="text"> merge </tspan>
+      <tspan class="flag">--commit-config</tspan>
     </text>
   </g>
 
@@ -239,10 +238,10 @@
       <tspan class="cyan">9e4f1a2b3c</tspan>
     </text>
     <text y="299" class="mono">
-      <tspan x="42" class="muted">specSha256:</tspan><tspan x="148" class="text">e7a9c1f042</tspan>
+      <tspan x="42" class="muted">branch:</tspan><tspan x="148" class="text">feat/auth</tspan><tspan dx="14" class="muted">specSha256:</tspan><tspan dx="8" class="text">e7a9c1f042</tspan>
     </text>
     <text y="317" class="mono">
-      <tspan x="42" class="muted">staged:</tspan><tspan x="148" class="green">true</tspan><tspan dx="10" class="muted">(configDirty=true)</tspan>
+      <tspan x="42" class="muted">committed:</tspan><tspan x="148" class="green">4c81e0a912</tspan>
     </text>
   </g>
 
@@ -268,7 +267,7 @@
       <tspan x="26" class="text">specs/auth.md</tspan>
       <tspan x="246" class="green">✓ ALIGNED</tspan>
       <tspan x="404" class="cyan">9e4f1a2b3c</tspan>
-      <tspan x="524" class="muted">-</tspan>
+      <tspan x="524" class="muted">branch feat/auth | UNMERGED_COMMIT</tspan>
     </text>
 
     <text y="409" class="mono">
