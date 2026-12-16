@@ -3,6 +3,7 @@ package drift
 import (
 	"context"
 	"sort"
+	"strings"
 
 	"github.com/andreac998/Git-SySpec/internal/agentmd"
 	"github.com/andreac998/Git-SySpec/internal/canon"
@@ -35,18 +36,21 @@ type SpecDriftItem struct {
 
 // Report is the complete structured output of `git syspec drift`.
 type Report struct {
-	Mode             string           `json:"mode"`
-	PinnedRef        string           `json:"pinnedRef,omitempty"`
-	ResolvedCommit   string           `json:"resolvedCommit,omitempty"`
-	UpdateAvailable  bool             `json:"updateAvailable"`
-	UpstreamLatest   string           `json:"upstreamLatest,omitempty"`
-	RefDiverged      bool             `json:"refDiverged"`
-	HasBlockingDrift bool             `json:"hasBlockingDrift"`
-	CodeRepoDirty    gitx.DirtyState  `json:"codeRepoDirty"`
-	SpecsDirty       *gitx.DirtyState `json:"specsDirty,omitempty"`
-	Specs            []SpecDriftItem  `json:"specs"`
-	OpenProposals    []OpenProposal   `json:"openProposals"`
-	Warnings         []errs.Warning   `json:"-"`
+	Mode              string           `json:"mode"`
+	CodeRepoURL       string           `json:"codeRepoUrl,omitempty"`
+	RepoScope         string           `json:"repoScope,omitempty"`
+	SkippedOtherRepos int              `json:"skippedOtherRepos,omitempty"`
+	PinnedRef         string           `json:"pinnedRef,omitempty"`
+	ResolvedCommit    string           `json:"resolvedCommit,omitempty"`
+	UpdateAvailable   bool             `json:"updateAvailable"`
+	UpstreamLatest    string           `json:"upstreamLatest,omitempty"`
+	RefDiverged       bool             `json:"refDiverged"`
+	HasBlockingDrift  bool             `json:"hasBlockingDrift"`
+	CodeRepoDirty     gitx.DirtyState  `json:"codeRepoDirty"`
+	SpecsDirty        *gitx.DirtyState `json:"specsDirty,omitempty"`
+	Specs             []SpecDriftItem  `json:"specs"`
+	OpenProposals     []OpenProposal   `json:"openProposals"`
+	Warnings          []errs.Warning   `json:"-"`
 }
 
 // AnalyzeOptions controls optional drift evaluation behavior.
@@ -54,6 +58,8 @@ type AnalyzeOptions struct {
 	StrictHeuristics bool
 	FailOnUnknown    bool
 	StatusFilter     []string
+	RepoScope        string // "", "all", or "this-repo" (overrides cfg.RepoScope when non-empty)
+	BranchFilter     string // Optional display-only filter by implementation or building branch
 }
 
 // Analyze compares the indexed specifications against `.syspec.json` mappings and Git history.
@@ -69,8 +75,19 @@ func Analyze(
 	if len(opts) > 0 {
 		opt = opts[0]
 	}
+	effectiveRepoScope := strings.ToLower(strings.TrimSpace(opt.RepoScope))
+	if effectiveRepoScope == "" {
+		effectiveRepoScope = strings.ToLower(strings.TrimSpace(cfg.RepoScope))
+	}
+	if effectiveRepoScope == "" {
+		effectiveRepoScope = config.RepoScopeAll
+	}
+	codeRepoURL, _ := specs.CanonicalRepoURL(runner.OriginURL(ctx, codeCtx.TopLevel))
+
 	rep := &Report{
 		Mode:            cfg.Specs.Mode,
+		CodeRepoURL:     codeRepoURL,
+		RepoScope:       effectiveRepoScope,
 		PinnedRef:       cfg.Specs.PinnedRef,
 		ResolvedCommit:  indexRes.ResolvedCommit,
 		UpdateAvailable: indexRes.UpdateAvailable,
@@ -139,11 +156,15 @@ func Analyze(
 		}
 	}
 
-	// Resolve optional baseBranch once
+	// Resolve optional baseBranch once and build amortized Git HistoryCache for all mappings
 	var baseBranchSHA string
 	var hasBaseBranch bool
 	if cfg.BaseBranch != "" && !codeCtx.UnbornHead {
 		baseBranchSHA, hasBaseBranch = runner.ResolveBaseBranchRef(ctx, codeCtx.TopLevel, cfg.BaseBranch)
+	}
+	var histCache *gitx.HistoryCache
+	if !codeCtx.UnbornHead {
+		histCache = runner.NewHistoryCache(codeCtx.TopLevel, codeCtx.HeadSHA, baseBranchSHA)
 	}
 
 	// Index current specs by path and track unmapped candidates for SPEC_MOVED detection
@@ -312,11 +333,8 @@ func Analyze(
 		// Verify commit reachability and heuristic signals when mapped to a commit
 		if m.CommitSHA != "" {
 			reachable := false
-			if !codeCtx.UnbornHead {
-				isAnc, ancErr := runner.IsAncestor(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, m.CommitSHA, "HEAD")
-				if ancErr == nil && isAnc {
-					reachable = true
-				}
+			if histCache != nil {
+				reachable = histCache.IsAncestorOfHead(ctx, m.CommitSHA)
 			}
 
 			if !reachable {
@@ -335,16 +353,15 @@ func Analyze(
 				}
 			} else {
 				// Informational: UNMERGED_COMMIT when baseBranch is configured
-				if hasBaseBranch {
-					inBase, bErr := runner.IsAncestor(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, m.CommitSHA, baseBranchSHA)
-					if bErr == nil && !inBase {
+				if hasBaseBranch && histCache != nil {
+					if inBase, ok := histCache.IsAncestorOfBase(ctx, m.CommitSHA); ok && !inBase {
 						item.Signals = append(item.Signals, errs.StatusUnmergedCommit)
 					}
 				}
 
 				// Heuristic (non-blocking by default, blocking with --strict-heuristics): CODE_SHIFTED
-				if item.Status == errs.StatusAligned && (len(m.Files) > 0 || len(m.WatchedFiles) > 0) {
-					modifiedAfter, modErr := runner.FilesModifiedAfterCommit(ctx, codeCtx.TopLevel, m.CommitSHA)
+				if item.Status == errs.StatusAligned && histCache != nil && (len(m.Files) > 0 || len(m.WatchedFiles) > 0) {
+					modifiedAfter, modErr := histCache.FilesModifiedAfterCommit(ctx, m.CommitSHA)
 					if modErr == nil && len(modifiedAfter) > 0 {
 						effectiveShared := make([]string, 0, len(cfg.SharedFiles)+len(m.SharedFiles))
 						effectiveShared = append(effectiveShared, cfg.SharedFiles...)
@@ -373,11 +390,13 @@ func Analyze(
 					}
 				}
 
-				// Heuristic (non-blocking): REVERTED_COMMIT
-				if revCommit, revMethod, reverted := runner.DetectRevertedCommit(ctx, codeCtx.TopLevel, m.CommitSHA); reverted {
-					item.RevertingCommit = revCommit
-					item.RevertedByMethod = revMethod
-					item.Signals = append(item.Signals, errs.StatusRevertedCommit)
+				// Heuristic (non-blocking): REVERTED_COMMIT (amortized via HistoryCache)
+				if histCache != nil {
+					if revCommit, revMethod, reverted := histCache.DetectRevertedCommit(ctx, m.CommitSHA); reverted {
+						item.RevertingCommit = revCommit
+						item.RevertedByMethod = revMethod
+						item.Signals = append(item.Signals, errs.StatusRevertedCommit)
+					}
 				}
 			}
 		}
@@ -385,12 +404,16 @@ func Analyze(
 		rep.Specs = append(rep.Specs, item)
 	}
 
-	// Add unmapped (newly discovered) specs as UNKNOWN
+	// Add unmapped (newly discovered) specs as UNKNOWN (skipping specs targeting only other repos under repoScope=this-repo)
 	for _, s := range indexRes.Specs {
 		if _, mapped := mappedByPath[s.SpecPath]; mapped {
 			continue
 		}
 		if consumedMovedTargets[s.SpecPath] {
+			continue
+		}
+		if effectiveRepoScope == config.RepoScopeThisRepo && codeRepoURL != "" && len(s.TargetRepos) > 0 && !containsRepoURL(s.TargetRepos, codeRepoURL) {
+			rep.SkippedOtherRepos++
 			continue
 		}
 		item := SpecDriftItem{
@@ -441,7 +464,7 @@ func Analyze(
 		}
 	}
 
-	// Apply optional display-only --status filter after global HasBlockingDrift is computed
+	// Apply optional display-only --status and --branch filters after global HasBlockingDrift is computed
 	if len(opt.StatusFilter) > 0 {
 		allowed := make(map[string]struct{}, len(opt.StatusFilter))
 		for _, st := range opt.StatusFilter {
@@ -455,6 +478,28 @@ func Analyze(
 		}
 		rep.Specs = filtered
 	}
+	if bf := strings.TrimSpace(opt.BranchFilter); bf != "" {
+		filtered := make([]SpecDriftItem, 0, len(rep.Specs))
+		for _, item := range rep.Specs {
+			effBranch := item.Branch
+			if item.Building != nil && item.Building.Branch != "" {
+				effBranch = item.Building.Branch
+			}
+			if strings.EqualFold(effBranch, bf) {
+				filtered = append(filtered, item)
+			}
+		}
+		rep.Specs = filtered
+	}
 
 	return rep, nil
+}
+
+func containsRepoURL(repos []string, target string) bool {
+	for _, r := range repos {
+		if strings.EqualFold(r, target) {
+			return true
+		}
+	}
+	return false
 }

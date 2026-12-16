@@ -24,6 +24,9 @@ const (
 	SpecKindDir  = "directory"
 
 	MappingStatusBuilding = "building"
+
+	RepoScopeAll      = "all"
+	RepoScopeThisRepo = "this-repo"
 )
 
 // Config represents the persisted `.syspec.json` file in the code repository.
@@ -31,6 +34,7 @@ type Config struct {
 	Schema        string      `json:"$schema,omitempty"`
 	SchemaVersion int         `json:"schemaVersion"`
 	BaseBranch    string      `json:"baseBranch,omitempty"`
+	RepoScope     string      `json:"repoScope,omitempty"`
 	AgentFile     string      `json:"agentFile,omitempty"`
 	AgentFiles    []string    `json:"agentFiles,omitempty"`
 	Specs         SpecsConfig `json:"specs"`
@@ -98,6 +102,7 @@ func (c *Config) Normalize() {
 		c.HistoryLimit = DefaultHistoryLimit
 	}
 	c.BaseBranch = strings.TrimSpace(c.BaseBranch)
+	c.RepoScope = strings.ToLower(strings.TrimSpace(c.RepoScope))
 	c.AgentFile = norm.NFC.String(strings.ReplaceAll(strings.TrimSpace(c.AgentFile), "\\", "/"))
 	c.AgentFiles = dedupeSortedNFC(c.AgentFiles)
 	c.Specs.Filters = c.Specs.Filters.Normalized()

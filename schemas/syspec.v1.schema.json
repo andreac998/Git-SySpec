@@ -20,6 +20,11 @@
       "type": "string",
       "description": "Optional code repository base branch used to compute informational UNMERGED_COMMIT signals."
     },
+    "repoScope": {
+      "type": "string",
+      "enum": ["all", "this-repo"],
+      "description": "Optional 1:N repository scope filter for drift: 'all' (default) inspects all indexed specs; 'this-repo' skips unmapped specs whose YAML frontmatter repo/repos URLs target only other repositories."
+    },
     "agentFile": {
       "type": "string",
       "description": "Optional explicit relative path to the primary agent instructions file (defaults to AGENTS.md with legacy AGENT.md fallback)."

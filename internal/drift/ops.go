@@ -87,226 +87,24 @@ func MarkSpec(
 	if err := security.ValidateSpecArg(opts.Spec); err != nil {
 		return nil, err
 	}
-	commitArg := strings.TrimSpace(opts.Commit)
-	if commitArg == "" {
-		commitArg = "HEAD"
-	}
-	if err := security.ValidateCommitArg(commitArg); err != nil {
-		return nil, err
-	}
-	branch := strings.TrimSpace(opts.Branch)
-	if branch != "" {
-		if err := security.ValidateRefArg("--branch", branch); err != nil {
-			return nil, err
-		}
-	}
-	filesMode := strings.ToLower(strings.TrimSpace(opts.FilesMode))
-	if filesMode == "" {
-		filesMode = "replace"
-	}
-	if filesMode != "replace" && filesMode != "merge" {
-		return nil, errs.New(errs.ErrInvalidArgument, "--files-mode must be 'replace' or 'merge'")
-	}
-	if codeCtx.UnbornHead {
-		return nil, errs.New(errs.ErrUnbornHead, "cannot mark commit on a repository with unborn HEAD (no commits yet)")
-	}
-
-	var warnings []errs.Warning
-	if codeCtx.DetachedHead {
-		warnings = append(warnings, errs.Warning{
-			Code:    errs.WarnDetachedHead,
-			Message: "HEAD is detached; marked commit is not yet anchored to a named branch",
-		})
-	}
-
-	fl, err := lock.Acquire(filepath.Join(codeCtx.GitDir, "syspec.lock"), "mark", opts.ForceUnlock, lock.DefaultTTL)
+	batchRes, err := MarkSpecsBatch(ctx, runner, codeCtx, BatchMarkOptions{
+		Specs:        []string{opts.Spec},
+		Commit:       opts.Commit,
+		Branch:       opts.Branch,
+		Files:        opts.Files,
+		FilesMode:    opts.FilesMode,
+		Watch:        opts.Watch,
+		SharedFiles:  opts.SharedFiles,
+		Stage:        opts.Stage,
+		CommitConfig: opts.CommitConfig,
+		ForceUnlock:  opts.ForceUnlock,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer fl.Release()
-	if fl.Recovered {
-		warnings = append(warnings, errs.Warning{
-			Code:    errs.WarnStaleLockRecovered,
-			Message: "recovered stale repository lock",
-			Details: map[string]any{"lockPath": fl.Path},
-		})
-	}
-
-	cfg, err := config.Load(codeCtx.TopLevel)
-	if err != nil {
-		return nil, err
-	}
-
-	var idxRes *specs.IndexResult
-	if cfg.Specs.Mode == config.ModeRemote {
-		idxRes, err = specs.IndexRemote(ctx, runner, codeCtx.GitCommonDir, cfg, false, opts.ForceUnlock)
-	} else {
-		idxRes, err = specs.IndexEmbedded(ctx, runner, codeCtx, cfg)
-	}
-	if err != nil {
-		return nil, err
-	}
-	warnings = append(warnings, idxRes.Warnings...)
-
-	candidates := make([]config.SpecCandidate, 0, len(idxRes.Specs))
-	for _, s := range idxRes.Specs {
-		candidates = append(candidates, s.ToCandidate())
-	}
-	specCand, err := config.ResolveSpec(candidates, opts.Spec, "")
-	if err != nil {
-		return nil, err
-	}
-
-	commitSHA, err := runner.ResolveCommit(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, commitArg)
-	if err != nil {
-		return nil, errs.Wrap(errs.ErrInvalidArgument, "cannot resolve commit "+commitArg, err)
-	}
-
-	isAnc, ancErr := runner.IsAncestor(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, commitSHA, "HEAD")
-	if ancErr != nil || !isAnc {
-		if codeCtx.IsShallow {
-			return nil, errs.New(errs.StatusShallowHistory, "cannot verify reachability of commit "+commitSHA+" in shallow repository")
-		}
-		return nil, errs.New(errs.StatusCommitOrphaned, "commit "+commitSHA+" is not reachable from HEAD")
-	}
-
-	touchedFiles, isMerge, err := runner.CommitTouchedFiles(ctx, codeCtx.TopLevel, commitSHA)
-	if err != nil {
-		return nil, err
-	}
-
-	trackedFiles := touchedFiles
-	if len(opts.Files) > 0 {
-		seenFiles := make(map[string]struct{})
-		filtered := make([]string, 0)
-		for _, f := range touchedFiles {
-			if canon.MatchesAny(opts.Files, f) {
-				if _, dup := seenFiles[f]; !dup {
-					seenFiles[f] = struct{}{}
-					filtered = append(filtered, f)
-				}
-			}
-		}
-		for _, pat := range opts.Files {
-			if !strings.ContainsAny(pat, "*?[") {
-				np, pErr := security.NormalizeSpecPath(codeCtx.TopLevel, pat)
-				if pErr != nil {
-					return nil, pErr
-				}
-				if _, dup := seenFiles[np]; !dup {
-					seenFiles[np] = struct{}{}
-					filtered = append(filtered, np)
-				}
-			}
-		}
-		sort.Strings(filtered)
-		trackedFiles = filtered
-	}
-
-	prev := cfg.FindMappingByPath(specCand.SpecPath)
-	if filesMode == "merge" && prev != nil && len(prev.Files) > 0 {
-		mergedSet := make(map[string]struct{}, len(prev.Files)+len(trackedFiles))
-		merged := make([]string, 0, len(prev.Files)+len(trackedFiles))
-		for _, f := range trackedFiles {
-			if _, dup := mergedSet[f]; !dup {
-				mergedSet[f] = struct{}{}
-				merged = append(merged, f)
-			}
-		}
-		for _, oldFile := range prev.Files {
-			if _, dup := mergedSet[oldFile]; dup {
-				continue
-			}
-			if runner.PathExistsInTree(ctx, codeCtx.TopLevel, codeCtx.HeadSHA, oldFile) {
-				mergedSet[oldFile] = struct{}{}
-				merged = append(merged, oldFile)
-			}
-		}
-		sort.Strings(merged)
-		trackedFiles = merged
-	}
-
-	if branch == "" && !codeCtx.DetachedHead && !codeCtx.UnbornHead {
-		branch = strings.TrimSpace(codeCtx.HeadBranch)
-	}
-	if branch == "" && prev != nil && prev.Building != nil {
-		branch = strings.TrimSpace(prev.Building.Branch)
-	}
-
-	nowUTC := time.Now().UTC().Format(time.RFC3339)
-	newMapping := config.Mapping{
-		SpecPath:          specCand.SpecPath,
-		Kind:              specCand.Kind,
-		SpecSHA256:        specCand.SpecSHA256,
-		SpecCommitSHA:     idxRes.ResolvedCommit,
-		FilterFingerprint: cfg.Specs.Filters.Fingerprint(),
-		CommitSHA:         commitSHA,
-		Branch:            branch,
-		MarkedAt:          nowUTC,
-		Files:             trackedFiles,
-		WatchedFiles:      opts.Watch,
-		SharedFiles:       opts.SharedFiles,
-		LFSPointer:        specCand.LFSPointer,
-	}
-
-	if prev != nil {
-		if len(opts.SharedFiles) == 0 {
-			newMapping.SharedFiles = prev.SharedFiles
-		}
-		if len(opts.Watch) == 0 {
-			newMapping.WatchedFiles = prev.WatchedFiles
-		}
-		newMapping.History = append(newMapping.History, prev.History...)
-		if prev.CommitSHA != "" && (prev.CommitSHA != commitSHA || prev.SpecSHA256 != specCand.SpecSHA256) {
-			newMapping.History = append([]config.HistoryEntry{{
-				SpecSHA256:    prev.SpecSHA256,
-				SpecCommitSHA: prev.SpecCommitSHA,
-				CommitSHA:     prev.CommitSHA,
-				Branch:        prev.Branch,
-				MarkedAt:      prev.MarkedAt,
-			}}, newMapping.History...)
-		}
-	}
-
-	cfg.UpsertMapping(newMapping)
-	if err := config.Save(codeCtx.TopLevel, cfg); err != nil {
-		return nil, err
-	}
-
-	staged := false
-	committed := false
-	configCommitSHA := ""
-	if opts.CommitConfig {
-		sha, didCommit, cErr := runner.CommitFile(ctx, codeCtx.TopLevel, config.ConfigFileName, "chore(syspec): mark "+newMapping.SpecPath+" aligned")
-		if cErr != nil {
-			return nil, cErr
-		}
-		committed = didCommit
-		configCommitSHA = sha
-		staged = didCommit
-	} else if opts.Stage {
-		if addRes, addErr := runner.RunWithPathspecs(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, []string{"add"}, []string{config.ConfigFileName}); addErr != nil {
-			return nil, errs.Wrap(errs.ErrGitCommandFailed, "failed staging .syspec.json: "+addRes.StderrStr(), addErr)
-		}
-		staged = true
-	}
-
-	return &MarkResult{
-		SpecPath:        newMapping.SpecPath,
-		SpecSHA256:      newMapping.SpecSHA256,
-		CommitSHA:       newMapping.CommitSHA,
-		Branch:          newMapping.Branch,
-		MarkedAt:        newMapping.MarkedAt,
-		MergeCommit:     isMerge,
-		FilesMode:       filesMode,
-		Files:           newMapping.Files,
-		WatchedFiles:    newMapping.WatchedFiles,
-		Staged:          staged,
-		Committed:       committed,
-		ConfigCommitSHA: configCommitSHA,
-		ConfigDirty:     isConfigDirty(ctx, runner, codeCtx.TopLevel),
-		Warnings:        warnings,
-	}, nil
+	res := batchRes.Results[0]
+	res.Warnings = batchRes.Warnings
+	return res, nil
 }
 
 // MarkSpecsBatch binds multiple canonical specifications (or all BUILDING specs on the current branch)
@@ -340,7 +138,7 @@ func MarkSpecsBatch(
 	}
 	filesMode := strings.ToLower(strings.TrimSpace(opts.FilesMode))
 	if filesMode == "" {
-		filesMode = "replace"
+		filesMode = "merge"
 	}
 	if filesMode != "replace" && filesMode != "merge" {
 		return nil, errs.New(errs.ErrInvalidArgument, "--files-mode must be 'replace' or 'merge'")
