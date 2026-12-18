@@ -285,6 +285,13 @@ func renderHumanInit(w io.Writer, st styler, data map[string]any) {
 		fmt.Fprintf(w, "  embedded: %s\n", dir)
 	}
 	fmt.Fprintf(w, "  preserved mappings: %v\n", data["preservedMappings"])
+	if dir, _ := data["embeddedDir"].(string); dir != "" {
+		fmt.Fprintf(w, "\n%s\n  1. Add a spec inside %s/ and commit it (git -C %s add . && git -C %s commit -m \"docs: add spec\")\n  2. Run 'git syspec drift' (or 'git syspec view') to inspect your specs\n",
+			st.wrap(ansiBold, "Next:"), dir, dir, dir)
+	} else {
+		fmt.Fprintf(w, "\n%s\n  1. Run 'git syspec drift' to inspect specifications for this repository\n  2. Run 'git syspec view' to browse specs in your browser\n",
+			st.wrap(ansiBold, "Next:"))
+	}
 }
 
 func renderHumanMarkResult(w io.Writer, st styler, res *drift.MarkResult) {

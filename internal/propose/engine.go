@@ -315,7 +315,7 @@ func proposeRemote(
 	opts Options,
 ) (*Result, error) {
 	if opts.Content == "" && opts.ContentFile == "" && opts.PatchFile == "" {
-		return nil, errs.New(errs.ErrInvalidArgument, "remote mode requires --content-file, --stdin, or --patch to supply proposed specification changes")
+		return nil, errs.New(errs.ErrInvalidArgument, "remote mode requires a content source: pass a file ('git syspec propose <spec> <file>'), pipe stdin, or use --content-file/--patch")
 	}
 
 	fl, err := lock.Acquire(specs.RemoteCacheLockPath(codeCtx.GitCommonDir), "propose-remote", opts.ForceUnlock, lock.DefaultTTL)

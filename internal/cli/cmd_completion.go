@@ -64,7 +64,7 @@ _git_syspec_complete() {
     return 0
   fi
   case "${COMP_WORDS[1]}" in
-    init)       COMPREPLY=( $(compgen -W "--dir --ref --agent-preset --all-repos --template --mode --remote --embedded-dir --specs --base-branch --repo-scope --this-repo --agent-file --shared-files --include --exclude --symlink-policy --repair --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    init)       COMPREPLY=( $(compgen -W "--dir --ref --agent-preset --mcp --all-repos --template --mode --remote --embedded-dir --specs --base-branch --repo-scope --this-repo --agent-file --shared-files --include --exclude --symlink-policy --repair --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     drift)      COMPREPLY=( $(compgen -W "--fetch --fail-on-drift --format --status --branch --all-repos --this-repo --fail-on-unknown --strict-heuristics --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     start)      COMPREPLY=( $(compgen -W "--note --cancel --force --no-commit --stage --assignee --branch --spec --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     mark)       COMPREPLY=( $(compgen -W "--commit --no-commit --stage --watch --files --files-mode --branch --shared-files --spec --all-building --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
@@ -144,7 +144,7 @@ Register-ArgumentCompleter -Native -CommandName git-syspec -ScriptBlock {
     }
     return
   }
-  $flags = @('--json', '--help', '--timeout', '--force-unlock', '--no-commit', '--no-prune', '--all-repos', '--this-repo', '--dir', '--ref', '--fetch', '--fail-on-drift', '--fail-on-unknown', '--format', '--status', '--branch', '--stage', '--new', '--create-pr', '--push', '--message', '--note', '--cancel', '--commit', '--watch', '--port', '--no-open')
+  $flags = @('--json', '--help', '--timeout', '--force-unlock', '--no-commit', '--no-prune', '--all-repos', '--this-repo', '--dir', '--ref', '--fetch', '--fail-on-drift', '--fail-on-unknown', '--format', '--status', '--branch', '--stage', '--new', '--create-pr', '--push', '--message', '--note', '--cancel', '--commit', '--watch', '--port', '--no-open', '--agent-preset', '--mcp')
   $flags | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
     [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
   }

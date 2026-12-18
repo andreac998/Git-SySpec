@@ -23,13 +23,13 @@ func TestSpec13MultiAgentPresetsAndMultiFileDriftCheck(t *testing.T) {
 		t.Fatalf("init with presets failed: code=%d resp=%+v", code, resp)
 	}
 
-	// Verify backward-compatible agentMd AND new agentFiles array
+	// Verify backward-compatible agentMd AND agentFiles array (rules + native SKILL.md files)
 	if resp.Data["agentMd"] == nil {
 		t.Fatalf("expected agentMd in init --json response")
 	}
 	agentFilesResp, _ := resp.Data["agentFiles"].([]any)
-	if len(agentFilesResp) != 4 { // AGENTS.md + CLAUDE.md + .github/copilot-instructions.md + .cursor/rules/git-syspec.mdc
-		t.Fatalf("expected 4 agentFiles results, got %d: %+v", len(agentFilesResp), agentFilesResp)
+	if len(agentFilesResp) != 7 { // AGENTS.md + CLAUDE.md + .github/copilot-instructions.md + .cursor/rules/git-syspec.mdc + 3 native SKILL.md files
+		t.Fatalf("expected 7 agentFiles results, got %d: %+v", len(agentFilesResp), agentFilesResp)
 	}
 
 	// Verify persisted agentFiles in .syspec.json
@@ -37,8 +37,8 @@ func TestSpec13MultiAgentPresetsAndMultiFileDriftCheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("config.Load failed: %v", err)
 	}
-	if len(cfg.AgentFiles) != 4 {
-		t.Fatalf("expected 4 persisted agentFiles, got %v", cfg.AgentFiles)
+	if len(cfg.AgentFiles) != 7 {
+		t.Fatalf("expected 7 persisted agentFiles, got %v", cfg.AgentFiles)
 	}
 
 	// Drift should have zero AGENT_BLOCK_MISSING warnings when all files are intact

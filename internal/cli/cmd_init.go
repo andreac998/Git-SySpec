@@ -28,6 +28,7 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--all-repos", IsBool: true},
 		{Name: "--agent-file"},
 		{Name: "--agent-preset", Repeatable: true},
+		{Name: "--mcp", IsBool: true},
 		{Name: "--template"},
 		{Name: "--shared-files", Repeatable: true},
 		{Name: "--include", Repeatable: true},
@@ -409,8 +410,11 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 
 	// Validate --agent-preset early before mutating config
 	rawPresets := SplitCommaOrRepeat(pf.Multi["--agent-preset"])
+	var expandedPresets []agentmd.PresetSpec
 	if len(rawPresets) > 0 {
-		if _, pErr := agentmd.ExpandPresets(rawPresets); pErr != nil {
+		var pErr error
+		expandedPresets, pErr = agentmd.ExpandPresetsForRepo(codeCtx.TopLevel, rawPresets)
+		if pErr != nil {
 			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(pErr),
 			})
@@ -443,6 +447,20 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		agentResults = []agentmd.InjectResult{agentRes}
 	}
 
+	var mcpResults []agentmd.InjectResult
+	if pf.Bools["--mcp"] {
+		mcpPresets := expandedPresets
+		if len(mcpPresets) == 0 {
+			mcpPresets, _ = agentmd.ExpandPresetsForRepo(codeCtx.TopLevel, []string{agentmd.PresetAuto})
+		}
+		mcpResults, err = agentmd.InjectMCPConfigsForPresets(codeCtx.TopLevel, mcpPresets)
+		if err != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
+			})
+		}
+	}
+
 	// Atomically write .syspec.json
 	if err := config.Save(codeCtx.TopLevel, &cfg); err != nil {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
@@ -450,25 +468,30 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
+	data := map[string]any{
+		"configPath":        config.Path(codeCtx.TopLevel),
+		"mode":              cfg.Specs.Mode,
+		"url":               cfg.Specs.URL,
+		"embeddedDir":       cfg.Specs.EmbeddedDir,
+		"pinnedRef":         cfg.Specs.PinnedRef,
+		"resolvedCommit":    cfg.Specs.ResolvedCommit,
+		"filterFingerprint": cfg.Specs.FilterFingerprint,
+		"migrated":          migrated,
+		"repaired":          repaired,
+		"preservedMappings": len(cfg.Mappings),
+		"indexedSpecs":      idxRes.Specs,
+		"agentMd":           agentRes,
+		"agentFiles":        agentResults,
+	}
+	if len(mcpResults) > 0 {
+		data["mcpFiles"] = mcpResults
+	}
+
 	return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 		Command:  "init",
 		OK:       true,
 		ExitCode: errs.ExitOK,
 		Warnings: warnings,
-		Data: map[string]any{
-			"configPath":        config.Path(codeCtx.TopLevel),
-			"mode":              cfg.Specs.Mode,
-			"url":               cfg.Specs.URL,
-			"embeddedDir":       cfg.Specs.EmbeddedDir,
-			"pinnedRef":         cfg.Specs.PinnedRef,
-			"resolvedCommit":    cfg.Specs.ResolvedCommit,
-			"filterFingerprint": cfg.Specs.FilterFingerprint,
-			"migrated":          migrated,
-			"repaired":          repaired,
-			"preservedMappings": len(cfg.Mappings),
-			"indexedSpecs":      idxRes.Specs,
-			"agentMd":           agentRes,
-			"agentFiles":        agentResults,
-		},
+		Data:     data,
 	})
 }

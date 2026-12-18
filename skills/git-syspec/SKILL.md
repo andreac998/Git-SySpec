@@ -3,6 +3,7 @@ name: git-syspec
 description: Synchronize code with canonical Git-tracked specifications (.syspec.json) using git-syspec drift, show, diff, start, mark, propose, and sync with cross-session anti-loop guards.
 ---
 
+<!-- syspec:start -->
 # `git-syspec` Agent Skill
 
 Use this skill whenever a repository contains a `.syspec.json` file or the user asks to check specification drift, implement a specification, claim work in progress, or propose a specification change.
@@ -63,3 +64,4 @@ git syspec sync --json
    git commit -m "chore(syspec): mark <specPath> aligned"
    ```
 5. **Never run `git commit --amend`** on a commit already marked in `.syspec.json` — rewriting its SHA causes `COMMIT_ORPHANED`.
+<!-- syspec:end -->

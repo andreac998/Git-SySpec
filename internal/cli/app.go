@@ -67,7 +67,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 			return a.runCommandHelp("init", jsonMode)
 		}
 		return a.runInit(ctx, rest, jsonMode)
-	case "drift":
+	case "drift", "status":
 		if HasHelpFlag(rest) {
 			return a.runCommandHelp("drift", jsonMode)
 		}

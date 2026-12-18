@@ -12,39 +12,91 @@ import (
 )
 
 const (
-	PresetAAIF     = "aaif"
-	PresetClaude   = "claude"
-	PresetCopilot  = "copilot"
-	PresetCursor   = "cursor"
-	PresetWindsurf = "windsurf"
-	PresetAll      = "all"
+	PresetAAIF        = "aaif"
+	PresetAntigravity = "antigravity"
+	PresetAgyAlias    = "agy"
+	PresetClaude      = "claude"
+	PresetCopilot     = "copilot"
+	PresetCursor      = "cursor"
+	PresetOMP         = "omp"
+	PresetPi          = "pi"
+	PresetVSCode      = "vscode"
+	PresetWindsurf    = "windsurf"
+	PresetAuto        = "auto"
+	PresetAll         = "all"
 )
 
-// PresetSpec maps a named coding-agent preset to its canonical file path and initial framing.
+// PresetSpec maps a named coding-agent preset to its canonical rule/adapter file,
+// native Agent Skill path, and optional project-local MCP JSON config target.
 type PresetSpec struct {
-	Name        string
-	RelPath     string
-	IsPrimary   bool
-	Frontmatter string
-	Title       string
+	Name          string
+	RelPath       string
+	IsPrimary     bool
+	Frontmatter   string
+	Title         string
+	SkillRelPath  string
+	MCPConfigPath string
+	MCPSchemaKey  string
 }
 
 var presetCatalog = map[string]PresetSpec{
 	PresetAAIF: {
-		Name:      PresetAAIF,
-		RelPath:   "AGENTS.md",
-		IsPrimary: true,
-		Title:     "# AGENTS.md",
+		Name:         PresetAAIF,
+		RelPath:      "AGENTS.md",
+		IsPrimary:    true,
+		Title:        "# AGENTS.md",
+		SkillRelPath: ".agents/skills/git-syspec/SKILL.md",
+	},
+	PresetAntigravity: {
+		Name:    PresetAntigravity,
+		RelPath: ".agents/rules/git-syspec.md",
+		Frontmatter: `---
+trigger: always_on
+description: Operational protocol for git-syspec specification synchronization and anti-loop guards
+---`,
+		SkillRelPath: ".agents/skills/git-syspec/SKILL.md",
+	},
+	PresetPi: {
+		Name:         PresetPi,
+		RelPath:      "AGENTS.md",
+		IsPrimary:    true,
+		Title:        "# AGENTS.md",
+		SkillRelPath: ".pi/skills/git-syspec/SKILL.md",
+	},
+	PresetOMP: {
+		Name:    PresetOMP,
+		RelPath: ".omp/rules/git-syspec.md",
+		Frontmatter: `---
+description: Operational protocol for git-syspec specification synchronization and anti-loop guards
+alwaysApply: true
+---`,
+		SkillRelPath:  ".omp/skills/git-syspec/SKILL.md",
+		MCPConfigPath: ".omp/mcp.json",
+		MCPSchemaKey:  "mcpServers",
+	},
+	PresetVSCode: {
+		Name:          PresetVSCode,
+		RelPath:       ".github/copilot-instructions.md",
+		Title:         "# GitHub Copilot Instructions",
+		SkillRelPath:  ".github/skills/git-syspec/SKILL.md",
+		MCPConfigPath: ".vscode/mcp.json",
+		MCPSchemaKey:  "servers",
 	},
 	PresetClaude: {
-		Name:    PresetClaude,
-		RelPath: "CLAUDE.md",
-		Title:   "# CLAUDE.md",
+		Name:          PresetClaude,
+		RelPath:       "CLAUDE.md",
+		Title:         "# CLAUDE.md",
+		SkillRelPath:  ".claude/skills/git-syspec/SKILL.md",
+		MCPConfigPath: ".mcp.json",
+		MCPSchemaKey:  "mcpServers",
 	},
 	PresetCopilot: {
-		Name:    PresetCopilot,
-		RelPath: ".github/copilot-instructions.md",
-		Title:   "# GitHub Copilot Instructions",
+		Name:          PresetCopilot,
+		RelPath:       ".github/copilot-instructions.md",
+		Title:         "# GitHub Copilot Instructions",
+		SkillRelPath:  ".github/skills/git-syspec/SKILL.md",
+		MCPConfigPath: ".vscode/mcp.json",
+		MCPSchemaKey:  "servers",
 	},
 	PresetCursor: {
 		Name:    PresetCursor,
@@ -53,16 +105,77 @@ var presetCatalog = map[string]PresetSpec{
 description: Operational protocol for git-syspec specification synchronization and anti-loop guards
 alwaysApply: true
 ---`,
+		SkillRelPath:  ".agents/skills/git-syspec/SKILL.md",
+		MCPConfigPath: ".cursor/mcp.json",
+		MCPSchemaKey:  "mcpServers",
 	},
 	PresetWindsurf: {
-		Name:    PresetWindsurf,
-		RelPath: ".windsurf/rules/git-syspec.md",
-		Title:   "# Windsurf Rules — git-syspec",
+		Name:         PresetWindsurf,
+		RelPath:      ".windsurf/rules/git-syspec.md",
+		Title:        "# Windsurf Rules — git-syspec",
+		SkillRelPath: ".agents/skills/git-syspec/SKILL.md",
 	},
 }
 
-// ExpandPresets validates and expands preset names (including "all") into deterministic PresetSpecs.
+var allPresetOrder = []string{
+	PresetAAIF,
+	PresetAntigravity,
+	PresetClaude,
+	PresetCopilot,
+	PresetCursor,
+	PresetOMP,
+	PresetPi,
+	PresetVSCode,
+	PresetWindsurf,
+}
+
+// DetectAutoPresets inspects repoTopLevel read-only for existing agent/IDE directories
+// or config files and returns the matching preset names (always including "aaif" if none match).
+func DetectAutoPresets(repoTopLevel string) []string {
+	exists := func(rel string) bool {
+		if repoTopLevel == "" {
+			return false
+		}
+		_, err := os.Stat(filepath.Join(repoTopLevel, filepath.FromSlash(rel)))
+		return err == nil
+	}
+
+	var detected []string
+	if exists(".agents") || exists(".agent") {
+		detected = append(detected, PresetAntigravity)
+	}
+	if exists(".pi") {
+		detected = append(detected, PresetPi)
+	}
+	if exists(".omp") {
+		detected = append(detected, PresetOMP)
+	}
+	if exists(".vscode") || exists(".github/copilot-instructions.md") || exists(".github/skills") {
+		detected = append(detected, PresetVSCode)
+	}
+	if exists(".claude") || exists("CLAUDE.md") {
+		detected = append(detected, PresetClaude)
+	}
+	if exists(".cursor") {
+		detected = append(detected, PresetCursor)
+	}
+	if exists(".windsurf") {
+		detected = append(detected, PresetWindsurf)
+	}
+	if len(detected) == 0 {
+		detected = append(detected, PresetAAIF)
+	}
+	return detected
+}
+
+// ExpandPresets validates and expands preset names (including "all", "agy", and "auto")
+// into deterministic PresetSpecs. Use ExpandPresetsForRepo when "auto" needs repo inspection.
 func ExpandPresets(rawPresets []string) ([]PresetSpec, error) {
+	return ExpandPresetsForRepo("", rawPresets)
+}
+
+// ExpandPresetsForRepo validates and expands preset names for a specific repository root.
+func ExpandPresetsForRepo(repoTopLevel string, rawPresets []string) ([]PresetSpec, error) {
 	seen := make(map[string]struct{})
 	var names []string
 	add := func(name string) {
@@ -77,14 +190,23 @@ func ExpandPresets(rawPresets []string) ([]PresetSpec, error) {
 		if p == "" {
 			continue
 		}
+		if p == PresetAgyAlias {
+			p = PresetAntigravity
+		}
 		if p == PresetAll {
-			for _, n := range []string{PresetAAIF, PresetClaude, PresetCopilot, PresetCursor, PresetWindsurf} {
+			for _, n := range allPresetOrder {
+				add(n)
+			}
+			continue
+		}
+		if p == PresetAuto {
+			for _, n := range DetectAutoPresets(repoTopLevel) {
 				add(n)
 			}
 			continue
 		}
 		if _, ok := presetCatalog[p]; !ok {
-			return nil, errs.New(errs.ErrInvalidArgument, "unknown --agent-preset: "+raw+" (expected aaif, claude, copilot, cursor, windsurf, or all)")
+			return nil, errs.New(errs.ErrInvalidArgument, "unknown --agent-preset: "+raw+" (expected aaif, antigravity/agy, claude, copilot, cursor, omp, pi, vscode, windsurf, auto, or all)")
 		}
 		add(p)
 	}
@@ -120,8 +242,8 @@ Follow ` + "`AGENTS.md`" + ` as the single source of truth for repository rules 
 ` + EndMarker
 }
 
-// InjectPreset creates or idempotently updates a single preset file while preserving any user
-// content and YAML frontmatter outside <!-- syspec:start --> ... <!-- syspec:end -->.
+// InjectPreset creates or idempotently updates a single preset rule/adapter file while
+// preserving any user content and YAML frontmatter outside <!-- syspec:start --> ... <!-- syspec:end -->.
 func InjectPreset(repoTopLevel string, preset PresetSpec, explicitPrimary string, template string) (InjectResult, error) {
 	if preset.IsPrimary {
 		return InjectWithOptions(repoTopLevel, InjectOptions{
@@ -197,33 +319,65 @@ func InjectPreset(repoTopLevel string, preset PresetSpec, explicitPrimary string
 	return InjectResult{Path: absPath, RelPath: normRel, Action: action}, nil
 }
 
-// InjectPresets injects all requested presets plus ensures the primary AGENTS.md result is returned.
+// InjectPresets injects all requested presets (both rule/adapter files and native SKILL.md
+// files, deduplicated by path) plus ensures the primary AGENTS.md result is always returned.
 func InjectPresets(repoTopLevel string, rawPresets []string, explicitPrimary string, template string) (InjectResult, []InjectResult, []string, error) {
-	presets, err := ExpandPresets(rawPresets)
+	presets, err := ExpandPresetsForRepo(repoTopLevel, rawPresets)
 	if err != nil {
 		return InjectResult{}, nil, nil, err
 	}
 
-	results := make([]InjectResult, 0, len(presets))
-	relPaths := make([]string, 0, len(presets))
+	results := make([]InjectResult, 0, len(presets)*2)
+	relPaths := make([]string, 0, len(presets)*2)
+	seenPath := make(map[string]struct{})
 	var primary InjectResult
 	hasPrimary := false
 
-	for _, ps := range presets {
-		r, iErr := InjectPreset(repoTopLevel, ps, explicitPrimary, template)
-		if iErr != nil {
-			return InjectResult{}, nil, nil, iErr
+	record := func(r InjectResult) {
+		if _, dup := seenPath[r.RelPath]; dup {
+			return
 		}
+		seenPath[r.RelPath] = struct{}{}
 		results = append(results, r)
 		relPaths = append(relPaths, r.RelPath)
+	}
+
+	for _, ps := range presets {
+		// Resolve target path before injecting so shared rule files (e.g. copilot + vscode, aaif + pi)
+		// are only written once.
 		if ps.IsPrimary {
-			primary = r
-			hasPrimary = true
+			if !hasPrimary {
+				r, iErr := InjectPreset(repoTopLevel, ps, explicitPrimary, template)
+				if iErr != nil {
+					return InjectResult{}, nil, nil, iErr
+				}
+				primary = r
+				hasPrimary = true
+				record(r)
+			}
+		} else {
+			if _, dup := seenPath[ps.RelPath]; !dup {
+				r, iErr := InjectPreset(repoTopLevel, ps, explicitPrimary, template)
+				if iErr != nil {
+					return InjectResult{}, nil, nil, iErr
+				}
+				record(r)
+			}
+		}
+
+		if ps.SkillRelPath != "" {
+			if _, dup := seenPath[ps.SkillRelPath]; !dup {
+				sr, sErr := InjectSkillFile(repoTopLevel, ps.SkillRelPath)
+				if sErr != nil {
+					return InjectResult{}, nil, nil, sErr
+				}
+				record(sr)
+			}
 		}
 	}
 
 	if !hasPrimary {
-		// Always return primary AGENTS.md result for backward compatibility in init --json
+		// Always ensure primary AGENTS.md result for backward compatibility in init --json
 		pRes, pErr := InjectWithOptions(repoTopLevel, InjectOptions{
 			AgentFile: explicitPrimary,
 			Template:  template,
@@ -232,8 +386,11 @@ func InjectPresets(repoTopLevel string, rawPresets []string, explicitPrimary str
 			return InjectResult{}, nil, nil, pErr
 		}
 		primary = pRes
-		results = append([]InjectResult{pRes}, results...)
-		relPaths = append([]string{pRes.RelPath}, relPaths...)
+		if _, dup := seenPath[pRes.RelPath]; !dup {
+			seenPath[pRes.RelPath] = struct{}{}
+			results = append([]InjectResult{pRes}, results...)
+			relPaths = append(relPaths, pRes.RelPath)
+		}
 	}
 
 	sort.Strings(relPaths)

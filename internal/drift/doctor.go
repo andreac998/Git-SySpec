@@ -146,7 +146,7 @@ func RunDoctor(ctx context.Context, runner *gitx.Runner, workDir string, opts Do
 		if ae != nil {
 			code = ae.Code
 		}
-		remedy := "Run `git syspec init --mode embedded` or `git syspec init --mode remote --remote <url>`."
+		remedy := "Run `git syspec init` or `git syspec init <remote-url>`."
 		if code != errs.ErrConfigNotFound {
 			remedy = "Inspect .syspec.json or run `git syspec init --repair`."
 		}

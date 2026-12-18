@@ -1,6 +1,7 @@
 package agentmd
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,6 +9,18 @@ import (
 
 	"github.com/andreac998/Git-SySpec/internal/errs"
 )
+
+func TestCanonicalSkillMatchesRepoFile(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "git-syspec", "SKILL.md"))
+	if err != nil {
+		t.Fatalf("failed reading repo skills/git-syspec/SKILL.md: %v", err)
+	}
+	diskNorm := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	want := CanonicalSkillMarkdown()
+	if diskNorm != want {
+		t.Fatalf("internal/agentmd.CanonicalSkillMarkdown() drifted from skills/git-syspec/SKILL.md!\n--- disk len=%d, embedded len=%d ---", len(diskNorm), len(want))
+	}
+}
 
 func TestInjectPresetsAllAndCursorFrontmatterPreservation(t *testing.T) {
 	dir := t.TempDir()
@@ -19,8 +32,36 @@ func TestInjectPresetsAllAndCursorFrontmatterPreservation(t *testing.T) {
 	if primary.RelPath != "AGENTS.md" || primary.Action != "created" {
 		t.Fatalf("unexpected primary result: %+v", primary)
 	}
-	if len(results) != 5 || len(relPaths) != 5 {
-		t.Fatalf("expected 5 presets, got results=%d relPaths=%v", len(results), relPaths)
+	expectedPaths := []string{
+		".agents/rules/git-syspec.md",
+		".agents/skills/git-syspec/SKILL.md",
+		".claude/skills/git-syspec/SKILL.md",
+		".cursor/rules/git-syspec.mdc",
+		".github/copilot-instructions.md",
+		".github/skills/git-syspec/SKILL.md",
+		".omp/rules/git-syspec.md",
+		".omp/skills/git-syspec/SKILL.md",
+		".pi/skills/git-syspec/SKILL.md",
+		".windsurf/rules/git-syspec.md",
+		"AGENTS.md",
+		"CLAUDE.md",
+	}
+	if len(results) != len(expectedPaths) || len(relPaths) != len(expectedPaths) {
+		t.Fatalf("expected %d deduplicated rule+skill files, got results=%d relPaths=%v", len(expectedPaths), len(results), relPaths)
+	}
+	for i, want := range expectedPaths {
+		if relPaths[i] != want {
+			t.Fatalf("relPaths[%d] = %q, want %q (all=%v)", i, relPaths[i], want, relPaths)
+		}
+	}
+
+	// Verify Antigravity always_on frontmatter
+	agyRaw, err := os.ReadFile(filepath.Join(dir, ".agents", "rules", "git-syspec.md"))
+	if err != nil {
+		t.Fatalf("missing antigravity rule file: %v", err)
+	}
+	if !strings.Contains(string(agyRaw), "trigger: always_on") || !strings.Contains(string(agyRaw), StartMarker) {
+		t.Fatalf("unexpected antigravity rule content:\n%s", string(agyRaw))
 	}
 
 	// Verify Cursor .mdc frontmatter exists
@@ -83,5 +124,153 @@ func TestInjectPresetsAllAndCursorFrontmatterPreservation(t *testing.T) {
 	ae, ok = errs.As(err)
 	if !ok || ae.Code != errs.ErrInvalidArgument {
 		t.Fatalf("expected INVALID_ARGUMENT for unknown preset, got %v", err)
+	}
+}
+
+func TestDetectAutoPresetsAndSkillPreservation(t *testing.T) {
+	dir := t.TempDir()
+
+	// Empty repo -> auto falls back to aaif
+	if got := DetectAutoPresets(dir); len(got) != 1 || got[0] != PresetAAIF {
+		t.Fatalf("expected [aaif] on empty repo, got %v", got)
+	}
+
+	// Create .pi/ and .omp/ directories -> auto detects pi and omp (not cursor/claude)
+	if err := os.MkdirAll(filepath.Join(dir, ".pi"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, ".omp"), 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	_, _, relPaths, err := InjectPresets(dir, []string{"auto"}, "", TemplateNone)
+	if err != nil {
+		t.Fatalf("InjectPresets auto failed: %v", err)
+	}
+	want := []string{
+		".omp/rules/git-syspec.md",
+		".omp/skills/git-syspec/SKILL.md",
+		".pi/skills/git-syspec/SKILL.md",
+		"AGENTS.md",
+	}
+	if len(relPaths) != len(want) {
+		t.Fatalf("expected auto relPaths=%v, got %v", want, relPaths)
+	}
+	for i := range want {
+		if relPaths[i] != want[i] {
+			t.Fatalf("relPaths[%d] = %q, want %q", i, relPaths[i], want[i])
+		}
+	}
+
+	// Preserve user notes outside markers in SKILL.md on re-injection
+	piSkill := filepath.Join(dir, ".pi", "skills", "git-syspec", "SKILL.md")
+	customSkill := "---\nname: git-syspec\ndescription: Custom team skill\n---\n\nTeam custom header.\n\n" + StartMarker + "\nold\n" + EndMarker + "\n\nTeam custom footer.\n"
+	if err := os.WriteFile(piSkill, []byte(customSkill), 0644); err != nil {
+		t.Fatal(err)
+	}
+	res, err := InjectSkillFile(dir, ".pi/skills/git-syspec/SKILL.md")
+	if err != nil || res.Action != "updated" {
+		t.Fatalf("InjectSkillFile update failed: res=%+v err=%v", res, err)
+	}
+	afterRaw, _ := os.ReadFile(piSkill)
+	after := string(afterRaw)
+	if !strings.Contains(after, "Team custom header.") || !strings.Contains(after, "Team custom footer.") || !strings.Contains(after, "git syspec drift --json") {
+		t.Fatalf("expected custom skill notes preserved + managed block updated, got:\n%s", after)
+	}
+}
+
+func TestInjectMCPConfigNonDestructiveMerge(t *testing.T) {
+	dir := t.TempDir()
+
+	// Pre-populate .vscode/mcp.json with another server and top-level input key
+	vscodeMCP := filepath.Join(dir, ".vscode", "mcp.json")
+	if err := os.MkdirAll(filepath.Dir(vscodeMCP), 0755); err != nil {
+		t.Fatal(err)
+	}
+	initial := `{
+  "inputs": [{"id": "token", "type": "promptString"}],
+  "servers": {
+    "other-server": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "other-mcp"]
+    }
+  }
+}
+`
+	if err := os.WriteFile(vscodeMCP, []byte(initial), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	presets, err := ExpandPresetsForRepo(dir, []string{"vscode", "omp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	results, err := InjectMCPConfigsForPresets(dir, presets)
+	if err != nil {
+		t.Fatalf("InjectMCPConfigsForPresets failed: %v", err)
+	}
+	if len(results) != 2 {
+		t.Fatalf("expected 2 mcp config results (.omp/mcp.json + .vscode/mcp.json), got %+v", results)
+	}
+
+	// Verify .vscode/mcp.json preserved other-server + inputs and added git-syspec with type=stdio
+	rawVS, err := os.ReadFile(vscodeMCP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parsedVS map[string]any
+	if err := json.Unmarshal(rawVS, &parsedVS); err != nil {
+		t.Fatalf("invalid merged .vscode/mcp.json: %v", err)
+	}
+	if parsedVS["inputs"] == nil {
+		t.Fatalf("top-level inputs lost in .vscode/mcp.json")
+	}
+	servers := parsedVS["servers"].(map[string]any)
+	if servers["other-server"] == nil {
+		t.Fatalf("existing other-server lost in .vscode/mcp.json")
+	}
+	gsEntry := servers["git-syspec"].(map[string]any)
+	if gsEntry["type"] != "stdio" || gsEntry["command"] != "git-syspec" {
+		t.Fatalf("unexpected git-syspec entry in .vscode/mcp.json: %+v", gsEntry)
+	}
+
+	// Verify .omp/mcp.json uses "mcpServers" schema
+	rawOMP, err := os.ReadFile(filepath.Join(dir, ".omp", "mcp.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parsedOMP map[string]any
+	if err := json.Unmarshal(rawOMP, &parsedOMP); err != nil {
+		t.Fatalf("invalid .omp/mcp.json: %v", err)
+	}
+	ompServers := parsedOMP["mcpServers"].(map[string]any)
+	if ompServers["git-syspec"] == nil {
+		t.Fatalf("expected git-syspec in .omp/mcp.json, got %+v", parsedOMP)
+	}
+
+	// Idempotent second run -> unchanged
+	results2, err := InjectMCPConfigsForPresets(dir, presets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range results2 {
+		if r.Action != "unchanged" {
+			t.Fatalf("expected unchanged on second MCP merge, got %+v", r)
+		}
+	}
+
+	// Corrupted JSON must fail closed without overwriting
+	badPath := filepath.Join(dir, ".cursor", "mcp.json")
+	if err := os.MkdirAll(filepath.Dir(badPath), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(badPath, []byte("{ invalid json"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	_, err = InjectMCPConfig(dir, MCPConfigTarget{RelPath: ".cursor/mcp.json", RootKey: "mcpServers"})
+	ae, ok := errs.As(err)
+	if !ok || ae.Code != errs.ErrConfigCorrupted {
+		t.Fatalf("expected CONFIG_CORRUPTED for invalid MCP json, got %v", err)
 	}
 }

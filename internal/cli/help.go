@@ -46,12 +46,13 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"git syspec init",
 			"git syspec init https://github.com/org/specs-repo.git",
 			"git syspec init https://github.com/org/specs-repo.git --dir specs",
-			"git syspec init --agent-preset claude,copilot,cursor",
+			"git syspec init --agent-preset auto --mcp",
 		},
 		Flags: []FlagHelp{
 			{Name: "--dir", Type: "string[]", Description: "Directory to track without glob syntax (repeatable, e.g. --dir specs)"},
 			{Name: "--ref", Type: "string", Description: "Pinned branch, tag, or commit in remote specs-repo (auto-detected if omitted)"},
-			{Name: "--agent-preset", Type: "string[]", Description: "Agent instruction presets: aaif, claude, copilot, cursor, windsurf, all"},
+			{Name: "--agent-preset", Type: "string[]", Description: "Agent rules + SKILL.md presets: aaif, antigravity (agy), pi, omp, vscode, claude, copilot, cursor, windsurf, auto, all"},
+			{Name: "--mcp", Type: "bool", Description: "Non-destructively scaffold/merge git-syspec into project MCP JSON config"},
 			{Name: "--all-repos", Type: "bool", Description: "Track all repos in a 1:N hub (fresh remote init defaults to this-repo)"},
 			{Name: "--template", Type: "string", Description: "Initial template for new AGENTS.md: none or standard"},
 

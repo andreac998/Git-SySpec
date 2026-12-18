@@ -56,7 +56,7 @@ func renderMarkdownDrift(w io.Writer, rep *drift.Report, warnings []errs.Warning
 	}
 
 	if rep.HasBlockingDrift {
-		fmt.Fprintln(w, "\n> **Next step:** Inspect drifted specs with `git syspec diff --spec <specPath>`, implement required changes, commit code, and run `git syspec mark --spec <specPath> --commit HEAD --files-mode merge --stage`.")
+		fmt.Fprintln(w, "\n> **Next step:** Inspect drifted specs with `git syspec diff`, implement required changes, commit code, and run `git syspec mark <specPath>`.")
 	}
 }
 
