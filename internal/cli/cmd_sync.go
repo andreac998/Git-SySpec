@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"strings"
 
 	"github.com/andreac998/Git-SySpec/internal/drift"
 	"github.com/andreac998/Git-SySpec/internal/errs"
@@ -14,8 +15,10 @@ func (a *App) runSync(ctx context.Context, args []string, jsonMode bool) int {
 	pf, err := ParseFlags(args, []FlagSpec{
 		{Name: "--ref"},
 		{Name: "--stage", IsBool: true},
+		{Name: "--no-commit", IsBool: true},
 		{Name: "--commit-config", IsBool: true},
 		{Name: "--prune", IsBool: true},
+		{Name: "--no-prune", IsBool: true},
 		{Name: "--allow-diverged", IsBool: true},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
@@ -26,10 +29,26 @@ func (a *App) runSync(ctx context.Context, args []string, jsonMode bool) int {
 			Command: "sync", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	if len(pf.Positionals) > 0 {
+	if len(pf.Positionals) > 1 {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command: "sync", OK: false, ExitCode: errs.ExitError,
-			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
+			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[1]),
+		})
+	}
+	refArg := strings.TrimSpace(pf.Strings["--ref"])
+	if len(pf.Positionals) == 1 {
+		if refArg != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "sync", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot specify both --ref and positional ref argument"),
+			})
+		}
+		refArg = strings.TrimSpace(pf.Positionals[0])
+	}
+	if pf.Bools["--prune"] && pf.Bools["--no-prune"] {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "sync", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrInvalidArgument, "cannot combine --prune and --no-prune"),
 		})
 	}
 
@@ -47,11 +66,18 @@ func (a *App) runSync(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
+	commitConfig, stage, err := ResolveConfigCommitMode(pf.Bools["--commit-config"], pf.Bools["--stage"], pf.Bools["--no-commit"], codeCtx.UnbornHead)
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "sync", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+		})
+	}
+
 	res, err := drift.SyncSpecs(ctx, runner, codeCtx, drift.SyncOptions{
-		Ref:           pf.Strings["--ref"],
-		Stage:         pf.Bools["--stage"],
-		CommitConfig:  pf.Bools["--commit-config"],
-		Prune:         pf.Bools["--prune"],
+		Ref:           refArg,
+		Stage:         stage,
+		CommitConfig:  commitConfig,
+		Prune:         !pf.Bools["--no-prune"],
 		AllowDiverged: pf.Bools["--allow-diverged"],
 		ForceUnlock:   pf.Bools["--force-unlock"],
 	})

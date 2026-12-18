@@ -64,6 +64,26 @@ func (a *App) runDiff(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
+	if strings.TrimSpace(specArg) == "" {
+		res, dErr := specs.DiffAllDrifted(ctx, runner, codeCtx, cfg, specs.DiffOptions{
+			Fetch:       pf.Bools["--fetch"],
+			Context:     contextLines,
+			ForceUnlock: pf.Bools["--force-unlock"],
+		})
+		if dErr != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "diff", OK: false, ExitCode: errs.ExitError, Error: toAppError(dErr),
+			})
+		}
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command:  "diff",
+			OK:       true,
+			ExitCode: errs.ExitOK,
+			Warnings: res.Warnings,
+			Data:     res,
+		})
+	}
+
 	res, err := specs.DiffSpec(ctx, runner, codeCtx, cfg, specs.DiffOptions{
 		Spec:        specArg,
 		Fetch:       pf.Bools["--fetch"],

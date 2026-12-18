@@ -117,6 +117,10 @@ func renderHuman(stdout, stderr io.Writer, env Envelope) int {
 			return env.ExitCode
 		}
 	case "diff":
+		if res, ok := env.Data.(*specs.MultiDiffResult); ok && res != nil {
+			renderHumanMultiDiff(stdout, st, res)
+			return env.ExitCode
+		}
 		if res, ok := env.Data.(*specs.DiffResult); ok && res != nil {
 			renderHumanDiff(stdout, st, res)
 			return env.ExitCode
@@ -265,7 +269,7 @@ func renderHumanDrift(w io.Writer, st styler, rep *drift.Report) {
 			}
 		}
 		if hasActionable {
-			fmt.Fprintf(w, "\n%s\n", st.wrap(ansiDim, "Tip: run 'git syspec view' to read specs or 'git syspec diff <spec>' to inspect drift."))
+			fmt.Fprintf(w, "\n%s\n", st.wrap(ansiDim, "Tip: run 'git syspec diff' to inspect drift or 'git syspec view' to browse specs."))
 		}
 	}
 }
@@ -457,6 +461,19 @@ func renderHumanShow(w io.Writer, st styler, res *specs.ShowResult) {
 	fmt.Fprint(w, res.Content)
 	if len(res.Content) > 0 && !strings.HasSuffix(res.Content, "\n") {
 		fmt.Fprintln(w)
+	}
+}
+
+func renderHumanMultiDiff(w io.Writer, st styler, res *specs.MultiDiffResult) {
+	if res.Count == 0 {
+		fmt.Fprintf(w, "%s all specifications are aligned (no spec drift).\n", st.wrap(ansiGreen, "✓ git-syspec diff:"))
+		return
+	}
+	for i, d := range res.Diffs {
+		if i > 0 {
+			fmt.Fprintln(w)
+		}
+		renderHumanDiff(w, st, d)
 	}
 }
 

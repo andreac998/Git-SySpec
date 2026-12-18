@@ -155,19 +155,19 @@ Usage:
   git syspec <command> [flags]
 
 Commands:
-  init      Initialize or migrate .syspec.json, specs-repo (remote|embedded), and AGENTS.md
+  init      Initialize .syspec.json and AGENTS.md (embedded '.specs' by default, or 'init <remote-url>')
   drift     Detect specification status (ALIGNED, UNKNOWN, BUILDING, SPEC_DRIFT), proposals, and anomalies
-  start     Mark a specification as BUILDING (in progress by a team member) or release with --cancel
-  mark      Bind a canonical specification (path or SHA-256) to a code commit
-  propose   Prepare an isolated spec update proposal (branch + patch, optional --push --create-pr)
-  sync      Fetch and advance specs resolvedCommit (with optional --ref, --stage, --prune)
+  start     Mark a specification as BUILDING (auto-commits .syspec.json; release with --cancel)
+  mark      Bind specs (or active BUILDING specs with no args) to a code commit (auto-commits .syspec.json)
+  propose   Prepare an isolated spec proposal ('propose <spec> [file]', piped stdin, optional --create-pr)
+  sync      Fetch and advance specs resolvedCommit ('sync [ref]', auto-prunes merged proposals & commits config)
   prune     Remove merged or orphaned local proposal patches and syspec/* branches
-  show      Display canonical specification content or directory manifest zero-checkout
-  diff      Show unified diff between marked and current/upstream specification
-  view      Open local offline read-only Spec Viewer in your browser (127.0.0.1)
+  show      Display canonical specification content ('show <spec> [file]' or 'show <dir>/<file>')
+  diff      Show unified diff for all drifted specs ('diff') or a single spec ('diff <spec>')
+  view      Open local offline read-only Spec Viewer ('view [spec]' or 'view <remote-url> [dir]')
   doctor    Run non-destructive environment and repository health diagnostics
   completion Generate shell completion script (bash, zsh, fish, powershell)
-  mcp       Run built-in Model Context Protocol (MCP) server over stdio JSON-RPC 2.0
+  mcp       Run built-in Model Context Protocol (MCP) server over stdio JSON-RPC 2.0 ('mcp [repo-dir]')
   version   Print version information
   help      Show this help message (or 'git syspec help <command>')
 

@@ -25,10 +25,37 @@ func (a *App) runShow(ctx context.Context, args []string, jsonMode bool) int {
 			Command: "show", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	specArg, err := ResolveSingleSpecArg(pf.Strings["--spec"], pf.Positionals)
-	if err != nil {
+	specArg := strings.TrimSpace(pf.Strings["--spec"])
+	fileArg := strings.TrimSpace(pf.Strings["--file"])
+	switch len(pf.Positionals) {
+	case 0:
+	case 1:
+		if specArg != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "show", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot specify both --spec and positional spec argument"),
+			})
+		}
+		specArg = pf.Positionals[0]
+	case 2:
+		if specArg != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "show", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot specify both --spec and positional spec argument"),
+			})
+		}
+		if fileArg != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "show", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot specify both --file and positional file argument"),
+			})
+		}
+		specArg = pf.Positionals[0]
+		fileArg = strings.TrimSpace(pf.Positionals[1])
+	default:
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "show", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+			Command: "show", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[2]),
 		})
 	}
 
@@ -67,7 +94,7 @@ func (a *App) runShow(ctx context.Context, args []string, jsonMode bool) int {
 
 	res, err := specs.ShowSpec(ctx, runner, codeCtx, cfg, specs.ShowOptions{
 		Spec:        specArg,
-		File:        strings.TrimSpace(pf.Strings["--file"]),
+		File:        fileArg,
 		Ref:         strings.TrimSpace(pf.Strings["--ref"]),
 		MaxBytes:    maxBytes,
 		ForceUnlock: pf.Bools["--force-unlock"],

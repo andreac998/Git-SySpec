@@ -25,6 +25,7 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--base-branch"},
 		{Name: "--repo-scope"},
 		{Name: "--this-repo", IsBool: true},
+		{Name: "--all-repos", IsBool: true},
 		{Name: "--agent-file"},
 		{Name: "--agent-preset", Repeatable: true},
 		{Name: "--template"},
@@ -45,12 +46,12 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 			Error:    toAppError(err),
 		})
 	}
-	if len(pf.Positionals) > 0 {
+	if len(pf.Positionals) > 1 {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 			Command:  "init",
 			OK:       false,
 			ExitCode: errs.ExitError,
-			Error:    errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
+			Error:    errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[1]),
 		})
 	}
 
@@ -134,11 +135,55 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		}
 	}
 
-	// Determine target mode
+	// Determine target mode (supports zero-arg embedded default and positional <remote-url|embedded-dir>)
 	mode := strings.ToLower(strings.TrimSpace(pf.Strings["--mode"]))
 	remoteURL := strings.TrimSpace(pf.Strings["--remote"])
 	embeddedDir := strings.TrimSpace(pf.Strings["--embedded-dir"])
 	pinnedRef := strings.TrimSpace(pf.Strings["--ref"])
+
+	if len(pf.Positionals) == 1 {
+		posTarget := strings.TrimSpace(pf.Positionals[0])
+		inferredMode := ClassifyInitTarget(codeCtx.TopLevel, posTarget)
+		if mode != "" && mode != inferredMode {
+			// Allow explicit --mode remote with any local path (e.g. non-bare repo path)
+			if mode == config.ModeRemote {
+				inferredMode = config.ModeRemote
+			} else {
+				return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+					Command:  "init",
+					OK:       false,
+					ExitCode: errs.ExitError,
+					Warnings: warnings,
+					Error:    errs.New(errs.ErrInvalidArgument, "positional target "+posTarget+" conflicts with --mode "+mode),
+				})
+			}
+		}
+		if inferredMode == config.ModeRemote {
+			if remoteURL != "" || embeddedDir != "" {
+				return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+					Command:  "init",
+					OK:       false,
+					ExitCode: errs.ExitError,
+					Warnings: warnings,
+					Error:    errs.New(errs.ErrInvalidArgument, "cannot combine positional target with --remote or --embedded-dir"),
+				})
+			}
+			mode = config.ModeRemote
+			remoteURL = posTarget
+		} else {
+			if embeddedDir != "" || remoteURL != "" {
+				return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+					Command:  "init",
+					OK:       false,
+					ExitCode: errs.ExitError,
+					Warnings: warnings,
+					Error:    errs.New(errs.ErrInvalidArgument, "cannot combine positional target with --embedded-dir or --remote"),
+				})
+			}
+			mode = config.ModeEmbedded
+			embeddedDir = posTarget
+		}
+	}
 
 	if mode == "" {
 		if remoteURL != "" {
@@ -148,13 +193,8 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		} else if existingCfg != nil {
 			mode = existingCfg.Specs.Mode
 		} else {
-			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-				Command:  "init",
-				OK:       false,
-				ExitCode: errs.ExitError,
-				Warnings: warnings,
-				Error:    errs.New(errs.ErrInvalidArgument, "specify --mode remote --remote <url> or --mode embedded --embedded-dir <dir>"),
-			})
+			// Zero-flag fresh init defaults to isolated embedded mode in `.specs`
+			mode = config.ModeEmbedded
 		}
 	}
 	if mode != config.ModeRemote && mode != config.ModeEmbedded {
@@ -197,6 +237,12 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 			cfg.BaseBranch = detected
 		}
 	}
+	if pf.Bools["--this-repo"] && pf.Bools["--all-repos"] {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+			Error: errs.New(errs.ErrInvalidArgument, "cannot combine --this-repo and --all-repos"),
+		})
+	}
 	if rs := strings.ToLower(strings.TrimSpace(pf.Strings["--repo-scope"])); rs != "" {
 		if rs != config.RepoScopeAll && rs != config.RepoScopeThisRepo {
 			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
@@ -204,8 +250,19 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 				Error: errs.New(errs.ErrInvalidArgument, "--repo-scope must be 'all' or 'this-repo'"),
 			})
 		}
+		if (pf.Bools["--this-repo"] && rs != config.RepoScopeThisRepo) || (pf.Bools["--all-repos"] && rs != config.RepoScopeAll) {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+				Error: errs.New(errs.ErrInvalidArgument, "--repo-scope conflicts with --this-repo / --all-repos"),
+			})
+		}
 		cfg.RepoScope = rs
 	} else if pf.Bools["--this-repo"] {
+		cfg.RepoScope = config.RepoScopeThisRepo
+	} else if pf.Bools["--all-repos"] {
+		cfg.RepoScope = config.RepoScopeAll
+	} else if mode == config.ModeRemote && (existingCfg == nil || migrated) && cfg.RepoScope == "" {
+		// Default fresh remote setups to `this-repo` (1:1 identical to `all`, 1:N zero-flag)
 		cfg.RepoScope = config.RepoScopeThisRepo
 	}
 	if af := strings.TrimSpace(pf.Strings["--agent-file"]); af != "" {
@@ -288,19 +345,24 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
 			})
 		}
+		autoDetectRef := false
 		if pinnedRef == "" {
 			if cfg.Specs.PinnedRef != "" {
 				pinnedRef = cfg.Specs.PinnedRef
 			} else {
-				pinnedRef = "main"
+				pinnedRef = "HEAD"
+				autoDetectRef = true
 			}
 		}
-		_, resolvedCommit, cacheWarns, err := specs.EnsureRemoteCache(ctx, runner, codeCtx.GitCommonDir, remoteURL, pinnedRef, forceUnlock)
+		cacheDir, resolvedCommit, cacheWarns, err := specs.EnsureRemoteCache(ctx, runner, codeCtx.GitCommonDir, remoteURL, pinnedRef, forceUnlock)
 		warnings = append(warnings, cacheWarns...)
 		if err != nil {
 			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 				Command: "init", OK: false, ExitCode: errs.ExitError, Warnings: warnings, Error: toAppError(err),
 			})
+		}
+		if autoDetectRef {
+			pinnedRef = specs.DetectRemoteDefaultBranch(ctx, runner, cacheDir)
 		}
 		cfg.Specs.Mode = config.ModeRemote
 		cfg.Specs.URL = remoteURL

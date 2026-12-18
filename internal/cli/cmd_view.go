@@ -33,11 +33,34 @@ func (a *App) runView(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
-	specArg, err := ResolveSingleSpecArg(pf.Strings["--spec"], pf.Positionals)
-	if err != nil {
-		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "view", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
-		})
+	remoteURL := strings.TrimSpace(pf.Strings["--remote"])
+	dirs := SplitCommaOrRepeat(pf.Multi["--dir"])
+	specArg := ""
+
+	if len(pf.Positionals) >= 1 && IsRemoteURL(pf.Positionals[0]) {
+		if remoteURL != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "view", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot specify both --remote and positional remote URL"),
+			})
+		}
+		if strings.TrimSpace(pf.Strings["--spec"]) != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "view", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot combine positional remote URL with --spec"),
+			})
+		}
+		remoteURL = strings.TrimSpace(pf.Positionals[0])
+		if len(pf.Positionals) > 1 {
+			dirs = append(dirs, pf.Positionals[1:]...)
+		}
+	} else {
+		specArg, err = ResolveSingleSpecArg(pf.Strings["--spec"], pf.Positionals)
+		if err != nil {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "view", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+			})
+		}
 	}
 
 	port := 0
@@ -64,9 +87,9 @@ func (a *App) runView(ctx context.Context, args []string, jsonMode bool) int {
 		InitialSpec: specArg,
 		Port:        port,
 		Fetch:       pf.Bools["--fetch"],
-		RemoteURL:   strings.TrimSpace(pf.Strings["--remote"]),
+		RemoteURL:   remoteURL,
 		Ref:         strings.TrimSpace(pf.Strings["--ref"]),
-		Dirs:        SplitCommaOrRepeat(pf.Multi["--dir"]),
+		Dirs:        dirs,
 		ForceUnlock: pf.Bools["--force-unlock"],
 		Runner:      runner,
 	})
@@ -100,7 +123,7 @@ func (a *App) runView(ctx context.Context, args []string, jsonMode bool) int {
 			ExitCode: errs.ExitOK,
 			Data: map[string]any{
 				"url":        viewURL,
-				"standalone": strings.TrimSpace(pf.Strings["--remote"]) != "",
+				"standalone": remoteURL != "",
 			},
 		})
 	} else {

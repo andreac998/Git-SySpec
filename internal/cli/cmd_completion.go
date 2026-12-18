@@ -64,12 +64,12 @@ _git_syspec_complete() {
     return 0
   fi
   case "${COMP_WORDS[1]}" in
-    init)       COMPREPLY=( $(compgen -W "--mode --remote --ref --embedded-dir --specs --dir --base-branch --repo-scope --this-repo --agent-file --agent-preset --template --shared-files --include --exclude --symlink-policy --repair --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    drift)      COMPREPLY=( $(compgen -W "--fetch --this-repo --all-repos --branch --fail-on-drift --fail-on-unknown --strict-heuristics --status --format --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    start)      COMPREPLY=( $(compgen -W "--spec --assignee --branch --note --force --cancel --stage --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    mark)       COMPREPLY=( $(compgen -W "--spec --all-building --commit --branch --files --files-mode --watch --shared-files --stage --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    propose)    COMPREPLY=( $(compgen -W "--spec --new --stdin --content-file --patch --repo --this-repo --message --title --body --base-sha --push --create-pr --fetch --force-unlock --timeout --json --help" -- "${cur}") ) ;;
-    sync)       COMPREPLY=( $(compgen -W "--ref --stage --commit-config --prune --allow-diverged --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    init)       COMPREPLY=( $(compgen -W "--dir --ref --agent-preset --all-repos --template --mode --remote --embedded-dir --specs --base-branch --repo-scope --this-repo --agent-file --shared-files --include --exclude --symlink-policy --repair --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    drift)      COMPREPLY=( $(compgen -W "--fetch --fail-on-drift --format --status --branch --all-repos --this-repo --fail-on-unknown --strict-heuristics --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    start)      COMPREPLY=( $(compgen -W "--note --cancel --force --no-commit --stage --assignee --branch --spec --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    mark)       COMPREPLY=( $(compgen -W "--commit --no-commit --stage --watch --files --files-mode --branch --shared-files --spec --all-building --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    propose)    COMPREPLY=( $(compgen -W "--new --create-pr --push --message --title --body --repo --all-repos --this-repo --base-sha --fetch --spec --content-file --patch --stdin --force-unlock --timeout --json --help" -- "${cur}") ) ;;
+    sync)       COMPREPLY=( $(compgen -W "--no-commit --stage --no-prune --allow-diverged --ref --prune --commit-config --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     prune)      COMPREPLY=( $(compgen -W "--dry-run --all --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     show)       COMPREPLY=( $(compgen -W "--spec --file --ref --max-bytes --force-unlock --timeout --json --help" -- "${cur}") ) ;;
     diff)       COMPREPLY=( $(compgen -W "--spec --fetch --context --force-unlock --timeout --json --help" -- "${cur}") ) ;;
@@ -144,7 +144,7 @@ Register-ArgumentCompleter -Native -CommandName git-syspec -ScriptBlock {
     }
     return
   }
-  $flags = @('--json', '--help', '--timeout', '--force-unlock', '--spec', '--commit', '--branch', '--all-building', '--commit-config', '--file', '--port', '--no-open', '--remote', '--dir', '--this-repo', '--all-repos', '--repo-scope', '--stdin', '--repo', '--fetch', '--fail-on-drift', '--fail-on-unknown', '--format', '--status', '--stage', '--prune')
+  $flags = @('--json', '--help', '--timeout', '--force-unlock', '--no-commit', '--no-prune', '--all-repos', '--this-repo', '--dir', '--ref', '--fetch', '--fail-on-drift', '--fail-on-unknown', '--format', '--status', '--branch', '--stage', '--new', '--create-pr', '--push', '--message', '--note', '--cancel', '--commit', '--watch', '--port', '--no-open')
   $flags | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
     [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
   }

@@ -355,9 +355,9 @@ func TestDriftStatesMovedRemovedFilterShiftRevertOrphanedAndMerge(t *testing.T) 
 	runGit(t, codeDir, "commit", "-m", "impl shift")
 	shiftCommit := runGit(t, codeDir, "rev-parse", "HEAD")
 
-	// Mark all three
+	// Mark all three (keep .syspec.json uncommitted so later `git reset --hard` preserves it for COMMIT_ORPHANED test)
 	for _, sp := range []string{"move-me.md", "remove-me.md", "shift.md"} {
-		c, r, _ := runSyspec(t, codeDir, "mark", "--spec", sp, "--commit", shiftCommit, "--json")
+		c, r, _ := runSyspec(t, codeDir, "mark", "--spec", sp, "--commit", shiftCommit, "--no-commit", "--json")
 		if c != 0 {
 			t.Fatalf("mark %s failed: %+v", sp, r)
 		}
@@ -415,7 +415,7 @@ func TestDriftStatesMovedRemovedFilterShiftRevertOrphanedAndMerge(t *testing.T) 
 	runGit(t, codeDir, "merge", "--no-ff", "-m", "merge side", "side")
 	mergeSHA := runGit(t, codeDir, "rev-parse", "HEAD")
 
-	exitCode, resp, _ = runSyspec(t, codeDir, "mark", "--spec", "shift.md", "--commit", mergeSHA, "--files", "side.go", "--json")
+	exitCode, resp, _ = runSyspec(t, codeDir, "mark", "--spec", "shift.md", "--commit", mergeSHA, "--files", "side.go", "--no-commit", "--json")
 	if exitCode != 0 || resp.Data["mergeCommit"] != true {
 		t.Fatalf("merge commit mark failed: code=%d resp=%+v", exitCode, resp)
 	}
@@ -892,8 +892,8 @@ func TestV040WorkflowErgonomicsMarkMergeSyncAndPrune(t *testing.T) {
 	runGit(t, specsWork, "merge", "--no-ff", "-m", "merge prop A", "origin/"+branchA)
 	runGit(t, specsWork, "push", "origin", "main")
 
-	// 4. Run `git syspec sync --stage --json` -> advances resolvedCommit fast-forward
-	code, syncResp, _ := runSyspec(t, codeDir, "sync", "--stage", "--json")
+	// 4. Run `git syspec sync --stage --no-prune --json` -> advances resolvedCommit fast-forward while leaving merged proposal for explicit prune dry-run check below
+	code, syncResp, _ := runSyspec(t, codeDir, "sync", "--stage", "--no-prune", "--json")
 	if code != 0 || syncResp.Data["updated"] != true || syncResp.Data["staged"] != true {
 		t.Fatalf("sync failed: code=%d resp=%+v", code, syncResp)
 	}

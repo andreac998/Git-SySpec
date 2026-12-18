@@ -30,12 +30,6 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 			Command: "drift", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	if len(pf.Positionals) > 0 {
-		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "drift", OK: false, ExitCode: errs.ExitError,
-			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[0]),
-		})
-	}
 
 	format := strings.ToLower(strings.TrimSpace(pf.Strings["--format"]))
 	if format == "" {
@@ -123,6 +117,7 @@ func (a *App) runDrift(ctx context.Context, args []string, jsonMode bool) int {
 		StrictHeuristics: pf.Bools["--strict-heuristics"],
 		FailOnUnknown:    pf.Bools["--fail-on-unknown"],
 		StatusFilter:     statusFilter,
+		SpecFilters:      pf.Positionals,
 		RepoScope:        repoScope,
 		BranchFilter:     strings.TrimSpace(pf.Strings["--branch"]),
 	})

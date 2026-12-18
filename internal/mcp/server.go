@@ -258,6 +258,7 @@ func (s *Server) listTools() []toolDefinition {
 					"allRepos":         map[string]any{"type": "boolean", "description": "Include specs targeting other repositories even if .syspec.json sets repoScope='this-repo'"},
 					"branch":           map[string]any{"type": "string", "description": "Optional display filter matching implementation or building branch"},
 					"status":           map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Optional status display filter"},
+					"specs":            map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Optional spec path, short name, or SHA prefix filters"},
 					"repo":             map[string]any{"type": "string", "description": "Optional code repository directory"},
 				},
 			},
@@ -280,13 +281,12 @@ func (s *Server) listTools() []toolDefinition {
 		},
 		{
 			Name:        "syspec_diff",
-			Description: "Compute unified diff between the marked specification revision and the current or upstream revision.",
+			Description: "Compute unified diff for all drifted specs (when spec is omitted) or a specific specification.",
 			Annotations: roNetAnnot,
 			InputSchema: map[string]any{
-				"type":     "object",
-				"required": []string{"spec"},
+				"type": "object",
 				"properties": map[string]any{
-					"spec":    map[string]any{"type": "string", "description": "Canonical spec path or SHA-256 prefix"},
+					"spec":    map[string]any{"type": "string", "description": "Optional canonical spec path, short name, or SHA-256 prefix (omit to diff all drifted specs)"},
 					"fetch":   map[string]any{"type": "boolean", "description": "Fetch remote specs and diff against upstream latest"},
 					"context": map[string]any{"type": "integer", "description": "Unified diff context lines (default 3)"},
 					"repo":    map[string]any{"type": "string", "description": "Optional code repository directory"},
@@ -311,7 +311,7 @@ func (s *Server) listTools() []toolDefinition {
 		tools = append(tools,
 			toolDefinition{
 				Name:        "syspec_start",
-				Description: "Mark a specification as BUILDING (in progress by a team member/agent) or release with cancel=true.",
+				Description: "Mark a specification as BUILDING (auto-commits .syspec.json by default) or release with cancel=true.",
 				Annotations: mutAnnot,
 				InputSchema: map[string]any{
 					"type":     "object",
@@ -323,36 +323,37 @@ func (s *Server) listTools() []toolDefinition {
 						"note":         map[string]any{"type": "string"},
 						"force":        map[string]any{"type": "boolean"},
 						"cancel":       map[string]any{"type": "boolean"},
-						"stage":        map[string]any{"type": "boolean"},
-						"commitConfig": map[string]any{"type": "boolean", "description": "Stage and commit .syspec.json in a dedicated commit (respects Git hooks)"},
+						"stage":        map[string]any{"type": "boolean", "description": "Stage .syspec.json without committing"},
+						"noCommit":     map[string]any{"type": "boolean", "description": "Save .syspec.json without creating a commit"},
+						"commitConfig": map[string]any{"type": "boolean", "description": "Legacy alias (auto-commit is enabled by default)"},
 						"repo":         map[string]any{"type": "string"},
 					},
 				},
 			},
 			toolDefinition{
 				Name:        "syspec_mark",
-				Description: "Bind a canonical specification to a reachable code commit (defaults to filesMode='merge').",
+				Description: "Bind a spec (or active BUILDING specs when spec is omitted) to a reachable code commit and auto-commit .syspec.json.",
 				Annotations: mutAnnot,
 				InputSchema: map[string]any{
-					"type":     "object",
-					"required": []string{"spec"},
+					"type": "object",
 					"properties": map[string]any{
-						"spec":         map[string]any{"type": "string"},
-						"commit":       map[string]any{"type": "string", "description": "Code commit SHA or ref reachable from HEAD (defaults to HEAD)"},
+						"spec":         map[string]any{"type": "string", "description": "Optional spec path/short name (omit to mark active BUILDING specs on current branch)"},
+						"commit":       map[string]any{"type": "string", "description": "Code commit SHA or ref reachable from HEAD (defaults to latest code commit)"},
 						"branch":       map[string]any{"type": "string", "description": "Optional implementation branch name (defaults to current Git branch)"},
 						"files":        map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 						"filesMode":    map[string]any{"type": "string", "enum": []string{"merge", "replace"}},
 						"watch":        map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 						"sharedFiles":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-						"stage":        map[string]any{"type": "boolean"},
-						"commitConfig": map[string]any{"type": "boolean", "description": "Stage and commit .syspec.json in a dedicated commit (respects Git hooks)"},
+						"stage":        map[string]any{"type": "boolean", "description": "Stage .syspec.json without committing"},
+						"noCommit":     map[string]any{"type": "boolean", "description": "Save .syspec.json without creating a commit"},
+						"commitConfig": map[string]any{"type": "boolean", "description": "Legacy alias (auto-commit is enabled by default)"},
 						"repo":         map[string]any{"type": "string"},
 					},
 				},
 			},
 			toolDefinition{
 				Name:        "syspec_propose",
-				Description: "Prepare an isolated specification update proposal branch and patch (optional push/createPr).",
+				Description: "Prepare an isolated specification update proposal branch and patch (createPr implies push).",
 				Annotations: mutNetAnnot,
 				InputSchema: map[string]any{
 					"type":     "object",
@@ -363,12 +364,13 @@ func (s *Server) listTools() []toolDefinition {
 						"content":  map[string]any{"type": "string", "description": "Full proposed specification text content"},
 						"repos":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Optional canonical target repository URLs injected into YAML frontmatter on new=true"},
 						"thisRepo": map[string]any{"type": "boolean", "description": "Auto-inject the current code repository origin URL into YAML frontmatter on new=true"},
+						"allRepos": map[string]any{"type": "boolean", "description": "Opt out of automatic this-repo frontmatter injection on new=true"},
 						"message":  map[string]any{"type": "string"},
 						"title":    map[string]any{"type": "string"},
 						"body":     map[string]any{"type": "string"},
 						"baseSha":  map[string]any{"type": "string"},
 						"push":     map[string]any{"type": "boolean"},
-						"createPr": map[string]any{"type": "boolean"},
+						"createPr": map[string]any{"type": "boolean", "description": "Push branch and create/update a PR/MR"},
 						"fetch":    map[string]any{"type": "boolean"},
 						"repo":     map[string]any{"type": "string"},
 					},
@@ -376,15 +378,17 @@ func (s *Server) listTools() []toolDefinition {
 			},
 			toolDefinition{
 				Name:        "syspec_sync",
-				Description: "Fetch and advance specs.resolvedCommit in .syspec.json with optional ref switch, stage, and prune.",
+				Description: "Fetch and advance specs.resolvedCommit in .syspec.json (auto-prunes merged proposals and auto-commits .syspec.json by default).",
 				Annotations: mutNetAnnot,
 				InputSchema: map[string]any{
 					"type": "object",
 					"properties": map[string]any{
 						"ref":           map[string]any{"type": "string"},
-						"stage":         map[string]any{"type": "boolean"},
-						"commitConfig":  map[string]any{"type": "boolean", "description": "Stage and commit .syspec.json in a dedicated commit (respects Git hooks)"},
-						"prune":         map[string]any{"type": "boolean"},
+						"stage":         map[string]any{"type": "boolean", "description": "Stage .syspec.json without committing"},
+						"noCommit":      map[string]any{"type": "boolean", "description": "Save .syspec.json without creating a commit"},
+						"commitConfig":  map[string]any{"type": "boolean", "description": "Legacy alias (auto-commit is enabled by default)"},
+						"noPrune":       map[string]any{"type": "boolean", "description": "Keep merged local proposal artifacts"},
+						"prune":         map[string]any{"type": "boolean", "description": "Legacy alias (merged proposals are pruned by default)"},
 						"allowDiverged": map[string]any{"type": "boolean"},
 						"repo":          map[string]any{"type": "string"},
 					},
@@ -424,6 +428,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			AllRepos         bool     `json:"allRepos"`
 			Branch           string   `json:"branch"`
 			Status           []string `json:"status"`
+			Specs            []string `json:"specs"`
 			Repo             string   `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
@@ -470,6 +475,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			StrictHeuristics: args.StrictHeuristics,
 			FailOnUnknown:    args.FailOnUnknown,
 			StatusFilter:     args.Status,
+			SpecFilters:      args.Specs,
 			RepoScope:        repoScope,
 			BranchFilter:     args.Branch,
 		})
@@ -537,6 +543,16 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		if err != nil {
 			return toolErrorResult(err), nil
 		}
+		if strings.TrimSpace(args.Spec) == "" {
+			res, dErr := specs.DiffAllDrifted(ctx, s.opts.Runner, codeCtx, cfg, specs.DiffOptions{
+				Fetch:   args.Fetch,
+				Context: args.Context,
+			})
+			if dErr != nil {
+				return toolErrorResult(dErr), nil
+			}
+			return toolJSONResult(res), nil
+		}
 		res, err := specs.DiffSpec(ctx, s.opts.Runner, codeCtx, cfg, specs.DiffOptions{
 			Spec:    args.Spec,
 			Fetch:   args.Fetch,
@@ -571,11 +587,15 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			Force        bool   `json:"force"`
 			Cancel       bool   `json:"cancel"`
 			Stage        bool   `json:"stage"`
+			NoCommit     bool   `json:"noCommit"`
 			CommitConfig bool   `json:"commitConfig"`
 			Repo         string `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
 			return toolErrorResult(errs.Wrap(errs.ErrInvalidArgument, "invalid arguments", err)), nil
+		}
+		if args.CommitConfig && (args.NoCommit || args.Stage) {
+			return toolErrorResult(errs.New(errs.ErrInvalidArgument, "commitConfig cannot be combined with noCommit or stage")), nil
 		}
 		repoDir, err := s.resolveTargetRepo(args.Repo)
 		if err != nil {
@@ -585,6 +605,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		if err != nil {
 			return toolErrorResult(err), nil
 		}
+		commitCfg := !args.NoCommit && !args.Stage && (!codeCtx.UnbornHead || args.CommitConfig)
 		res, err := drift.StartSpec(ctx, s.opts.Runner, codeCtx, drift.StartOptions{
 			Spec:         args.Spec,
 			Assignee:     args.Assignee,
@@ -593,7 +614,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			Force:        args.Force,
 			Cancel:       args.Cancel,
 			Stage:        args.Stage,
-			CommitConfig: args.CommitConfig,
+			CommitConfig: commitCfg,
 		})
 		if err != nil {
 			return toolErrorResult(err), nil
@@ -610,11 +631,15 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			Watch        []string `json:"watch"`
 			SharedFiles  []string `json:"sharedFiles"`
 			Stage        bool     `json:"stage"`
+			NoCommit     bool     `json:"noCommit"`
 			CommitConfig bool     `json:"commitConfig"`
 			Repo         string   `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
 			return toolErrorResult(errs.Wrap(errs.ErrInvalidArgument, "invalid arguments", err)), nil
+		}
+		if args.CommitConfig && (args.NoCommit || args.Stage) {
+			return toolErrorResult(errs.New(errs.ErrInvalidArgument, "commitConfig cannot be combined with noCommit or stage")), nil
 		}
 		if strings.TrimSpace(args.FilesMode) == "" {
 			args.FilesMode = "merge" // Safe agentic default per Spec 16 §3.1
@@ -627,6 +652,23 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		if err != nil {
 			return toolErrorResult(err), nil
 		}
+		commitCfg := !args.NoCommit && !args.Stage
+		if strings.TrimSpace(args.Spec) == "" {
+			res, mErr := drift.MarkSpecsBatch(ctx, s.opts.Runner, codeCtx, drift.BatchMarkOptions{
+				Commit:       args.Commit,
+				Branch:       args.Branch,
+				Files:        args.Files,
+				FilesMode:    args.FilesMode,
+				Watch:        args.Watch,
+				SharedFiles:  args.SharedFiles,
+				Stage:        args.Stage,
+				CommitConfig: commitCfg,
+			})
+			if mErr != nil {
+				return toolErrorResult(mErr), nil
+			}
+			return toolJSONResult(res), nil
+		}
 		res, err := drift.MarkSpec(ctx, s.opts.Runner, codeCtx, drift.MarkOptions{
 			Spec:         args.Spec,
 			Commit:       args.Commit,
@@ -636,7 +678,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			Watch:        args.Watch,
 			SharedFiles:  args.SharedFiles,
 			Stage:        args.Stage,
-			CommitConfig: args.CommitConfig,
+			CommitConfig: commitCfg,
 		})
 		if err != nil {
 			return toolErrorResult(err), nil
@@ -650,6 +692,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			Content  string   `json:"content"`
 			Repos    []string `json:"repos"`
 			ThisRepo bool     `json:"thisRepo"`
+			AllRepos bool     `json:"allRepos"`
 			Message  string   `json:"message"`
 			Title    string   `json:"title"`
 			Body     string   `json:"body"`
@@ -685,6 +728,7 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 			Content:     args.Content,
 			TargetRepos: args.Repos,
 			ThisRepo:    args.ThisRepo,
+			AllRepos:    args.AllRepos,
 			Message:     args.Message,
 			Title:       args.Title,
 			Body:        args.Body,
@@ -702,13 +746,21 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		var args struct {
 			Ref           string `json:"ref"`
 			Stage         bool   `json:"stage"`
+			NoCommit      bool   `json:"noCommit"`
 			CommitConfig  bool   `json:"commitConfig"`
 			Prune         bool   `json:"prune"`
+			NoPrune       bool   `json:"noPrune"`
 			AllowDiverged bool   `json:"allowDiverged"`
 			Repo          string `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
 			return toolErrorResult(errs.Wrap(errs.ErrInvalidArgument, "invalid arguments", err)), nil
+		}
+		if args.CommitConfig && (args.NoCommit || args.Stage) {
+			return toolErrorResult(errs.New(errs.ErrInvalidArgument, "commitConfig cannot be combined with noCommit or stage")), nil
+		}
+		if args.Prune && args.NoPrune {
+			return toolErrorResult(errs.New(errs.ErrInvalidArgument, "prune and noPrune are mutually exclusive")), nil
 		}
 		repoDir, err := s.resolveTargetRepo(args.Repo)
 		if err != nil {
@@ -718,11 +770,12 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 		if err != nil {
 			return toolErrorResult(err), nil
 		}
+		commitCfg := !args.NoCommit && !args.Stage && (!codeCtx.UnbornHead || args.CommitConfig)
 		res, err := drift.SyncSpecs(ctx, s.opts.Runner, codeCtx, drift.SyncOptions{
 			Ref:           args.Ref,
 			Stage:         args.Stage,
-			CommitConfig:  args.CommitConfig,
-			Prune:         args.Prune,
+			CommitConfig:  commitCfg,
+			Prune:         !args.NoPrune,
 			AllowDiverged: args.AllowDiverged,
 		})
 		if err != nil {
@@ -910,8 +963,7 @@ func getPrompt(rawParams json.RawMessage) (any, *rpcError) {
 							"2. Call syspec_diff and syspec_show for %s.\n"+
 							"3. Implement and test the required code changes.\n"+
 							"4. Commit code changes first (never amend a marked commit).\n"+
-							"5. Call syspec_mark with spec=%q, commit='HEAD', filesMode='merge', stage=true.\n"+
-							"6. Commit .syspec.json separately with a chore(syspec) message.",
+							"5. Call syspec_mark with spec=%q (defaults to latest code commit, filesMode='merge', and auto-commits .syspec.json separately).",
 						specRef, specRef,
 					),
 				},
@@ -928,7 +980,7 @@ func getPrompt(rawParams json.RawMessage) (any, *rpcError) {
 						"1. Call syspec_drift first and verify %s does not already have an entry in openProposals.\n"+
 							"2. Read the current specification with syspec_show.\n"+
 							"3. Ask the developer for explicit confirmation before calling syspec_propose (especially before enabling push=true or createPr=true).\n"+
-							"4. After the spec PR is merged upstream, call syspec_sync with prune=true.",
+							"4. After the spec PR is merged upstream, call syspec_sync (automatically prunes merged local proposals and commits .syspec.json).",
 						specRef,
 					),
 				},

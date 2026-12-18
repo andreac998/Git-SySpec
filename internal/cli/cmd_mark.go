@@ -18,6 +18,7 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		{Name: "--watch", Repeatable: true},
 		{Name: "--shared-files", Repeatable: true},
 		{Name: "--stage", IsBool: true},
+		{Name: "--no-commit", IsBool: true},
 		{Name: "--commit-config", IsBool: true},
 		{Name: "--force-unlock", IsBool: true},
 		{Name: "--timeout"},
@@ -48,7 +49,14 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
-	if allBuilding || len(specArgs) > 1 {
+	commitConfig, stage, err := ResolveConfigCommitMode(pf.Bools["--commit-config"], pf.Bools["--stage"], pf.Bools["--no-commit"], codeCtx.UnbornHead)
+	if err != nil {
+		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+			Command: "mark", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+		})
+	}
+
+	if allBuilding || len(specArgs) == 0 || len(specArgs) > 1 {
 		res, mErr := drift.MarkSpecsBatch(ctx, runner, codeCtx, drift.BatchMarkOptions{
 			Specs:        specArgs,
 			AllBuilding:  allBuilding,
@@ -58,8 +66,8 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 			FilesMode:    pf.Strings["--files-mode"],
 			Watch:        SplitCommaOrRepeat(pf.Multi["--watch"]),
 			SharedFiles:  SplitCommaOrRepeat(pf.Multi["--shared-files"]),
-			Stage:        pf.Bools["--stage"],
-			CommitConfig: pf.Bools["--commit-config"],
+			Stage:        stage,
+			CommitConfig: commitConfig,
 			ForceUnlock:  pf.Bools["--force-unlock"],
 		})
 		if mErr != nil {
@@ -76,10 +84,7 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		})
 	}
 
-	singleSpec := ""
-	if len(specArgs) == 1 {
-		singleSpec = specArgs[0]
-	}
+	singleSpec := specArgs[0]
 
 	res, err := drift.MarkSpec(ctx, runner, codeCtx, drift.MarkOptions{
 		Spec:         singleSpec,
@@ -89,8 +94,8 @@ func (a *App) runMark(ctx context.Context, args []string, jsonMode bool) int {
 		FilesMode:    pf.Strings["--files-mode"],
 		Watch:        SplitCommaOrRepeat(pf.Multi["--watch"]),
 		SharedFiles:  SplitCommaOrRepeat(pf.Multi["--shared-files"]),
-		Stage:        pf.Bools["--stage"],
-		CommitConfig: pf.Bools["--commit-config"],
+		Stage:        stage,
+		CommitConfig: commitConfig,
 		ForceUnlock:  pf.Bools["--force-unlock"],
 	})
 	if err != nil {

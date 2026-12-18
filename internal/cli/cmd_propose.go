@@ -22,6 +22,7 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 		{Name: "--patch"},
 		{Name: "--repo", Repeatable: true},
 		{Name: "--this-repo", IsBool: true},
+		{Name: "--all-repos", IsBool: true},
 		{Name: "--message"},
 		{Name: "--title"},
 		{Name: "--body"},
@@ -38,10 +39,50 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 			Command: "propose", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
 		})
 	}
-	specArg, err := ResolveSingleSpecArg(pf.Strings["--spec"], pf.Positionals)
-	if err != nil {
+	specArg := strings.TrimSpace(pf.Strings["--spec"])
+	contentFile := strings.TrimSpace(pf.Strings["--content-file"])
+	patchFile := strings.TrimSpace(pf.Strings["--patch"])
+	explicitStdin := pf.Bools["--stdin"] || contentFile == "-"
+	if contentFile == "-" {
+		contentFile = ""
+	}
+
+	switch len(pf.Positionals) {
+	case 0:
+	case 1:
+		if specArg != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "propose", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot specify both --spec and positional spec argument"),
+			})
+		}
+		specArg = pf.Positionals[0]
+	case 2:
+		if specArg != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "propose", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot specify both --spec and positional spec argument"),
+			})
+		}
+		if explicitStdin || contentFile != "" || patchFile != "" {
+			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+				Command: "propose", OK: false, ExitCode: errs.ExitError,
+				Error: errs.New(errs.ErrInvalidArgument, "cannot combine positional file argument with --content-file, --patch, or --stdin"),
+			})
+		}
+		specArg = pf.Positionals[0]
+		src := strings.TrimSpace(pf.Positionals[1])
+		if src == "-" {
+			explicitStdin = true
+		} else if low := strings.ToLower(src); strings.HasSuffix(low, ".patch") || strings.HasSuffix(low, ".diff") {
+			patchFile = src
+		} else {
+			contentFile = src
+		}
+	default:
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
-			Command: "propose", OK: false, ExitCode: errs.ExitError, Error: toAppError(err),
+			Command: "propose", OK: false, ExitCode: errs.ExitError,
+			Error: errs.New(errs.ErrInvalidArgument, "unexpected positional argument: "+pf.Positionals[2]),
 		})
 	}
 
@@ -84,14 +125,9 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 		})
 	}
 
-	contentFile := strings.TrimSpace(pf.Strings["--content-file"])
-	readStdin := pf.Bools["--stdin"] || contentFile == "-"
-	if contentFile == "-" {
-		contentFile = ""
-	}
 	var inlineContent string
-	if readStdin {
-		if contentFile != "" || strings.TrimSpace(pf.Strings["--patch"]) != "" {
+	if explicitStdin {
+		if contentFile != "" || patchFile != "" {
 			return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
 				Command: "propose", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
 				Error: errs.New(errs.ErrInvalidArgument, "cannot combine --stdin with --content-file or --patch"),
@@ -121,6 +157,37 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 			})
 		}
 		inlineContent = string(raw)
+	} else if contentFile == "" && patchFile == "" {
+		// Implicit stdin detection when piped (non-TTY); empty EOF falls through cleanly
+		// so embedded local-edits capture and CI /dev/null runs stay unaffected.
+		in := a.Stdin
+		if in == nil {
+			in = os.Stdin
+		}
+		isTTY := false
+		if f, ok := in.(*os.File); ok {
+			if fi, sErr := f.Stat(); sErr == nil && (fi.Mode()&os.ModeCharDevice) != 0 {
+				isTTY = true
+			}
+		}
+		if !isTTY {
+			raw, rErr := io.ReadAll(io.LimitReader(in, 4*1024*1024+1))
+			if rErr != nil {
+				return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+					Command: "propose", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+					Error: errs.Wrap(errs.ErrInvalidArgument, "failed reading proposal content from stdin", rErr),
+				})
+			}
+			if len(raw) > 4*1024*1024 {
+				return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{
+					Command: "propose", OK: false, ExitCode: errs.ExitError, Warnings: warnings,
+					Error: errs.New(errs.ErrInvalidArgument, "stdin proposal content exceeds 4 MiB limit"),
+				})
+			}
+			if len(raw) > 0 {
+				inlineContent = string(raw)
+			}
+		}
 	}
 
 	res, err := propose.Run(ctx, runner, codeCtx, cfg, propose.Options{
@@ -128,9 +195,10 @@ func (a *App) runPropose(ctx context.Context, args []string, jsonMode bool) int 
 		NewSpec:     pf.Bools["--new"],
 		Content:     inlineContent,
 		ContentFile: contentFile,
-		PatchFile:   pf.Strings["--patch"],
+		PatchFile:   patchFile,
 		TargetRepos: SplitCommaOrRepeat(pf.Multi["--repo"]),
 		ThisRepo:    pf.Bools["--this-repo"],
+		AllRepos:    pf.Bools["--all-repos"],
 		Message:     pf.Strings["--message"],
 		Title:       pf.Strings["--title"],
 		Body:        pf.Strings["--body"],
