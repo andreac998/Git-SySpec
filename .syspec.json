@@ -1006,6 +1006,30 @@
         "site/i18n.js",
         "skills/git-syspec/SKILL.md"
       ]
+    },
+    {
+      "specPath": "specs/23-v010-agents-skills-adoption.md",
+      "kind": "file",
+      "specSha256": "ea299215d412e671bac19be98653a39fba9d95f99dfab3ee513187021bb4a23f",
+      "specCommitSha": "e6106fc5c8390a462560bbfba940589650c130b5",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "8a25b3ce392fd9c944d7d43eb43afe83b18c0c91",
+      "branch": "main",
+      "markedAt": "2026-12-18T13:00:37Z",
+      "files": [
+        "README.md",
+        "assets/demo.svg",
+        "docs/agents/README.md",
+        "docs/agents/antigravity.md",
+        "docs/agents/omp.md",
+        "docs/agents/pi.md",
+        "docs/agents/vscode.md",
+        "docs/mcp.md",
+        "site/app.js",
+        "site/i18n.js",
+        "site/index.html",
+        "site/styles.css"
+      ]
     }
   ]
 }
