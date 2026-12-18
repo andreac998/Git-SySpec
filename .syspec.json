@@ -970,6 +970,42 @@
         "internal/propose/engine.go",
         "test/integration/spec21_rationalization_test.go"
       ]
+    },
+    {
+      "specPath": "specs/22-v09-zero-flag-usability.md",
+      "kind": "file",
+      "specSha256": "fffc18cc15d02d7120f51ebad0ece3b3bea148623bd45c2ef519a9c4c4f8f9f2",
+      "specCommitSha": "cc99aa4193c1760833899ae017a79e1dbccc2d68",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "cbf494df565f176b08e6491eb9cff8d0aae0097f",
+      "branch": "main",
+      "markedAt": "2026-12-18T11:51:30Z",
+      "files": [
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "README.md",
+        "assets/demo.svg",
+        "docs/adoption-guide.md",
+        "docs/agents/anti-loop-patterns.md",
+        "docs/agents/copilot.md",
+        "docs/ci-cd.md",
+        "docs/edge-cases.md",
+        "docs/how-it-works.md",
+        "docs/mcp.md",
+        "docs/quickstart.md",
+        "examples/01-embedded-quickstart/README.md",
+        "examples/01-embedded-quickstart/run.sh",
+        "examples/02-remote-1-to-n/run.sh",
+        "examples/03-monorepo-scoped/run.sh",
+        "examples/04-api-refactoring-propose/README.md",
+        "examples/04-api-refactoring-propose/run.sh",
+        "examples/README.md",
+        "internal/agentmd/injector.go",
+        "internal/agentmd/presets.go",
+        "site/app.js",
+        "site/i18n.js",
+        "skills/git-syspec/SKILL.md"
+      ]
     }
   ]
 }
