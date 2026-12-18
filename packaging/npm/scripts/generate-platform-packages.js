@@ -9,7 +9,7 @@
  * Optionally copies and stamps the root wrapper package (`git-syspec`) when --out-root is given.
  *
  * Usage:
- *   node packaging/npm/scripts/generate-platform-packages.js --version 1.0.0 --dist dist --out dist/npm [--out-root dist/npm/git-syspec]
+ *   node packaging/npm/scripts/generate-platform-packages.js --version 1.0.1 --dist dist --out dist/npm [--out-root dist/npm/git-syspec]
  */
 const fs = require("fs");
 const path = require("path");
@@ -53,7 +53,7 @@ function findBinary(distDir, goOs, goArch, binName) {
   return null;
 }
 
-const version = argValue("--version", "1.0.0");
+const version = argValue("--version", "1.0.1");
 const distDir = path.resolve(argValue("--dist", "dist"));
 const outDir = path.resolve(argValue("--out", path.join(distDir, "npm")));
 const outRoot = argValue("--out-root", "");

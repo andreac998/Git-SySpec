@@ -5,7 +5,7 @@ Supports both GoReleaser v2 dist layout (`dist/git-syspec_<os>_<arch>*`) and fla
 (`dist/<os>_<arch>`). Zero third-party dependencies (stdlib only).
 
 Usage:
-  python3 packaging/pypi/scripts/build_wheels.py --version 1.0.0 --dist dist --out dist/wheels
+  python3 packaging/pypi/scripts/build_wheels.py --version 1.0.1 --dist dist --out dist/wheels
 """
 
 from __future__ import annotations
@@ -124,7 +124,7 @@ def build_wheel(version: str, go_os: str, go_arch: str, bin_name: str, plat_tag:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", default="1.0.0")
+    parser.add_argument("--version", default="1.0.1")
     parser.add_argument("--dist", default="dist")
     parser.add_argument("--out", default="dist/wheels")
     args = parser.parse_args()

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "git-syspec"
-version = "1.0.0"
+version = "1.0.1"
 description = "Git-native, language-agnostic CLI extension for syncing canonical specifications with code repositories (1:N)"
 readme = "../../README.md"
 license = { text = "MIT" }

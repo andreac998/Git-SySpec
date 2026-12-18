@@ -6,7 +6,7 @@
  * using real SHA-256 checksums parsed from SHA256SUMS.
  *
  * Usage:
- *   node packaging/homebrew/scripts/generate-formula.js --version 1.0.0 --sums dist/SHA256SUMS --out dist/Formula/git-syspec.rb
+ *   node packaging/homebrew/scripts/generate-formula.js --version 1.0.1 --sums dist/SHA256SUMS --out dist/Formula/git-syspec.rb
  */
 const fs = require("fs");
 const path = require("path");
@@ -23,7 +23,7 @@ function mkdirp(dir) {
   fs.mkdirSync(dir);
 }
 
-const version = argValue("--version", "1.0.0").replace(/^v/, "");
+const version = argValue("--version", "1.0.1").replace(/^v/, "");
 const sumsPath = path.resolve(argValue("--sums", "dist/SHA256SUMS"));
 const templatePath = path.resolve(argValue("--template", "packaging/homebrew/git-syspec.rb"));
 const outPath = path.resolve(argValue("--out", "dist/Formula/git-syspec.rb"));

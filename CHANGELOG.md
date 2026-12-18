@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
+### Changed
+- **Packaging:** Add official MCP Registry ownership markers (`mcpName` in npm `package.json`, `mcp-name` comment in PyPI README), root `server.json` manifest, and CI packaging dry-run guardrails.
+
 ## [1.0.0] - 2026-12-18
 
 First stable **`v1.0.0`** release with a formal `v1.x` compatibility guarantee ([`docs/stability.md`](docs/stability.md)).

@@ -1,6 +1,7 @@
 {
   "name": "git-syspec",
-  "version": "1.0.0",
+  "mcpName": "io.github.andreac998/git-syspec",
+  "version": "1.0.1",
   "description": "Git-native, language-agnostic CLI extension for syncing canonical specifications with code repositories (1:N)",
   "license": "MIT",
   "author": "Andrea Cozzolino",
@@ -38,11 +39,11 @@
     "node": ">=16"
   },
   "optionalDependencies": {
-    "@git-syspec/darwin-arm64": "1.0.0",
-    "@git-syspec/darwin-x64": "1.0.0",
-    "@git-syspec/linux-arm64": "1.0.0",
-    "@git-syspec/linux-x64": "1.0.0",
-    "@git-syspec/win32-arm64": "1.0.0",
-    "@git-syspec/win32-x64": "1.0.0"
+    "@git-syspec/darwin-arm64": "1.0.1",
+    "@git-syspec/darwin-x64": "1.0.1",
+    "@git-syspec/linux-arm64": "1.0.1",
+    "@git-syspec/linux-x64": "1.0.1",
+    "@git-syspec/win32-arm64": "1.0.1",
+    "@git-syspec/win32-x64": "1.0.1"
   }
 }

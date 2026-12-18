@@ -113,3 +113,5 @@ Run `git syspec <command> --help` (or `--help --json`) for full flag documentati
 
 - See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md).
 - MIT License — `Copyright (c) 2026 Andrea Cozzolino`. See [LICENSE](LICENSE) for full text.
+
+<!-- mcp-name: io.github.andreac998/git-syspec -->

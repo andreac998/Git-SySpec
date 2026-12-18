@@ -96,6 +96,12 @@ jobs:
             grep -q "Andrea Cozzolino" "dist/npm/$pkg/LICENSE"
             test -f "dist/npm/$pkg/package.json"
           done
+          node -e '
+          const pkg = require("./dist/npm/git-syspec/package.json");
+          if (pkg.mcpName !== "io.github.andreac998/git-syspec") {
+            throw new Error("missing or invalid mcpName in dist/npm/git-syspec/package.json: " + pkg.mcpName);
+          }
+          '
 
       - name: Verify PyPI platform wheel builder
         run: |
@@ -110,7 +116,10 @@ jobs:
                   lic = [n for n in names if n.endswith("/LICENSE")]
                   assert lic, f"LICENSE missing in {w}"
                   assert "Andrea Cozzolino" in zf.read(lic[0]).decode("utf-8")
-          print(f"Verified all {len(wheels)} PyPI wheels with MIT LICENSE.")
+                  meta = [n for n in names if n.endswith("/METADATA")]
+                  assert meta, f"METADATA missing in {w}"
+                  assert "mcp-name: io.github.andreac998/git-syspec" in zf.read(meta[0]).decode("utf-8"), f"mcp-name marker missing in {w}"
+          print(f"Verified all {len(wheels)} PyPI wheels with MIT LICENSE and MCP ownership marker.")
           '
 
       - name: Verify Homebrew formula generator
