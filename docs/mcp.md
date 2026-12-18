@@ -29,7 +29,7 @@ git syspec init --agent-preset auto --mcp
 | `syspec_diff` | Read-only | Unified diff for all drifted specs (when `spec` is omitted) or a specific spec revision |
 | `syspec_doctor` | Read-only | Run environment and repository health diagnostics |
 | `syspec_start` | Mutation | Claim a spec as `BUILDING` (auto-commits `.syspec.json`; optional `noCommit`/`stage`) or release with `cancel: true` |
-| `syspec_mark` | Mutation | Bind spec(s) (or active `BUILDING` specs when `spec` is omitted) to latest code commit and auto-commit `.syspec.json` (`filesMode: "merge"`) |
+| `syspec_mark` | Mutation | Bind spec(s) (or active `BUILDING` specs when `spec` is omitted) to latest code commit, or remove obsolete mappings (`remove` / `removeMissing`), and auto-commit `.syspec.json` |
 | `syspec_propose` | Mutation | Create an isolated proposal branch + patch from inline `content` (`new`, auto `repo:` frontmatter under `this-repo` / `allRepos` opt-out, `createPr` implies `push`) |
 | `syspec_sync` | Mutation | Advance `resolvedCommit` (auto-prunes merged proposals and auto-commits `.syspec.json`; optional `ref`, `noPrune`, `noCommit`, `stage`) |
 

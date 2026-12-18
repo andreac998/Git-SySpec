@@ -2,13 +2,13 @@
 
 ## Supported Versions
 
-Security fixes are backported to the active `v0.x` minor release line:
+Security fixes are released on the active `v1.x` release line:
 
 | Version | Supported |
 | :--- | :--- |
-| Latest `v0.6.x` | Yes |
-| Previous `v0.5.x` | Security fixes during transition |
-| `< v0.5.0` | No (please upgrade) |
+| Latest `v1.x` | Yes |
+| `v0.10.x` | Security fixes during transition |
+| `< v0.10.0` | No (please upgrade) |
 
 ## Reporting a Vulnerability (Responsible Disclosure)
 

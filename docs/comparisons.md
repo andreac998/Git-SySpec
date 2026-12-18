@@ -20,5 +20,5 @@ Keep `specs/orders-openapi.yaml` and `specs/orders-rules.md` in a single `specs-
 ### 2. ADRs + `git-syspec`
 Store ADRs in `specs/adr/*.md`. When a cross-cutting architectural decision is adopted, every affected service repository tracks the ADR commit via `.syspec.json` so leadership can see which services are `ALIGNED`, `BUILDING`, or still `UNKNOWN`.
 
-### 3. Coding Agents (Claude Code, Copilot, Cursor, Windsurf) + `git-syspec`
-Pair your preferred coding agent with `git syspec init --agent-preset ...`, `skills/git-syspec/SKILL.md`, and `git syspec mcp`. Agents read live specifications zero-checkout, respect teammates' `BUILDING` specs, avoid duplicate PRs via `openProposals`, and leave clean, auditable commit histories.
+### 3. Coding Agents (Antigravity, Pi, OMP, VS Code, Claude Code, Copilot, Cursor, Windsurf) + `git-syspec`
+Pair your preferred coding agent with `git syspec init --agent-preset auto --mcp`, `skills/git-syspec/SKILL.md` (`npx skills add andreac998/Git-SySpec`), and `git syspec mcp`. Agents read live specifications zero-checkout, respect teammates' `BUILDING` specs, avoid duplicate PRs via `openProposals`, and leave clean, auditable commit histories.

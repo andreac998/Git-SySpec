@@ -94,7 +94,7 @@ git syspec doctor
 | `git syspec start <spec>` | Claim a spec as `BUILDING` (auto-commits `.syspec.json`; `--no-commit`/`--stage` opt-out) or release with `--cancel` |
 | `git syspec show` / `diff` | Read canonical spec (`show <spec>` / `show <dir>/<file>`) or diff all drifted specs (`diff`) zero-checkout |
 | `git syspec view [<spec>\|<url>]` | Open the built-in local offline read-only Spec Viewer (`127.0.0.1`, supports standalone `view <remote-url> [dir]`) |
-| `git syspec mark [<spec>...]` | Bind specs (or active `BUILDING` specs with no args) to latest code commit and auto-commit `.syspec.json` |
+| `git syspec mark [<spec>...]` | Bind specs (or active `BUILDING` specs) to latest code commit, or clean obsolete mappings with `--remove` / `--remove-missing` |
 | `git syspec propose <spec> [file]` | Create an isolated spec proposal branch + `.patch` (supports piped stdin, `--new`, `--create-pr` auto-pushes) |
 | `git syspec sync [<ref>]` / `prune` | Advance `resolvedCommit` (auto-prunes merged proposals & commits `.syspec.json`; `--no-prune`/`--no-commit` opt-out) |
 | `git syspec doctor` | Diagnose Git version, PATH, `.syspec.json`, locks, agent markers, and remote access |
@@ -107,7 +107,7 @@ Run `git syspec <command> --help` (or `--help --json`) for full flag documentati
 - **Getting Started:** [5-Minute Quickstart](docs/quickstart.md) · [Try It Now Template (`git-syspec-starter`)](https://github.com/andreac998/git-syspec-starter) · [Verified Examples Catalog](examples/README.md)
 - **Architecture & Workflow:** [How It Works (`1:N` & Hashing)](docs/how-it-works.md) · [Greenfield & Brownfield Adoption Guide](docs/adoption-guide.md) · [Edge Cases Playbook](docs/edge-cases.md) · [Tool Comparisons](docs/comparisons.md)
 - **AI Agents & MCP:** [Multi-Agent Presets Guide](docs/agents/README.md) · [Portable Agent Skill (`SKILL.md`)](skills/git-syspec/SKILL.md) · [Native MCP Server (`docs/mcp.md`)](docs/mcp.md)
-- **CI/CD, Editor & Tooling:** [GitHub Action (`git-syspec-action@v1`)](https://github.com/andreac998/git-syspec-action) · [VS Code & Open VSX Extension (`git-syspec-vscode`)](https://github.com/andreac998/git-syspec-vscode) · [CI/CD & Local Hooks (`docs/ci-cd.md`)](docs/ci-cd.md) · [`.syspec.json` JSON Schema](schemas/syspec.v1.schema.json) · [Packaging & Registries](packaging/README.md)
+- **CI/CD, Editor & Tooling:** [GitHub Action (`git-syspec-action@v1`)](https://github.com/andreac998/git-syspec-action) · [VS Code & Open VSX Extension (`git-syspec-vscode`)](https://github.com/andreac998/git-syspec-vscode) · [CI/CD & Local Hooks (`docs/ci-cd.md`)](docs/ci-cd.md) · [`.syspec.json` JSON Schema](schemas/syspec.v1.schema.json) · [`v1.x` Stability Promise](docs/stability.md) · [Packaging & Registries](packaging/README.md)
 
 ## Contributing, Security & License
 

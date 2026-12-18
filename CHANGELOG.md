@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
+First stable **`v1.0.0`** release with a formal `v1.x` compatibility guarantee ([`docs/stability.md`](docs/stability.md)).
+
+### Added
+- **Clean `SPEC_REMOVED` Lifecycle (`git syspec mark --remove` & `--remove-missing`):** Remove explicit obsolete mappings (resolving by path, SHA-256 prefix, or short name even after the spec file is deleted) or clean every `SPEC_REMOVED` entry in one atomic, idempotent command with auto-commit (`--no-commit`/`--stage` opt-out) and full MCP parity (`syspec_mark` `remove` / `removeMissing`).
+- **Automatic `$schema` Injection on Fresh `init`:** Freshly initialized `.syspec.json` files automatically include `"$schema": "https://raw.githubusercontent.com/andreac998/Git-SySpec/main/schemas/syspec.v1.schema.json"` for out-of-the-box editor autocomplete and validation.
+- **Formal `v1.x` Stability & Compatibility Promise (`docs/stability.md`) & Golden Contract Tests:** Added `TestSpec24` freezing canonical SHA-256 golden vectors, bidirectional reflection between Go config structs and `schemas/syspec.v1.schema.json`, `--json` Envelope exit codes (`0`/`1`/`2`), and `mark --remove` / `--remove-missing` end-to-end flows.
+- **Expanded CI Matrix & Static Analysis:** Added `macos-latest` (`[ubuntu-latest, macos-latest, windows-latest]`) and `go vet ./...` to `.github/workflows/ci.yml`.
+- **CLI Ergonomics & Completion Parity:** Added `-v` / `-V` version aliases, `git syspec help status` alias support, and per-command flag completions across `bash`, `zsh`, `fish`, and `powershell`.
+
+### Fixed
+- **Spec Viewer `repoScope: "this-repo"` Startup Parity:** Aligned `loadFastOverview` with `loadOverview` / `drift.Analyze` so unmapped specs targeting other repos are skipped immediately on initial load (eliminating `1:N` startup flicker) and exposed `repoScope` / `skippedOtherRepos` in `/api/overview`.
+- **Release Workflow Artifact Alignment:** Aligned `actions/download-artifact@v7` with `actions/upload-artifact@v7` across all opt-in publish jobs (`publish-npm`, `publish-pypi`, `publish-homebrew`).
+
+### Changed
+- Refreshed `assets/social-preview.svg` and `assets/social-preview.png` (`1280×640`), `SECURITY.md`, `CONTRIBUTING.md`, `docs/comparisons.md`, `docs/edge-cases.md`, `docs/quickstart.md`, `skills/git-syspec/SKILL.md`, `site/index.html`, and npm/PyPI discovery keywords for `v1.0.0`.
+
 ## [0.10.0] - 2026-12-18
 
 ### Added

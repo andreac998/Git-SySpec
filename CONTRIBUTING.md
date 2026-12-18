@@ -4,7 +4,7 @@ Thank you for your interest in contributing to `git-syspec`! This guide covers l
 
 ## 1. Local Setup & Build
 
-Prerequisites: **Go 1.22+** and **Git >= 2.20** (Windows, Linux, or macOS).
+Prerequisites: **Go 1.26+** and **Git >= 2.20** (Windows, Linux, or macOS).
 
 ```bash
 # Build local binary
@@ -48,7 +48,7 @@ go test -race -count=1 ./...
 
 - **Conventional Commits:** `<type>(<scope>): <imperative summary>` (`feat`, `fix`, `refactor`, `test`, `docs`, `ci`, `chore`, `build`), <= 72 chars, imperative English, no trailing period.
 - **Atomic commits:** One logical change per commit; keep PRs focused and well-tested.
-- **Separate code vs `.syspec.json` commits:** Commit code changes first, then mark affected specs with `git syspec mark --spec <path> --commit HEAD --files-mode merge --stage` and commit `.syspec.json` separately (`chore(syspec): ...`). Never `git commit --amend` a commit already marked in `.syspec.json`.
+- **Separate code vs `.syspec.json` commits:** Commit code changes first, then mark affected specs with `git syspec mark <spec>` (or bare `git syspec mark` for active `BUILDING` specs), which auto-commits `.syspec.json` in an isolated `chore(syspec): ...` commit (pass `--stage` or `--no-commit` to opt out). Never `git commit --amend` a commit already marked in `.syspec.json`.
 - Review [AGENTS.md](AGENTS.md) for the full operational protocol used by both human and AI contributors.
 
 ## 5. Finding a Good First Issue
@@ -61,7 +61,7 @@ We use clear labels to help newcomers locate well-scoped tasks:
 - `area/cli` — CLI flags, output formatting, help, completions
 - `area/ci` — GitHub Actions, GitLab CI, pre-commit hooks, packaging
 
-### Starter Contribution Ideas (`v0.6.0+`)
+### Starter Contribution Ideas (`v1.0+`)
 1. Add shell completion flag coverage tests across bash/zsh/fish/powershell (`area/cli`, `good first issue`).
 2. Add additional edge-case unit tests in `internal/canon` for Unicode NFC/NFD edge cases and CRLF chunk boundaries (`good first issue`).
 3. Improve `git syspec doctor` remediation hints for common Windows/macOS `PATH` issues (`area/cli`, `good first issue`).

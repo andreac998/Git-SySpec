@@ -15,7 +15,12 @@ Concrete guide to every anomaly and heuristic signal `git-syspec` can report, wh
 ### 2. A specification was deleted (`SPEC_REMOVED`)
 - **What happens:** A mapped spec no longer exists in the pinned `specs-repo` revision.
 - **What `git-syspec` reports:** `SPEC_REMOVED` (blocking).
-- **How to resolve:** Confirm with the team whether the deletion was intentional. If intentional, remove the obsolete mapping from `.syspec.json` (and clean up obsolete code) and commit the change.
+- **How to resolve:** Confirm with the team whether the deletion was intentional. If intentional, clean up obsolete code and remove the obsolete mapping cleanly (auto-commits `.syspec.json`; pass `--no-commit` or `--stage` to opt out):
+  ```bash
+  git syspec mark --remove <specPath>
+  # Or remove every SPEC_REMOVED mapping at once:
+  git syspec mark --remove-missing
+  ```
 
 ### 3. A marked commit was reverted (`REVERTED_COMMIT`)
 - **What happens:** Someone ran `git revert <markedCommit>` after the spec was marked aligned.

@@ -18,7 +18,8 @@ Operational engineering rules for AI coding agents working in `Git-SySpec` (Go, 
 ## 3. Architecture & Package Boundaries
 Enforce a strict unidirectional dependency graph (no circular imports):
 - `cmd/git-syspec` -> `internal/cli`
-- `internal/cli` -> `internal/drift`, `internal/propose`, `internal/specs`, `internal/agentmd`, `internal/config`, `internal/lock`, `internal/gitx`, `internal/canon`, `internal/security`, `internal/errs`
+- `internal/cli` -> `internal/mcp`, `internal/viewer`, `internal/drift`, `internal/propose`, `internal/specs`, `internal/agentmd`, `internal/config`, `internal/lock`, `internal/gitx`, `internal/canon`, `internal/security`, `internal/errs`
+- `internal/mcp` and `internal/viewer` -> domain packages (`internal/drift`, `internal/propose`, `internal/specs`, `internal/config`, ...); they never import `internal/cli`.
 - `internal/drift`, `internal/propose`, `internal/specs`, `internal/agentmd` -> `internal/config`, `internal/lock`, `internal/canon`, `internal/gitx`, `internal/security`, `internal/errs`
 - `internal/errs` and `internal/security` are leaf packages (never import higher layers).
 - **Single Git execution boundary:** Never invoke `os/exec` for `git` outside `internal/gitx` (external PR CLIs `gh`/`glab` are confined to `internal/propose/pr`).
@@ -58,7 +59,7 @@ This repository uses `git-syspec` to keep code synchronized with canonical speci
    - Inspect `SPEC_DRIFT` or `UNKNOWN` specs with `git syspec diff` / `git syspec show <spec>` before implementing. Respect `targetRepos` and specs already in `BUILDING` status owned by another team member (claim work with `git syspec start <spec>`; it records `branch` and auto-commits `.syspec.json`).
    - Treat `CODE_SHIFTED`, `REVERTED_COMMIT`, and `UNMERGED_COMMIT` as heuristic/informational signals to evaluate, not automatic blockers.
    - Inspect `openProposals` in `drift --json` before proposing changes so pending proposals are never duplicated across sessions.
-   - Ask the developer for confirmation on structural anomalies (`SPEC_REMOVED`, `COMMIT_ORPHANED`, `REF_DIVERGED`, `FILTER_CHANGED`) or before running `git syspec propose <spec> [file]` (supports piped stdin, auto-injects `repo:` YAML frontmatter on `--new` under `this-repo` scope, and `--create-pr` pushes automatically).
+   - Ask the developer for confirmation on structural anomalies (`SPEC_REMOVED`, `COMMIT_ORPHANED`, `REF_DIVERGED`, `FILTER_CHANGED`; once a `SPEC_REMOVED` deletion is confirmed, clean it with `git syspec mark --remove <spec>` or `--remove-missing` instead of hand-editing `.syspec.json`) or before running `git syspec propose <spec> [file]` (supports piped stdin, auto-injects `repo:` YAML frontmatter on `--new` under `this-repo` scope, and `--create-pr` pushes automatically).
    - After spec PRs are merged, run `git syspec sync` to advance `resolvedCommit`, prune merged local proposal artifacts, and commit `.syspec.json` automatically.
 3. **Task Closure:**
    - Commit code changes first and verify `git commit` was not blocked or altered by local hooks (`HOOK_INTERRUPTED` / `COMMIT_FAILED`).

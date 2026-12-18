@@ -15,14 +15,14 @@ Expected JSON output:
 ```json
 {
   "schemaVersion": 1,
-  "version": "0.10.0",
+  "version": "1.0.0",
   "command": "version",
   "ok": true,
   "exitCode": 0,
   "data": {
     "license": "MIT",
     "name": "git-syspec",
-    "version": "0.10.0"
+    "version": "1.0.0"
   }
 }
 ```
