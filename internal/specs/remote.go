@@ -124,6 +124,11 @@ func ResolveRemoteRef(ctx context.Context, runner *gitx.Runner, cacheDir, pinned
 		pinnedRef,
 	}
 	if pinnedRef == "HEAD" {
+		if defBranch := DetectRemoteDefaultBranch(ctx, runner, cacheDir); defBranch != "" {
+			if sha, err := runner.ResolveCommit(ctx, opts, "refs/remotes/origin/"+defBranch); err == nil && sha != "" {
+				return sha, nil
+			}
+		}
 		candidates = []string{
 			"refs/remotes/origin/HEAD",
 			"refs/remotes/origin/main",
@@ -137,6 +142,53 @@ func ResolveRemoteRef(ctx context.Context, runner *gitx.Runner, cacheDir, pinned
 		}
 	}
 	return "", errs.New(errs.ErrSpecNotFound, "cannot resolve pinnedRef in remote specs repository: "+pinnedRef)
+}
+
+// DetectRemoteDefaultBranch discovers the default branch name of origin in cacheDir
+// (via symbolic-ref, ls-remote --symref HEAD, or main/master fallback) so `init <url>`
+// works without requiring `--ref`.
+func DetectRemoteDefaultBranch(ctx context.Context, runner *gitx.Runner, cacheDir string) string {
+	opts := gitx.RunOptions{GitDir: cacheDir}
+	if res, err := runner.Run(ctx, opts, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"); err == nil {
+		ref := strings.TrimSpace(res.StdoutStr())
+		if strings.HasPrefix(ref, "refs/remotes/origin/") {
+			return strings.TrimPrefix(ref, "refs/remotes/origin/")
+		}
+	}
+	if res, err := runner.Run(ctx, gitx.RunOptions{GitDir: cacheDir, Network: true}, "ls-remote", "--symref", "origin", "HEAD"); err == nil {
+		for _, line := range strings.Split(res.StdoutStr(), "\n") {
+			line = strings.TrimSpace(line)
+			if !strings.HasPrefix(line, "ref: refs/heads/") {
+				continue
+			}
+			fields := strings.Fields(line)
+			if len(fields) >= 2 {
+				branch := strings.TrimPrefix(fields[1], "refs/heads/")
+				if branch != "" {
+					return branch
+				}
+			}
+		}
+	}
+	for _, cand := range []string{"main", "master"} {
+		if sha, err := runner.ResolveCommit(ctx, opts, "refs/remotes/origin/"+cand); err == nil && sha != "" {
+			return cand
+		}
+	}
+	if res, err := runner.Run(ctx, opts, "for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/"); err == nil {
+		var branches []string
+		for _, line := range strings.Split(strings.TrimSpace(res.StdoutStr()), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" || line == "origin/HEAD" {
+				continue
+			}
+			branches = append(branches, strings.TrimPrefix(line, "origin/"))
+		}
+		if len(branches) == 1 {
+			return branches[0]
+		}
+	}
+	return "main"
 }
 
 // IndexRemote reads and hashes specifications directly from the bare Git object DB

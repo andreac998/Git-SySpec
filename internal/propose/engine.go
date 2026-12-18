@@ -32,6 +32,7 @@ type Options struct {
 	PatchFile   string
 	TargetRepos []string // Optional canonical repo URLs to inject as YAML frontmatter on --new
 	ThisRepo    bool     // Automatically include current code repository origin URL in frontmatter on --new
+	AllRepos    bool     // Opt out of automatic this-repo frontmatter injection on --new when cfg.RepoScope == "this-repo"
 	Message     string
 	Title       string
 	Body        string
@@ -98,8 +99,11 @@ func Run(
 			return nil, err
 		}
 	}
-	if (len(opts.TargetRepos) > 0 || opts.ThisRepo) && !opts.NewSpec {
-		return nil, errs.New(errs.ErrInvalidArgument, "--repo and --this-repo can only be used with --new")
+	if (len(opts.TargetRepos) > 0 || opts.ThisRepo || opts.AllRepos) && !opts.NewSpec {
+		return nil, errs.New(errs.ErrInvalidArgument, "--repo, --this-repo, and --all-repos can only be used with --new")
+	}
+	if opts.ThisRepo && opts.AllRepos {
+		return nil, errs.New(errs.ErrInvalidArgument, "cannot combine --this-repo and --all-repos")
 	}
 
 	var canonicalRepos []string
@@ -130,6 +134,15 @@ func Run(
 		}
 		if err := addCanonicalRepo(origin); err != nil {
 			return nil, err
+		}
+	} else if opts.NewSpec && !opts.AllRepos && len(opts.TargetRepos) == 0 && strings.EqualFold(cfg.RepoScope, config.RepoScopeThisRepo) {
+		if origin := runner.OriginURL(ctx, codeCtx.TopLevel); origin != "" {
+			if c, ok := specs.CanonicalRepoURL(origin); ok {
+				if _, dup := seenRepos[c]; !dup {
+					seenRepos[c] = struct{}{}
+					canonicalRepos = append(canonicalRepos, c)
+				}
+			}
 		}
 	}
 	sort.Strings(canonicalRepos)
@@ -192,6 +205,9 @@ func Run(
 	} else {
 		specCand, err = config.ResolveSpec(candidates, opts.SpecQuery, "")
 		if err != nil {
+			if ae, ok := errs.As(err); ok && ae.Code == errs.ErrSpecNotFound {
+				return nil, errs.New(errs.ErrSpecNotFound, ae.Message+"; if creating a new specification, pass --new").WithDetails(ae.Details)
+			}
 			return nil, err
 		}
 
@@ -275,8 +291,8 @@ func Run(
 		return nil, err
 	}
 
-	// Optional push & PR with graceful degradation
-	if opts.Push {
+	// Optional push & PR with graceful degradation (--create-pr implies --push)
+	if opts.Push || opts.CreatePR {
 		attemptPush(ctx, runner, cfg.Specs.Mode, idx.SpecsRepoDir, res)
 	}
 	if opts.CreatePR {
@@ -670,11 +686,11 @@ func attemptPR(ctx context.Context, runner *gitx.Runner, cfg *config.Config, idx
 	if !res.Pushed {
 		if res.DegradedCode == "" {
 			res.DegradedCode = errs.ErrPRCLIUnavailable
-			res.DegradedMessage = "PR creation skipped because proposal branch was not pushed (pass --push --create-pr); local branch and patch were preserved"
+			res.DegradedMessage = "PR creation skipped because proposal branch was not pushed; local branch and patch were preserved"
 		}
 		res.Warnings = append(res.Warnings, errs.Warning{
 			Code:    errs.ErrPRCLIUnavailable,
-			Message: "PR creation degraded because branch is not pushed; pass --push --create-pr or open PR manually from branch " + res.Branch,
+			Message: "PR creation degraded because branch could not be pushed; open PR manually from branch " + res.Branch,
 		})
 		return
 	}

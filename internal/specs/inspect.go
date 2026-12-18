@@ -83,6 +83,14 @@ type DiffResult struct {
 	Warnings         []errs.Warning `json:"-"`
 }
 
+// MultiDiffResult is the structured output of `git syspec diff` when no specific spec is passed.
+type MultiDiffResult struct {
+	Count      int            `json:"count"`
+	HasChanges bool           `json:"hasChanges"`
+	Diffs      []*DiffResult  `json:"diffs"`
+	Warnings   []errs.Warning `json:"-"`
+}
+
 // ShowSpec reads the canonical content (for `kind: "file"`) or deterministic manifest
 // (for `kind: "directory"`) zero-checkout in remote mode or directly from embedded mode.
 func ShowSpec(
@@ -120,9 +128,12 @@ func ShowSpec(
 			return nil, err
 		}
 		warnings = append(warnings, idxRes.Warnings...)
-		cand, err := resolveSpecCandidate(idxRes.Specs, opts.Spec)
+		cand, autoFile, err := resolveShowTarget(idxRes.Specs, opts.Spec, relFile)
 		if err != nil {
 			return nil, err
+		}
+		if relFile == "" && autoFile != "" {
+			relFile = autoFile
 		}
 		if relFile != "" && cand.Kind != config.SpecKindDir {
 			return nil, errs.New(errs.ErrInvalidArgument, "--file can only be used with directory specifications")
@@ -145,9 +156,12 @@ func ShowSpec(
 		return nil, err
 	}
 	warnings = append(warnings, idxRes.Warnings...)
-	cand, err := resolveSpecCandidate(idxRes.Specs, opts.Spec)
+	cand, autoFile, err := resolveShowTarget(idxRes.Specs, opts.Spec, relFile)
 	if err != nil {
 		return nil, err
+	}
+	if relFile == "" && autoFile != "" {
+		relFile = autoFile
 	}
 	if relFile != "" && cand.Kind != config.SpecKindDir {
 		return nil, errs.New(errs.ErrInvalidArgument, "--file can only be used with directory specifications")
@@ -170,6 +184,69 @@ func ShowSpec(
 	}
 
 	return showFromEmbeddedDisk(idxRes.SpecsRepoDir, idxRes.ResolvedCommit, cand, relFile, cfg.Specs.Filters.Normalized(), maxBytes, warnings)
+}
+
+func resolveShowTarget(indexed []IndexedSpec, query, explicitFile string) (config.SpecCandidate, string, error) {
+	cand, err := resolveSpecCandidate(indexed, query)
+	if err == nil || explicitFile != "" {
+		return cand, "", err
+	}
+	ae, ok := errs.As(err)
+	if !ok || ae.Code != errs.ErrSpecNotFound {
+		return config.SpecCandidate{}, "", err
+	}
+	normQuery, nErr := security.NormalizeRelativeWithin(strings.TrimSuffix(strings.TrimSpace(query), "/"))
+	if nErr != nil || !strings.Contains(normQuery, "/") {
+		return config.SpecCandidate{}, "", err
+	}
+	// Check if query targets a file inside an indexed directory specification: e.g. `specs/api/openapi.yaml` or `api/openapi.yaml`.
+	type dirMatch struct {
+		cand    config.SpecCandidate
+		relFile string
+	}
+	var exactMatches []dirMatch
+	var suffixMatches []dirMatch
+	for _, s := range indexed {
+		if s.Kind != config.SpecKindDir {
+			continue
+		}
+		dirPrefix := strings.TrimSuffix(s.SpecPath, "/") + "/"
+		if strings.HasPrefix(normQuery, dirPrefix) {
+			rel := strings.TrimPrefix(normQuery, dirPrefix)
+			if rel != "" {
+				exactMatches = append(exactMatches, dirMatch{cand: s.ToCandidate(), relFile: rel})
+			}
+			continue
+		}
+		baseDir := filepath.Base(strings.TrimSuffix(s.SpecPath, "/"))
+		if baseDir != "" && strings.HasPrefix(normQuery, baseDir+"/") {
+			rel := strings.TrimPrefix(normQuery, baseDir+"/")
+			if rel != "" {
+				suffixMatches = append(suffixMatches, dirMatch{cand: s.ToCandidate(), relFile: rel})
+			}
+		}
+	}
+	chosen := exactMatches
+	if len(chosen) == 0 {
+		chosen = suffixMatches
+	}
+	if len(chosen) == 1 {
+		nf, fErr := security.NormalizeRelativeWithin(chosen[0].relFile)
+		if fErr != nil {
+			return config.SpecCandidate{}, "", fErr
+		}
+		return chosen[0].cand, nf, nil
+	}
+	if len(chosen) > 1 {
+		paths := make([]string, 0, len(chosen))
+		for _, m := range chosen {
+			paths = append(paths, m.cand.SpecPath)
+		}
+		sort.Strings(paths)
+		return config.SpecCandidate{}, "", errs.New(errs.ErrAmbiguousSpec, "ambiguous specification path "+query+": matches "+strings.Join(paths, ", ")).
+			WithDetails(map[string]any{"query": query, "matches": paths})
+	}
+	return config.SpecCandidate{}, "", err
 }
 
 func resolveSpecCandidate(indexed []IndexedSpec, query string) (config.SpecCandidate, error) {
@@ -569,7 +646,7 @@ func DiffSpec(
 	if baseCommit == "" {
 		return nil, errs.New(
 			errs.ErrDiffBaseUnavailable,
-			"cannot locate historical specs commit matching marked specSha256 "+mapping.SpecSHA256[:12]+" for "+cand.SpecPath+"; inspect spec with 'git syspec show --spec "+cand.SpecPath+"'",
+			"cannot locate historical specs commit matching marked specSha256 "+mapping.SpecSHA256[:12]+" for "+cand.SpecPath+"; inspect spec with 'git syspec show "+cand.SpecPath+"'",
 		).WithDetails(map[string]any{
 			"specPath":       cand.SpecPath,
 			"baseSpecSha256": mapping.SpecSHA256,
@@ -585,6 +662,82 @@ func DiffSpec(
 	applyDiffOutput(res, diffText, filesChanged, maxBytes)
 	res.HasChanges = strings.TrimSpace(diffText) != "" || mapping.SpecSHA256 != targetSHA
 	return res, nil
+}
+
+// DiffAllDrifted computes unified diffs for all mapped specifications currently in SPEC_DRIFT
+// (or whose upstream version differs when opts.Fetch is true).
+func DiffAllDrifted(
+	ctx context.Context,
+	runner *gitx.Runner,
+	codeCtx *gitx.RepoContext,
+	cfg *config.Config,
+	opts DiffOptions,
+) (*MultiDiffResult, error) {
+	var idxRes *IndexResult
+	var err error
+	if cfg.Specs.Mode == config.ModeRemote {
+		idxRes, err = IndexRemote(ctx, runner, codeCtx.GitCommonDir, cfg, opts.Fetch, opts.ForceUnlock)
+	} else {
+		idxRes, err = IndexEmbedded(ctx, runner, codeCtx, cfg)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	indexedByPath := make(map[string]IndexedSpec, len(idxRes.Specs))
+	for _, s := range idxRes.Specs {
+		indexedByPath[s.SpecPath] = s
+	}
+
+	// If --fetch found an upstream update, also compare against upstream SHAs
+	var upstreamByPath map[string]IndexedSpec
+	if cfg.Specs.Mode == config.ModeRemote && opts.Fetch && idxRes.UpdateAvailable && idxRes.UpstreamLatest != "" {
+		upCfg := *cfg
+		upCfg.Specs.ResolvedCommit = idxRes.UpstreamLatest
+		if upIdx, uErr := IndexRemote(ctx, runner, codeCtx.GitCommonDir, &upCfg, false, opts.ForceUnlock); uErr == nil {
+			upstreamByPath = make(map[string]IndexedSpec, len(upIdx.Specs))
+			for _, us := range upIdx.Specs {
+				upstreamByPath[us.SpecPath] = us
+			}
+		}
+	}
+
+	out := &MultiDiffResult{
+		Diffs:    []*DiffResult{},
+		Warnings: append([]errs.Warning(nil), idxRes.Warnings...),
+	}
+	for _, m := range cfg.Mappings {
+		if m.CommitSHA == "" {
+			continue
+		}
+		cur, exists := indexedByPath[m.SpecPath]
+		if !exists {
+			continue
+		}
+		targetSHA := cur.SpecSHA256
+		if upstreamByPath != nil {
+			if up, ok := upstreamByPath[m.SpecPath]; ok {
+				targetSHA = up.SpecSHA256
+			}
+		}
+		if targetSHA == m.SpecSHA256 {
+			continue
+		}
+		singleOpts := opts
+		singleOpts.Spec = m.SpecPath
+		// Avoid repeating remote fetch for every single spec in the loop
+		singleOpts.Fetch = opts.Fetch && idxRes.UpdateAvailable
+		dRes, dErr := DiffSpec(ctx, runner, codeCtx, cfg, singleOpts)
+		if dErr != nil {
+			return nil, dErr
+		}
+		if dRes.HasChanges {
+			out.Diffs = append(out.Diffs, dRes)
+		}
+	}
+	out.Count = len(out.Diffs)
+	out.HasChanges = out.Count > 0
+	return out, nil
 }
 
 func applyDiffOutput(res *DiffResult, diffText string, filesChanged []string, maxBytes int64) {

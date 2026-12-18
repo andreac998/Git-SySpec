@@ -115,15 +115,14 @@ func MarkSpecsBatch(
 	codeCtx *gitx.RepoContext,
 	opts BatchMarkOptions,
 ) (*BatchMarkResult, error) {
-	if !opts.AllBuilding && len(opts.Specs) == 0 {
-		return nil, errs.New(errs.ErrInvalidArgument, "provide at least one --spec/<spec> or pass --all-building")
-	}
+	autoBuilding := !opts.AllBuilding && len(opts.Specs) == 0
 	for _, s := range opts.Specs {
 		if err := security.ValidateSpecArg(s); err != nil {
 			return nil, err
 		}
 	}
-	commitArg := strings.TrimSpace(opts.Commit)
+	explicitCommit := strings.TrimSpace(opts.Commit)
+	commitArg := explicitCommit
 	if commitArg == "" {
 		commitArg = "HEAD"
 	}
@@ -196,7 +195,7 @@ func MarkSpecsBatch(
 
 	var targetQueries []string
 	seenQuery := make(map[string]struct{})
-	if opts.AllBuilding {
+	if opts.AllBuilding || autoBuilding {
 		for _, m := range cfg.Mappings {
 			if m.Status != config.MappingStatusBuilding || m.Building == nil {
 				continue
@@ -217,6 +216,14 @@ func MarkSpecsBatch(
 		}
 	}
 	if len(targetQueries) == 0 {
+		if autoBuilding {
+			msg := "no active BUILDING specifications found"
+			if effectiveBranch != "" {
+				msg += " on branch " + effectiveBranch
+			}
+			msg += "; pass a spec name (e.g. 'git syspec mark <spec>')"
+			return nil, errs.New(errs.ErrInvalidArgument, msg)
+		}
 		msg := "no specifications in BUILDING status found"
 		if effectiveBranch != "" {
 			msg += " for branch " + effectiveBranch
@@ -252,6 +259,16 @@ func MarkSpecsBatch(
 	touchedFiles, isMerge, err := runner.CommitTouchedFiles(ctx, codeCtx.TopLevel, commitSHA)
 	if err != nil {
 		return nil, err
+	}
+	// When commit defaults to HEAD (no explicit --commit), skip trailing `.syspec.json`-only
+	// config commits (e.g. created by auto-commit on a preceding `start`/`mark`/`sync`)
+	// so sequential `git syspec mark` calls bind to the actual code commit.
+	if explicitCommit == "" && isOnlyConfigCommit(touchedFiles) {
+		if codeSHA, codeFiles, codeMerge, found := findLatestCodeCommit(ctx, runner, codeCtx.TopLevel, commitSHA); found {
+			commitSHA = codeSHA
+			touchedFiles = codeFiles
+			isMerge = codeMerge
+		}
 	}
 
 	baseFiles := touchedFiles
@@ -562,4 +579,27 @@ func SyncSpecs(
 
 	res.Warnings = warnings
 	return res, nil
+}
+
+func isOnlyConfigCommit(files []string) bool {
+	return len(files) == 1 && files[0] == config.ConfigFileName
+}
+
+func findLatestCodeCommit(ctx context.Context, runner *gitx.Runner, repoDir, startSHA string) (string, []string, bool, bool) {
+	cur := startSHA
+	for i := 0; i < 20; i++ {
+		parent, err := runner.ResolveCommit(ctx, gitx.RunOptions{Dir: repoDir}, cur+"^")
+		if err != nil || parent == "" || parent == cur {
+			return "", nil, false, false
+		}
+		files, isMerge, fErr := runner.CommitTouchedFiles(ctx, repoDir, parent)
+		if fErr != nil {
+			return "", nil, false, false
+		}
+		if !isOnlyConfigCommit(files) {
+			return parent, files, isMerge, true
+		}
+		cur = parent
+	}
+	return "", nil, false, false
 }

@@ -58,8 +58,9 @@ type AnalyzeOptions struct {
 	StrictHeuristics bool
 	FailOnUnknown    bool
 	StatusFilter     []string
-	RepoScope        string // "", "all", or "this-repo" (overrides cfg.RepoScope when non-empty)
-	BranchFilter     string // Optional display-only filter by implementation or building branch
+	SpecFilters      []string // Optional positional spec queries (path, unique short name, or SHA prefix)
+	RepoScope        string   // "", "all", or "this-repo" (overrides cfg.RepoScope when non-empty)
+	BranchFilter     string   // Optional display-only filter by implementation or building branch
 }
 
 // Analyze compares the indexed specifications against `.syspec.json` mappings and Git history.
@@ -434,6 +435,37 @@ func Analyze(
 	sort.Slice(rep.Specs, func(i, j int) bool {
 		return rep.Specs[i].SpecPath < rep.Specs[j].SpecPath
 	})
+
+	// Optional positional spec filters (e.g. `git syspec drift auth`) narrow evaluation to matching specs.
+	if len(opt.SpecFilters) > 0 {
+		cands := make([]config.SpecCandidate, 0, len(rep.Specs))
+		for _, item := range rep.Specs {
+			sha := item.CurrentSHA256
+			if sha == "" {
+				sha = item.ExpectedSHA256
+			}
+			cands = append(cands, config.SpecCandidate{
+				SpecPath:   item.SpecPath,
+				Kind:       item.Kind,
+				SpecSHA256: sha,
+			})
+		}
+		allowedPaths := make(map[string]struct{}, len(opt.SpecFilters))
+		for _, q := range opt.SpecFilters {
+			matched, rErr := config.ResolveSpec(cands, q, "")
+			if rErr != nil {
+				return nil, rErr
+			}
+			allowedPaths[matched.SpecPath] = struct{}{}
+		}
+		filtered := make([]SpecDriftItem, 0, len(allowedPaths))
+		for _, item := range rep.Specs {
+			if _, ok := allowedPaths[item.SpecPath]; ok {
+				filtered = append(filtered, item)
+			}
+		}
+		rep.Specs = filtered
+	}
 
 	// Discover open proposals for cross-session anti-loop continuity (auto-filtering proposals already merged into resolvedCommit)
 	rep.OpenProposals = DiscoverOpenProposals(ctx, runner, codeCtx.GitDir, cfg.Specs.Mode, indexRes.SpecsRepoDir, indexRes.ResolvedCommit)
