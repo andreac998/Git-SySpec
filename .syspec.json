@@ -6,7 +6,7 @@
     "mode": "remote",
     "url": "https://github.com/andreac998/Git-SySpec-specs.git",
     "pinnedRef": "main",
-    "resolvedCommit": "cc99aa4193c1760833899ae017a79e1dbccc2d68",
+    "resolvedCommit": "e6106fc5c8390a462560bbfba940589650c130b5",
     "specRoots": [
       "specs/**/*.md"
     ],
