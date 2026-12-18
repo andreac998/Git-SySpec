@@ -153,7 +153,7 @@ complete -c git-syspec -n '__fish_seen_subcommand_from init' -l mcp -d 'Scaffold
 complete -c git-syspec -n '__fish_seen_subcommand_from init' -l all-repos -d 'Show all repos in hub'
 complete -c git-syspec -n '__fish_seen_subcommand_from drift status' -l fetch -d 'Fetch upstream specs'
 complete -c git-syspec -n '__fish_seen_subcommand_from drift status' -l fail-on-drift -d 'Exit 2 on blocking drift'
-complete -c git-syspec -n '__fish_seen_subcommand_from drift status' -l format -d 'Output format (table|compact|summary)'
+complete -c git-syspec -n '__fish_seen_subcommand_from drift status' -l format -d 'Output format (human|json|markdown|github)'
 complete -c git-syspec -n '__fish_seen_subcommand_from drift status' -l status -d 'Filter by drift status'
 complete -c git-syspec -n '__fish_seen_subcommand_from drift status' -l branch -d 'Filter by branch'
 complete -c git-syspec -n '__fish_seen_subcommand_from drift status' -l all-repos -d 'Show specs targeting other repos'
