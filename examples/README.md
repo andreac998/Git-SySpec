@@ -7,7 +7,7 @@ Four progressive, self-contained scenarios verified automatically in CI on Linux
 | 01 | [Embedded Quickstart](01-embedded-quickstart/README.md) | `embedded` → `remote` | Beginner | `init`, `drift`, `start` (`BUILDING`), `mark`, `SPEC_DRIFT`, zero-loss migration to `remote` |
 | 02 | [Remote `1:N` Topology](02-remote-1-to-n/README.md) | `remote` | Intermediate | Shared bare `specs-repo` driving `service-api/` and `client-web/` at independent release cadences |
 | 03 | [Monorepo Scoped Perimeters](03-monorepo-scoped/README.md) | `embedded` | Intermediate | Glob `specRoots`, per-spec `watchedFiles` (`--watch`), `sharedFiles` (`go.mod`, `README.md`) for noise-free `CODE_SHIFTED` |
-| 04 | [API Refactoring & Proposal Workflow](04-api-refactoring-propose/README.md) | `remote` | Advanced | `propose --content-file`, `openProposals` cross-session anti-loop, upstream merge, `sync --prune`, `mark --files-mode merge` |
+| 04 | [API Refactoring & Proposal Workflow](04-api-refactoring-propose/README.md) | `remote` | Advanced | `propose <spec> <file>`, `openProposals` cross-session anti-loop, upstream merge, `sync` (auto-prune & commit), `mark` |
 
 ## Prerequisites
 

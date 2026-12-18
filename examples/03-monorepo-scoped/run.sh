@@ -17,7 +17,7 @@ printf 'package auth\nvar V = 1\n' > "$REPO/services/auth/token.go"
 git -C "$REPO" add .
 git -C "$REPO" commit -qm "chore: scaffold monorepo"
 
-(cd "$REPO" && git syspec init --mode embedded --embedded-dir .specs --specs "specs/**/*.md" --shared-files "go.mod,README.md" --json >/dev/null)
+(cd "$REPO" && git syspec init --dir specs --shared-files "go.mod,README.md" --json >/dev/null)
 mkdir -p "$REPO/.specs/specs"
 printf '# Billing\n' > "$REPO/.specs/specs/billing.md"
 printf '# Auth\n' > "$REPO/.specs/specs/auth.md"
@@ -26,9 +26,8 @@ git -C "$REPO/.specs" config user.email "dev@example.com"
 git -C "$REPO/.specs" add .
 git -C "$REPO/.specs" commit -qm "docs: add billing and auth specs"
 
-(cd "$REPO" && git syspec mark --spec specs/billing.md --commit HEAD --files "services/billing/**" --watch "services/billing/**" --stage --json >/dev/null)
-(cd "$REPO" && git syspec mark --spec specs/auth.md --commit HEAD --files "services/auth/**" --watch "services/auth/**" --stage --json >/dev/null)
-git -C "$REPO" commit -qm "chore(syspec): mark billing and auth specs"
+(cd "$REPO" && git syspec mark billing --files "services/billing/**" --watch "services/billing/**" --json >/dev/null)
+(cd "$REPO" && git syspec mark auth --files "services/auth/**" --watch "services/auth/**" --json >/dev/null)
 
 # Touch shared file go.mod -> zero CODE_SHIFTED noise
 printf 'module example.com/mono\n// updated\n' > "$REPO/go.mod"

@@ -7,18 +7,18 @@ Autonomous coding agents frequently get trapped in loops across sessions: openin
 Every `git syspec drift --json` report inspects both local `syspec/*` branches and `.git/syspec/proposals/*.patch` metadata, automatically filtering out proposals already merged into `resolvedCommit`.
 
 - **Rule:** Before invoking `git syspec propose`, agents check `data.openProposals`. If a proposal already exists for the target `specPath`, the agent skips creating a duplicate and informs the developer.
-- **Cleanup:** Once merged, `git syspec sync --prune` advances `resolvedCommit` and removes obsolete local proposal artifacts.
+- **Cleanup:** Once merged, `git syspec sync` advances `resolvedCommit`, prunes merged local proposal artifacts, and commits `.syspec.json` automatically.
 
 ## 2. Team & Multi-Agent Work Coordination (`BUILDING`)
 
-When a developer or agent starts working on an `UNKNOWN` or `SPEC_DRIFT` specification, running `git syspec start --spec <path> --stage` records `status: "building"` with `assignee`, `branch`, and `startedAt`.
+When a developer or agent starts working on an `UNKNOWN` or `SPEC_DRIFT` specification, running `git syspec start <spec>` records `status: "building"` with `assignee`, `branch`, and `startedAt` and commits `.syspec.json` cleanly.
 
 - Other agents inspecting `drift --json` see `BUILDING` immediately and avoid duplicating work already claimed by someone else.
 - If a second user attempts `git syspec start` on the same spec without `--force`, `git-syspec` fails deterministically with `SPEC_ALREADY_BUILDING`.
 
 ## 3. Clean Commit Separation (`configDirty` & No `--amend`)
 
-`git syspec mark --stage --json` returns `configDirty: true` whenever `.syspec.json` has uncommitted changes, reminding the agent to commit `.syspec.json` separately (`chore(syspec): ...`) rather than amending the code commit (which would rewrite its SHA and trigger `COMMIT_ORPHANED`).
+`git syspec mark` automatically commits `.syspec.json` in its own isolated `chore(syspec): ...` commit (respecting Git hooks), keeping code commits separate and preventing accidental `git commit --amend` rewrites (which would trigger `COMMIT_ORPHANED`). When passing `--stage` or `--no-commit`, `git syspec mark --json` reports `configDirty: true` as a reminder to commit `.syspec.json` separately.
 
 ## 4. Hook & Test Failure Caps
 

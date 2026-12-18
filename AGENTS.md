@@ -33,7 +33,7 @@ Enforce a strict unidirectional dependency graph (no circular imports):
 ## 5. Git Workflow, Commit Style & Change Size
 - **Conventional Commits:** `<type>(<scope>): <imperative summary>` using `feat`, `fix`, `refactor`, `test`, `docs`, `ci`, `chore`, or `build` (English, imperative, <= 72 chars, no trailing period; add a body only to explain non-obvious *why*).
 - **Atomic commits & bounded diffs:** One logical change per commit. Never mix unrelated refactors or mass formatting with feature/fix changes. Split large multi-layer tasks (> ~350 net lines) into cohesive, individually tested commits.
-- **Separate code vs `.syspec.json` commits:** Commit code changes first (`<commit-sha>`), mark specs with `git syspec mark --stage`, then commit `.syspec.json` separately (`chore(syspec): ...`).
+- **Separate code vs `.syspec.json` commits:** Commit code changes first (`<commit-sha>`), then run `git syspec mark` (which auto-commits `.syspec.json` in an isolated `chore(syspec): ...` commit; use `--stage` or `--no-commit` if you want to commit manually).
 - **Forbidden Git actions:**
   - Never run `git commit --amend` on a commit already marked in `.syspec.json` (causes `COMMIT_ORPHANED`).
   - Never rewrite published history (`git push --force`, rebasing pushed `main`).
@@ -53,15 +53,15 @@ Enforce a strict unidirectional dependency graph (no circular imports):
 
 This repository uses `git-syspec` to keep code synchronized with canonical specifications (`.syspec.json`).
 
-1. **Task Start:** Run `git syspec drift --json` (or `--this-repo` in multi-repo specs hubs) before editing code. Do not silently mutate the pinned specification ref mid-task.
+1. **Task Start:** Run `git syspec drift --json` before editing code (remote hubs default to `this-repo` scope; pass `--all-repos` to view other repos). Do not silently mutate the pinned specification ref mid-task.
 2. **Lifecycle, Drift Handling & Cross-Session Anti-Loop:**
-   - Read specifications reported as `SPEC_DRIFT` or `UNKNOWN` (`git syspec show <spec>` / `diff <spec>`) before implementing. Respect `targetRepos` and specifications already in `BUILDING` status owned by another team member (use `git syspec start <spec> --commit-config` or `--stage` when claiming work; implementation `branch` is recorded automatically).
+   - Inspect `SPEC_DRIFT` or `UNKNOWN` specs with `git syspec diff` / `git syspec show <spec>` before implementing. Respect `targetRepos` and specs already in `BUILDING` status owned by another team member (claim work with `git syspec start <spec>`; it records `branch` and auto-commits `.syspec.json`).
    - Treat `CODE_SHIFTED`, `REVERTED_COMMIT`, and `UNMERGED_COMMIT` as heuristic/informational signals to evaluate, not automatic blockers.
    - Inspect `openProposals` in `drift --json` before proposing changes so pending proposals are never duplicated across sessions.
-   - Ask the developer for confirmation on structural anomalies (`SPEC_REMOVED`, `COMMIT_ORPHANED`, `REF_DIVERGED`, `FILTER_CHANGED`) or before running `git syspec propose` (for new specs, use `--new --this-repo --stdin` or `--repo <url>` so canonical `repo:` YAML frontmatter is set).
-   - After spec PRs are merged, run `git syspec sync --prune --commit-config` (or `--stage`) to advance `resolvedCommit` and remove merged local proposal artifacts.
+   - Ask the developer for confirmation on structural anomalies (`SPEC_REMOVED`, `COMMIT_ORPHANED`, `REF_DIVERGED`, `FILTER_CHANGED`) or before running `git syspec propose <spec> [file]` (supports piped stdin, auto-injects `repo:` YAML frontmatter on `--new` under `this-repo` scope, and `--create-pr` pushes automatically).
+   - After spec PRs are merged, run `git syspec sync` to advance `resolvedCommit`, prune merged local proposal artifacts, and commit `.syspec.json` automatically.
 3. **Task Closure:**
-   - Commit code changes first (`<commit-sha>`) and verify `git commit` was not blocked or altered by local hooks (`HOOK_INTERRUPTED` / `COMMIT_FAILED`).
-   - Run `git syspec mark <spec> --commit <commit-sha> --commit-config --json` (default `--files-mode merge`; or `--all-building` / `--stage`).
-   - If `configDirty: true`, commit `.syspec.json` separately (`chore(syspec): ...`). Never run untracked `git commit --amend` on a marked commit.
+   - Commit code changes first and verify `git commit` was not blocked or altered by local hooks (`HOOK_INTERRUPTED` / `COMMIT_FAILED`).
+   - Run `git syspec mark <spec> --json` (or bare `git syspec mark --json` to mark active `BUILDING` specs on the current branch; defaults to latest code commit, `--files-mode merge`, and auto-commits `.syspec.json` in an isolated commit; pass `--no-commit` or `--stage` to opt out).
+   - Never run untracked `git commit --amend` on a marked commit.
 <!-- syspec:end -->

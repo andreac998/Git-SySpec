@@ -114,9 +114,9 @@ func AdapterBlock() string {
 
 Follow ` + "`AGENTS.md`" + ` as the single source of truth for repository rules and architecture.
 
-- **Task Start:** Run ` + "`git syspec drift --json`" + ` (or ` + "`--this-repo`" + ` in multi-repo hubs) and ` + "`git syspec show`" + `/` + "`diff`" + ` for drifted or ` + "`UNKNOWN`" + ` specs. Respect ` + "`targetRepos`" + ` and specs in ` + "`BUILDING`" + ` status owned by another team member.
-- **Anti-Loop Guards:** Check ` + "`openProposals`" + ` in ` + "`drift --json`" + ` before proposing updates; never silently mutate ` + "`pinnedRef`" + ` mid-task; ask for human confirmation on structural anomalies (` + "`SPEC_REMOVED`" + `, ` + "`COMMIT_ORPHANED`" + `, ` + "`REF_DIVERGED`" + `, ` + "`FILTER_CHANGED`" + `) or before ` + "`git syspec propose`" + ` (include ` + "`--this-repo`" + `/` + "`--repo <url>`" + ` on ` + "`--new`" + `).
-- **Task Closure:** Commit code first (` + "`<commit-sha>`" + `), run ` + "`git syspec mark <spec> --commit <commit-sha> --commit-config --json`" + ` (default ` + "`--files-mode merge`" + `; or ` + "`--stage`" + ` then commit ` + "`.syspec.json`" + ` separately). Never ` + "`git commit --amend`" + ` a marked commit.
+- **Task Start:** Run ` + "`git syspec drift --json`" + ` (remote hubs default to ` + "`this-repo`" + ` scope) and ` + "`git syspec diff`" + `/` + "`show <spec>`" + ` for drifted or ` + "`UNKNOWN`" + ` specs. Respect ` + "`targetRepos`" + ` and specs in ` + "`BUILDING`" + ` status owned by another team member.
+- **Anti-Loop Guards:** Check ` + "`openProposals`" + ` in ` + "`drift --json`" + ` before proposing updates; never silently mutate ` + "`pinnedRef`" + ` mid-task; ask for human confirmation on structural anomalies (` + "`SPEC_REMOVED`" + `, ` + "`COMMIT_ORPHANED`" + `, ` + "`REF_DIVERGED`" + `, ` + "`FILTER_CHANGED`" + `) or before ` + "`git syspec propose <spec> [file]`" + `.
+- **Task Closure:** Commit code first, then run ` + "`git syspec mark <spec> --json`" + ` (or bare ` + "`git syspec mark --json`" + ` after ` + "`start`" + `; defaults to latest code commit, ` + "`--files-mode merge`" + `, and auto-commits ` + "`.syspec.json`" + ` separately; pass ` + "`--no-commit`" + `/` + "`--stage`" + ` to opt out). Never ` + "`git commit --amend`" + ` a marked commit.
 ` + EndMarker
 }
 

@@ -12,9 +12,9 @@ This creates or updates `.github/copilot-instructions.md` with an idempotent man
 
 ## Recommended Workflow
 
-1. **Before editing:** Ask Copilot to inspect `git syspec drift --json` and read drifted specs via `git syspec diff --spec <path>` / `git syspec show --spec <path>`.
+1. **Before editing:** Ask Copilot to inspect `git syspec drift --json` and read drifted specs via `git syspec diff` / `git syspec show <spec>`.
 2. **PR reviews:** Combine `.github/copilot-instructions.md` with `git syspec drift --format markdown` in GitHub Actions so Copilot PR reviews see both code diffs and specification alignment status.
-3. **Commit discipline:** Commit code changes first, run `git syspec mark --spec <path> --commit HEAD --files-mode merge --stage`, and commit `.syspec.json` separately.
+3. **Commit discipline:** Commit code changes first, then run `git syspec mark <spec>` (or bare `git syspec mark` after `start`) — `.syspec.json` is committed in its own isolated `chore(syspec)` commit automatically.
 
 ## Example Prompts
 

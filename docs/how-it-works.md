@@ -56,10 +56,9 @@ flowchart LR
     Drift -->|UNKNOWN / SPEC_DRIFT| Inspect["git syspec show / diff"]
     Inspect --> Start["git syspec start<br/>(BUILDING)"]
     Start --> Code["Implement & git commit"]
-    Code --> Mark["git syspec mark --stage"]
-    Mark --> CommitCfg["git commit .syspec.json<br/>(ALIGNED)"]
-    Code -.->|spec needs clarification| Propose["git syspec propose<br/>(--push --create-pr)"]
-    Propose -.->|PR merged upstream| Sync["git syspec sync --prune"]
+    Code --> Mark["git syspec mark<br/>(ALIGNED + auto-commit)"]
+    Code -.->|spec needs clarification| Propose["git syspec propose<br/>(--create-pr)"]
+    Propose -.->|PR merged upstream| Sync["git syspec sync<br/>(auto-prune)"]
     Sync --> Drift
 ```
 
@@ -75,7 +74,7 @@ flowchart LR
 | Where specs live | Isolated `.specs/` Git repo inside your code repo (auto-added to `.gitignore`) | Dedicated remote Git repository (`https://` or SSH) |
 | Checkout footprint | Local working directory inside `.specs/` | **Zero-checkout** shared bare cache inside `git-common-dir` |
 | Best for | Solo projects, prototypes, offline demos, quickstart | Multi-repo `1:N` architectures, team reviews, CI gating |
-| Migration | Seamless `git syspec init --mode remote --remote <url>` preserves all `mappings` & `history` | Can also migrate back to `embedded` without data loss |
+| Migration | Seamless `git syspec init <remote-url>` preserves all `mappings` & `history` | Can also migrate back to `embedded` (`git syspec init .specs`) without data loss |
 
 ## 4. Why Hashing Is Deterministic Across OSes
 

@@ -4,10 +4,10 @@ Demonstrates the complete single-repository workflow starting in `embedded` mode
 
 ## What It Demonstrates
 
-1. `git syspec init --mode embedded --embedded-dir .specs --specs "specs/**/*.md"`
-2. Discovering a new spec (`UNKNOWN`), claiming work with `git syspec start` (`BUILDING`), committing code, and marking `ALIGNED`.
+1. `git syspec init` (zero flags — initializes embedded `.specs/` and `AGENTS.md`).
+2. Discovering a new spec (`UNKNOWN`), claiming work with `git syspec start greeting` (`BUILDING`), committing code, and marking `ALIGNED` with bare `git syspec mark`.
 3. Editing the spec to trigger `SPEC_DRIFT` (`exit code 2`), inspecting with `git syspec diff`, updating code, and realigning.
-4. Migrating to a bare remote specs repository (`git syspec init --mode remote ...`) while preserving all mappings and history.
+4. Migrating to a bare remote specs repository (`git syspec init <remote-url>`) while preserving all mappings and history.
 
 ## Run
 

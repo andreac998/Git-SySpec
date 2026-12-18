@@ -63,8 +63,8 @@ Never embed credentials in `.syspec.json` (`CREDENTIALS_IN_URL_FORBIDDEN`). Pass
           tar -xzf git-syspec.tar.gz
           sudo mv git-syspec /usr/local/bin/git-syspec
 
-          git syspec drift --fetch --this-repo --format markdown >> "$GITHUB_STEP_SUMMARY"
-          git syspec drift --fetch --this-repo --fail-on-drift --format github
+          git syspec drift --fetch --format markdown >> "$GITHUB_STEP_SUMMARY"
+          git syspec drift --fetch --fail-on-drift --format github
 ```
 
 ---
@@ -85,7 +85,7 @@ syspec-drift:
     - grep "git-syspec_${SYSPEC_VERSION}_linux_amd64.tar.gz" SHA256SUMS | awk '{print $1 "  archive.tar.gz"}' | sha256sum -c -
     - tar -xzf archive.tar.gz -C /usr/local/bin git-syspec
   script:
-    - git syspec drift --fetch --this-repo --fail-on-drift --json > syspec-drift-report.json
+    - git syspec drift --fetch --fail-on-drift --json > syspec-drift-report.json
   artifacts:
     when: always
     paths:

@@ -27,9 +27,8 @@ setup_code_repo() {
   printf '// v1\n' > "$dir/$file"
   git -C "$dir" add "$file"
   git -C "$dir" commit -qm "feat: orders v1"
-  (cd "$dir" && git syspec init --mode remote --remote "$SPECS_BARE" --ref main --specs "specs/**/*.md" --json >/dev/null)
-  (cd "$dir" && git syspec mark --spec specs/orders-api.md --commit HEAD --stage --json >/dev/null)
-  git -C "$dir" commit -qm "chore(syspec): mark orders v1"
+  (cd "$dir" && git syspec init "$SPECS_BARE" --dir specs --json >/dev/null)
+  (cd "$dir" && git syspec mark orders-api --json >/dev/null)
 }
 
 setup_code_repo "$TMP/service-api" "server.go"
@@ -55,8 +54,7 @@ done
 printf '// v2 cursor pagination\n' > "$TMP/service-api/server.go"
 git -C "$TMP/service-api" add server.go
 git -C "$TMP/service-api" commit -qm "feat: add cursor pagination"
-(cd "$TMP/service-api" && git syspec mark --spec specs/orders-api.md --commit HEAD --files-mode merge --stage --json >/dev/null)
-git -C "$TMP/service-api" commit -qm "chore(syspec): align orders v2"
+(cd "$TMP/service-api" && git syspec mark orders-api --json >/dev/null)
 (cd "$TMP/service-api" && git syspec drift --fail-on-drift --json >/dev/null)
 
 echo "OK: 02-remote-1-to-n passed."

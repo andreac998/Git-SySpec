@@ -170,7 +170,7 @@
       ]
     },
     {
-      cmd: 'git syspec diff 01-auth',
+      cmd: 'git syspec diff',
       lines: [
         '<span class="t-dim">git-syspec diff: specs/01-auth.md [</span><span class="t-red">✗ SPEC_DRIFT</span><span class="t-dim">] (346b22c5 -> dd665e68)</span>',
         '<span class="t-dim">--- a/specs/01-auth.md</span>',
@@ -183,7 +183,7 @@
       ]
     },
     {
-      cmd: 'git commit -m "feat(auth): enforce PKCE S256" && git syspec mark 01-auth --commit-config',
+      cmd: 'git commit -m "feat(auth): enforce PKCE S256" && git syspec mark 01-auth',
       lines: [
         '<span class="t-dim">[feat/auth 9c4f1e2] feat(auth): enforce PKCE S256</span>',
         '<span class="t-dim"> 2 files changed, 48 insertions(+), 4 deletions(-)</span>',
@@ -289,19 +289,19 @@
   // 3. Interactive Lifecycle Panel (Commands + JSON stay canonical, prose localized)
   var LIFECYCLE_META = {
     unknown: {
-      cmd: 'git syspec drift --status UNKNOWN && git syspec show --spec specs/03-mcp.md',
+      cmd: 'git syspec drift --status UNKNOWN && git syspec show 03-mcp',
       json: '{\n  "specPath": "specs/03-mcp.md",\n  "kind": "file",\n  "status": "UNKNOWN",\n  "currentSha256": "aa675041ee..."\n}'
     },
     building: {
-      cmd: 'git syspec start --spec specs/02-billing.md --note "Stripe webhooks" --stage',
+      cmd: 'git syspec start 02-billing --note "Stripe webhooks"',
       json: '{\n  "specPath": "specs/02-billing.md",\n  "status": "BUILDING",\n  "building": {\n    "assignee": "Andrea",\n    "branch": "feat/billing",\n    "startedAt": "2026-12-14T22:15:00Z",\n    "note": "Stripe webhooks"\n  }\n}'
     },
     aligned: {
-      cmd: 'git syspec mark --spec specs/01-auth.md --commit HEAD --files-mode merge --stage',
+      cmd: 'git syspec mark 01-auth',
       json: '{\n  "specPath": "specs/01-auth.md",\n  "status": "ALIGNED",\n  "expectedSha256": "92f41bc08e...",\n  "currentSha256": "92f41bc08e...",\n  "commitSha": "9c4f1e28a1..."\n}'
     },
     drift: {
-      cmd: 'git syspec drift --fetch --fail-on-drift && git syspec diff --spec specs/01-auth.md',
+      cmd: 'git syspec drift --fetch --fail-on-drift && git syspec diff',
       json: '{\n  "specPath": "specs/01-auth.md",\n  "status": "SPEC_DRIFT",\n  "expectedSha256": "221f228491...",\n  "currentSha256": "92f41bc08e...",\n  "commitSha": "a91c4e0b12..."\n}'
     }
   };

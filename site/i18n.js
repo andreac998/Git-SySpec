@@ -79,7 +79,7 @@ window.SYSPEC_I18N = {
       },
       aligned: {
         title: 'Cryptographically linked to a commit (✓ ALIGNED)',
-        desc: 'Commit your code first, then run git syspec mark --stage. git-syspec binds the spec\'s SHA-256 hash and revision to that commit, records the affected files, and clears the BUILDING status automatically.'
+        desc: 'Commit your code first, then run git syspec mark. git-syspec binds the spec\'s SHA-256 hash and revision to that commit, records the affected files, and clears the BUILDING status automatically.'
       },
       drift: {
         title: 'Specification changed upstream (✗ SPEC_DRIFT)',
@@ -203,7 +203,7 @@ window.SYSPEC_I18N = {
       },
       aligned: {
         title: 'Collegata crittograficamente a un commit (✓ ALIGNED)',
-        desc: 'Fai prima il commit del codice, poi esegui git syspec mark --stage. git-syspec lega l’hash SHA-256 e la revisione della specifica a quel commit, registra i file modificati e rimuove automaticamente lo stato BUILDING.'
+        desc: 'Fai prima il commit del codice, poi esegui git syspec mark. git-syspec lega l’hash SHA-256 e la revisione della specifica a quel commit, registra i file modificati e rimuove automaticamente lo stato BUILDING.'
       },
       drift: {
         title: 'Specifica modificata a monte (✗ SPEC_DRIFT)',
@@ -327,7 +327,7 @@ window.SYSPEC_I18N = {
       },
       aligned: {
         title: 'Liée cryptographiquement à un commit (✓ ALIGNED)',
-        desc: 'Commitez d’abord votre code, puis lancez git syspec mark --stage. git-syspec associe l’empreinte SHA-256 et la révision de la spec à ce commit, enregistre les fichiers modifiés et retire automatiquement BUILDING.'
+        desc: 'Commitez d’abord votre code, puis lancez git syspec mark. git-syspec associe l’empreinte SHA-256 et la révision de la spec à ce commit, enregistre les fichiers modifiés et retire automatiquement BUILDING.'
       },
       drift: {
         title: 'Spécification modifiée en amont (✗ SPEC_DRIFT)',
@@ -451,7 +451,7 @@ window.SYSPEC_I18N = {
       },
       aligned: {
         title: 'Kryptografisch mit Commit verknüpft (✓ ALIGNED)',
-        desc: 'Erst Code committen, dann git syspec mark --stage ausführen. git-syspec verknüpft den SHA-256-Hash und die Revision der Spec mit dem Commit, merkt sich die betroffenen Dateien und beendet BUILDING automatisch.'
+        desc: 'Erst Code committen, dann git syspec mark ausführen. git-syspec verknüpft den SHA-256-Hash und die Revision der Spec mit dem Commit, merkt sich die betroffenen Dateien und beendet BUILDING automatisch.'
       },
       drift: {
         title: 'Spezifikation upstream geändert (✗ SPEC_DRIFT)',
@@ -575,7 +575,7 @@ window.SYSPEC_I18N = {
       },
       aligned: {
         title: 'Vinculada criptográficamente a un commit (✓ ALIGNED)',
-        desc: 'Haz commit del código primero y luego ejecuta git syspec mark --stage. git-syspec vincula el hash SHA-256 y la revisión de la spec a ese commit, registra los archivos modificados y limpia BUILDING automáticamente.'
+        desc: 'Haz commit del código primero y luego ejecuta git syspec mark. git-syspec vincula el hash SHA-256 y la revisión de la spec a ese commit, registra los archivos modificados y limpia BUILDING automáticamente.'
       },
       drift: {
         title: 'Especificación cambiada en origen (✗ SPEC_DRIFT)',
@@ -699,7 +699,7 @@ window.SYSPEC_I18N = {
       },
       aligned: {
         title: 'Криптографически связана с коммитом (✓ ALIGNED)',
-        desc: 'Сначала закоммитьте код, затем выполните git syspec mark --stage. git-syspec привяжет SHA-256 хэш и ревизию спецификации к коммиту, запишет затронутые файлы и автоматически снимет статус BUILDING.'
+        desc: 'Сначала закоммитьте код, затем выполните git syspec mark. git-syspec привяжет SHA-256 хэш и ревизию спецификации к коммиту, запишет затронутые файлы и автоматически снимет статус BUILDING.'
       },
       drift: {
         title: 'Спецификация изменена в источнике (✗ SPEC_DRIFT)',
@@ -823,7 +823,7 @@ window.SYSPEC_I18N = {
       },
       aligned: {
         title: '与代码提交加密绑定 (✓ ALIGNED)',
-        desc: '先提交代码，再执行 git syspec mark --stage。git-syspec 会将规范的 SHA-256 哈希和版本绑定到该提交，记录受影响的文件，并自动清除 BUILDING 状态。'
+        desc: '先提交代码，再执行 git syspec mark。git-syspec 会将规范的 SHA-256 哈希和版本绑定到该提交，记录受影响的文件，并自动清除 BUILDING 状态。'
       },
       drift: {
         title: '上游规范已变更 (✗ SPEC_DRIFT)',
@@ -947,7 +947,7 @@ window.SYSPEC_I18N = {
       },
       aligned: {
         title: 'コミットと暗号学的に紐付け済み (✓ ALIGNED)',
-        desc: '先にコードをコミットしてから git syspec mark --stage を実行します。仕様の SHA-256 ハッシュとリビジョンをコミットに紐付け、変更ファイルを記録し、BUILDING を自動解除します。'
+        desc: '先にコードをコミットしてから git syspec mark を実行します。仕様の SHA-256 ハッシュとリビジョンをコミットに紐付け、変更ファイルを記録し、BUILDING を自動解除します。'
       },
       drift: {
         title: '上流の仕様が更新された (✗ SPEC_DRIFT)',

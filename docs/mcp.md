@@ -5,10 +5,10 @@
 ## Quick Start
 
 ```bash
-git syspec mcp [--repo <dir>] [--read-only] [--timeout <sec>]
+git syspec mcp [<repo-dir>] [--read-only] [--timeout <sec>]
 ```
 
-- `--repo <dir>`: confines every tool and resource call to the given repository directory (any path outside is rejected with `PATH_OUT_OF_BOUNDS`).
+- `<repo-dir>` (or legacy `--repo <dir>`): confines every tool and resource call to the given repository directory (any path outside is rejected with `PATH_OUT_OF_BOUNDS`).
 - `--read-only`: hides and rejects all mutation tools (`syspec_start`, `syspec_mark`, `syspec_propose`, `syspec_sync`) with `READ_ONLY_MODE`. Recommended for analysis-only agents or sensitive environments.
 - `--timeout <sec>`: overrides Git network timeouts.
 
@@ -17,14 +17,14 @@ git syspec mcp [--repo <dir>] [--read-only] [--timeout <sec>]
 ### Tools
 | Tool | Mode | Purpose |
 | :--- | :--- | :--- |
-| `syspec_drift` | Read-only | Inspect status (`ALIGNED`, `UNKNOWN`, `BUILDING`, `SPEC_DRIFT`), `openProposals`, `thisRepo`/`allRepos` 1:N scope, `branch` filter, and warnings |
-| `syspec_show` | Read-only | Read canonical spec content, directory manifest, or individual directory `file` zero-checkout |
-| `syspec_diff` | Read-only | Unified diff between marked and current/upstream spec revision |
+| `syspec_drift` | Read-only | Inspect status (`ALIGNED`, `UNKNOWN`, `BUILDING`, `SPEC_DRIFT`), `openProposals`, `specs` filter, `thisRepo`/`allRepos` 1:N scope, `branch` filter, and warnings |
+| `syspec_show` | Read-only | Read canonical spec content, directory manifest, or individual directory `file` (`<dir>/<file>` or `file`) zero-checkout |
+| `syspec_diff` | Read-only | Unified diff for all drifted specs (when `spec` is omitted) or a specific spec revision |
 | `syspec_doctor` | Read-only | Run environment and repository health diagnostics |
-| `syspec_start` | Mutation | Claim a spec as `BUILDING` (`commitConfig`/`stage`) or release with `cancel: true` |
-| `syspec_mark` | Mutation | Bind a spec to a commit (defaults to `HEAD`, auto-detected `branch`, `filesMode: "merge"`, optional `commitConfig`) |
-| `syspec_propose` | Mutation | Create an isolated proposal branch + patch from inline `content` (optional `new`, `thisRepo`/`repos` frontmatter injection, `push`, `createPr`) |
-| `syspec_sync` | Mutation | Advance `resolvedCommit` with optional `ref`, `stage`, `commitConfig`, and `prune` |
+| `syspec_start` | Mutation | Claim a spec as `BUILDING` (auto-commits `.syspec.json`; optional `noCommit`/`stage`) or release with `cancel: true` |
+| `syspec_mark` | Mutation | Bind spec(s) (or active `BUILDING` specs when `spec` is omitted) to latest code commit and auto-commit `.syspec.json` (`filesMode: "merge"`) |
+| `syspec_propose` | Mutation | Create an isolated proposal branch + patch from inline `content` (`new`, auto `repo:` frontmatter under `this-repo` / `allRepos` opt-out, `createPr` implies `push`) |
+| `syspec_sync` | Mutation | Advance `resolvedCommit` (auto-prunes merged proposals and auto-commits `.syspec.json`; optional `ref`, `noPrune`, `noCommit`, `stage`) |
 
 ### Resources
 - `syspec://config` — normalized `.syspec.json`
@@ -59,7 +59,7 @@ Or in `.mcp.json`:
   "mcpServers": {
     "git-syspec": {
       "command": "git-syspec",
-      "args": ["mcp", "--repo", "/path/to/your/repo"]
+      "args": ["mcp", "/path/to/your/repo"]
     }
   }
 }

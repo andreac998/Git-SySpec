@@ -34,8 +34,8 @@
 
 ## Why `git-syspec`
 
-- **Instant visibility over every spec:** Auto-discover specs via `--dir specs` or globs (`specs/**/*.md`), filter `1:N` multi-repo hubs with `--this-repo` (`repoScope: "this-repo"`), and see at a glance which specs are `ALIGNED`, `BUILDING` (claimed via `git syspec start`), `UNKNOWN`, or `SPEC_DRIFT` — powered by an amortized Git `HistoryCache`.
-- **Zero-checkout `1:N` inspection & offline Spec Viewer:** Read (`git syspec show`), diff (`git syspec diff`), or browse specs in your browser (`git syspec view`, 100% local `127.0.0.1`, read-only, zero dependencies) directly from the shared bare cache without cloning or checking out the specs repo.
+- **Zero-flag daily workflow & instant visibility:** Start locally with bare `git syspec init` or connect a `1:N` hub with `git syspec init <remote-url>` (auto-detecting default branch and `this-repo` scope). See at a glance which specs are `ALIGNED`, `BUILDING` (`git syspec start`), `UNKNOWN`, or `SPEC_DRIFT` — powered by an amortized Git `HistoryCache`.
+- **Zero-checkout `1:N` inspection & offline Spec Viewer:** Read (`git syspec show <spec>`), diff all drifted specs (`git syspec diff`), or browse specs in your browser (`git syspec view` or standalone `git syspec view <remote-url>`) directly from the shared bare cache without cloning or checking out the specs repo.
 - **Built for humans, CI, and AI agents:** Colored TTY output, strict `--json`, `--format markdown|github` PR gates (`exit code 2`), multi-agent presets (`AGENTS.md`, `CLAUDE.md`, Copilot, Cursor, Windsurf), portable [SKILL.md](skills/git-syspec/SKILL.md), and a zero-dependency native MCP server (`git syspec mcp`).
 - **Deterministic & secure by construction:** Cross-OS canonical streaming SHA-256 (`CRLF`/`LF`, UTF-8 BOM, Unicode NFC), atomic `.syspec.json` writes with PID+UTC locks, `GIT_TERMINAL_PROMPT=0`, and zero credentials in URLs.
 
@@ -44,18 +44,18 @@
 Try `git-syspec` offline in a fresh repository (full walkthrough with expected outputs and PowerShell notes in [docs/quickstart.md](docs/quickstart.md)):
 
 ```bash
-# 1. Initialize an isolated embedded specs repository (zero-glob --dir or glob --specs)
-git syspec init --mode embedded --embedded-dir .specs --dir specs
+# 1. Initialize an isolated embedded specs repository (.specs/) with zero flags
+git syspec init
 
-# 2. Add a specification in .specs/specs/greeting.md and commit it inside .specs
-mkdir -p .specs/specs && printf '# Greeting\nPrint Hello, World!\n' > .specs/specs/greeting.md
-git -C .specs add specs/greeting.md && git -C .specs commit -m "docs: add greeting spec"
+# 2. Add a specification in .specs/greeting.md and commit it inside .specs
+printf '# Greeting\nPrint Hello, World!\n' > .specs/greeting.md
+git -C .specs add greeting.md && git -C .specs commit -m "docs: add greeting spec"
 
-# 3. Inspect status (UNKNOWN), optionally browse in Spec Viewer or claim work (BUILDING), implement, commit code, then mark aligned
+# 3. Inspect status (UNKNOWN), claim work (BUILDING), implement, commit code, then mark aligned
 git syspec drift
-git syspec start greeting --commit-config
+git syspec start greeting
 # ... implement code & commit code first ...
-git syspec mark greeting --commit-config
+git syspec mark
 
 # 4. Verify zero drift (exit code 0) or browse specs in your browser
 git syspec drift --fail-on-drift
@@ -85,16 +85,16 @@ git syspec doctor
 
 | Command | Purpose |
 | :--- | :--- |
-| `git syspec init` | Configure `remote`/`embedded` specs, `--dir` / glob `specRoots`, `--this-repo` scope, and `--agent-preset` files |
-| `git syspec drift` | List specs (`ALIGNED`, `BUILDING`, `UNKNOWN`, `SPEC_DRIFT`), `--this-repo`/`--all-repos`, `--branch`, `--format markdown\|github` |
-| `git syspec start` | Claim a spec as `BUILDING` (`--assignee`, `--branch`, `--note`, `--commit-config`) or release with `--cancel` |
-| `git syspec show` / `diff` | Read canonical spec content (`--file` for dir specs) or unified diff against the marked revision zero-checkout |
-| `git syspec view` | Open the built-in local offline read-only Spec Viewer (`127.0.0.1`, supports standalone `--remote <url> --dir <dir>`) |
-| `git syspec mark` | Bind one or more specs (`--all-building`, default `HEAD` & `--files-mode merge`, auto-tracked `branch`, `--commit-config`) |
-| `git syspec propose` | Create an isolated spec proposal branch + `.patch` (`--new`, `--stdin`, `--this-repo`/`--repo`, `--push`, `--create-pr`) |
-| `git syspec sync` / `prune` | Advance `resolvedCommit` and clean up merged local proposal artifacts |
+| `git syspec init [<url>\|<dir>]` | Initialize embedded `.specs/` (zero args) or remote `1:N` specs (auto-detects default branch & `this-repo` scope) |
+| `git syspec drift [<spec>...]` | List specs (`ALIGNED`, `BUILDING`, `UNKNOWN`, `SPEC_DRIFT`), optional positional filter, `--branch`, `--format markdown\|github` |
+| `git syspec start <spec>` | Claim a spec as `BUILDING` (auto-commits `.syspec.json`; `--no-commit`/`--stage` opt-out) or release with `--cancel` |
+| `git syspec show` / `diff` | Read canonical spec (`show <spec>` / `show <dir>/<file>`) or diff all drifted specs (`diff`) zero-checkout |
+| `git syspec view [<spec>\|<url>]` | Open the built-in local offline read-only Spec Viewer (`127.0.0.1`, supports standalone `view <remote-url> [dir]`) |
+| `git syspec mark [<spec>...]` | Bind specs (or active `BUILDING` specs with no args) to latest code commit and auto-commit `.syspec.json` |
+| `git syspec propose <spec> [file]` | Create an isolated spec proposal branch + `.patch` (supports piped stdin, `--new`, `--create-pr` auto-pushes) |
+| `git syspec sync [<ref>]` / `prune` | Advance `resolvedCommit` (auto-prunes merged proposals & commits `.syspec.json`; `--no-prune`/`--no-commit` opt-out) |
 | `git syspec doctor` | Diagnose Git version, PATH, `.syspec.json`, locks, agent markers, and remote access |
-| `git syspec mcp` | Start the built-in stdio JSON-RPC 2.0 MCP server (`--repo`, `--read-only`) |
+| `git syspec mcp [<repo-dir>]` | Start the built-in stdio JSON-RPC 2.0 MCP server (optional `--read-only`) |
 
 Run `git syspec <command> --help` (or `--help --json`) for full flag documentation.
 

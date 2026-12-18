@@ -9,7 +9,7 @@ Concrete guide to every anomaly and heuristic signal `git-syspec` can report, wh
 - **What `git-syspec` reports:** `SPEC_MOVED` with `fromPath` and `toPath` (blocking under `--fail-on-drift`).
 - **How to resolve:** Re-mark the new path against the existing implementation commit (or current `HEAD`):
   ```bash
-  git syspec mark --spec specs/security/auth.md --commit <commitSha> --stage
+  git syspec mark specs/security/auth.md --commit <commitSha>
   ```
 
 ### 2. A specification was deleted (`SPEC_REMOVED`)
@@ -27,7 +27,7 @@ Concrete guide to every anomaly and heuristic signal `git-syspec` can report, wh
 - **What `git-syspec` reports:** `COMMIT_ORPHANED` (blocking) when unreachable from `HEAD`; `UNMERGED_COMMIT` (informational) when reachable from `HEAD` but not yet merged into `baseBranch`.
 - **How to resolve:** Never `--amend` a marked commit. If history was intentionally squashed/rebased, re-mark against the new commit SHA:
   ```bash
-  git syspec mark --spec <specPath> --commit HEAD --files-mode merge --stage
+  git syspec mark <specPath>
   ```
 
 ### 5. Upstream `specs-repo` history was force-pushed (`REF_DIVERGED`)
@@ -35,7 +35,7 @@ Concrete guide to every anomaly and heuristic signal `git-syspec` can report, wh
 - **What `git-syspec` reports:** `REF_DIVERGED` on `drift --fetch` and blocks `sync` by default so silent history rewrites never slip through.
 - **How to resolve:** Inspect the upstream history first; if the rewrite is expected, explicitly accept it:
   ```bash
-  git syspec sync --allow-diverged --prune
+  git syspec sync --allow-diverged
   ```
 
 ### 6. Indexing filters changed (`FILTER_CHANGED`)
@@ -46,7 +46,7 @@ Concrete guide to every anomaly and heuristic signal `git-syspec` can report, wh
 ### 7. New spec vs spec in progress (`UNKNOWN`, `BUILDING`, `SPEC_ALREADY_BUILDING`)
 - **What happens:** A newly discovered spec has no mapping (`UNKNOWN`), or a teammate claimed it via `git syspec start` (`BUILDING`).
 - **What `git-syspec` reports:** `UNKNOWN` and `BUILDING` are non-blocking by default. If a spec changes while `BUILDING`, `drift` adds the `SPEC_DRIFT` signal to alert the assignee. Attempting to `start` a spec already owned by someone else returns `SPEC_ALREADY_BUILDING`.
-- **How to resolve:** Coordinate with the assignee, pass `--force` only to intentionally reassign, or release with `git syspec start --spec <path> --cancel --stage`.
+- **How to resolve:** Coordinate with the assignee, pass `--force` only to intentionally reassign, or release with `git syspec start <spec> --cancel`.
 
 ### 8. Monorepo false-positive `CODE_SHIFTED`
 - **What happens:** Edits to shared manifests (`go.mod`, `package.json`, `README.md`) or unrelated services trigger `CODE_SHIFTED`.

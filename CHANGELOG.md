@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Zero-Flag Onboarding (`init` & `view`):**
+  - Bare `git syspec init` now initializes an isolated embedded `.specs/` repository out of the box (matching the landing page CTA).
+  - Positional `git syspec init <remote-url | embedded-dir>` infers `remote` vs `embedded` mode automatically and auto-detects the remote default branch (`main`, `master`, custom) when `--ref` is omitted.
+  - Positional `git syspec view <remote-url> [dir...]` launches the standalone offline Spec Viewer without `--remote` or `--dir`.
+- **Zero-Flag Daily Inspection & Workflows (`diff`, `drift`, `show`, `mark`, `sync`, `propose`, `mcp`):**
+  - Bare `git syspec diff` (and MCP `syspec_diff` without `spec`) diffs all specifications currently in `SPEC_DRIFT` in one pass.
+  - Bare `git syspec mark` (and MCP `syspec_mark` without `spec`) automatically marks active `BUILDING` specifications on the current branch.
+  - Positional filters & arguments: `git syspec drift <spec>...`, `git syspec show <spec> [file]` and direct `git syspec show <dirSpec>/<relFile>`, `git syspec sync <ref>`, `git syspec propose <spec> [file]` (auto-detecting `.patch`/`.diff` and `-` for stdin), and `git syspec mcp [repo-dir]`.
+  - Implicit piped `stdin` detection in `git syspec propose <spec>` without requiring `--stdin` (safe on interactive TTYs and empty EOF).
+  - Automatic `repo:` YAML frontmatter injection on `git syspec propose --new` under `repoScope: "this-repo"` (with `--all-repos` opt-out).
+- **Progressive-Disclosure `--help`:** Subcommand help now organizes output into `Usage`, `Examples`, `Options`, `Advanced / Compatibility Options`, and `Global Options` while keeping `--help --json` schema backward-compatible.
+
+### Changed
+- **Auto-Commit `.syspec.json` by Default (`start`, `mark`, `sync` & MCP parity):** Updating `.syspec.json` now creates an isolated `chore(syspec): ...` commit automatically (respecting Git hooks, skipped on unborn `HEAD`); pass `--no-commit` or `--stage` to opt out (`--commit-config` remains a backward-compatible alias). Default `HEAD` resolution in `mark` automatically skips trailing `.syspec.json`-only config commits so sequential marks bind the real code commit.
+- **Auto-Prune Merged Proposals on `sync`:** `git syspec sync` (and MCP `syspec_sync`) now prunes already-merged local proposal artifacts by default; pass `--no-prune` to opt out (`--prune` remains a backward-compatible alias).
+- **Default `repoScope: "this-repo"` on Fresh Remote `init`:** Fresh remote initializations default to `repoScope: "this-repo"` (identical to `"all"` in `1:1` repos and zero-flag in `1:N` hubs; pass `--all-repos` to opt out). Existing `.syspec.json` files without `repoScope` remain unchanged.
+
+### Fixed
+- Fixed `git syspec propose --create-pr` (and MCP `syspec_propose` with `createPr: true`) to automatically push the proposal branch as documented, removing the need to pass `--push --create-pr`.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

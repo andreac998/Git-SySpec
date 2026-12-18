@@ -49,13 +49,13 @@ git add main.go
 git commit -m "chore: initial commit"
 ```
 
-## Step 2 — Initialize `git-syspec` in Embedded Mode
+## Step 2 — Initialize `git-syspec` (Zero Flags)
 
 ```bash
-git syspec init --mode embedded --embedded-dir .specs --dir specs
+git syspec init
 ```
 
-This creates `.syspec.json`, initializes an isolated Git repository in `.specs/`, adds `.specs/` to `.gitignore`, and injects the managed `git-syspec` block into `AGENTS.md`.
+This creates `.syspec.json`, initializes an isolated embedded Git repository in `.specs/`, adds `.specs/` to `.gitignore`, and injects the managed `git-syspec` block into `AGENTS.md`. *(Pass `--dir specs` if you only want to track files under `.specs/specs/`.)*
 
 ## Step 3 — Add Your First Specification
 
@@ -97,10 +97,10 @@ Or machine-readable JSON:
 git syspec drift --json
 ```
 
-Optional: browse specs in the built-in local viewer or claim the specification while working in a team so others see `BUILDING`:
+Optional: browse specs in the built-in local viewer or claim the specification while working in a team so others see `BUILDING` (auto-commits `.syspec.json` cleanly):
 ```bash
 git syspec view
-git syspec start greeting --note "Implementing greeting" --commit-config
+git syspec start greeting --note "Implementing greeting"
 ```
 
 ## Step 5 — Implement Code, Commit Code First, Then `mark`
@@ -119,13 +119,13 @@ git add main.go
 git commit -m "feat: implement greeting spec"
 ```
 
-Now bind the specification to that commit (defaults to `--commit HEAD`, `--files-mode merge`, and auto-records the current branch) and commit `.syspec.json` separately:
+Now bind your active `BUILDING` specification to that commit (zero arguments needed after `start`, or pass `git syspec mark greeting`; defaults to latest code commit, `--files-mode merge`, auto-records the current branch, and commits `.syspec.json` in an isolated commit):
 
 ```bash
-git syspec mark greeting --commit-config
+git syspec mark
 ```
 
-*(Equivalently, run `git syspec mark --spec specs/greeting.md --commit HEAD --stage` followed by `git commit -m "chore(syspec): mark greeting spec aligned"`. Never combine code changes and `.syspec.json` into the same commit, and never `git commit --amend` a commit already marked in `.syspec.json`.)*
+*(Pass `--stage` or `--no-commit` if you prefer to commit `.syspec.json` manually. Never combine code changes and `.syspec.json` into the same commit, and never `git commit --amend` a commit already marked in `.syspec.json`.)*
 
 ## Step 6 — Verify Zero Drift (`ALIGNED`)
 
@@ -149,10 +149,10 @@ git -C .specs add specs/greeting.md
 git -C .specs commit -m "docs: update greeting message"
 ```
 
-Check drift and inspect the exact unified diff:
+Check drift and inspect the exact unified diff (bare `git syspec diff` automatically diffs all drifted specs):
 ```bash
 git syspec drift --fail-on-drift        # exits 2 (SPEC_DRIFT)
-git syspec diff greeting
+git syspec diff
 ```
 
 Update `main.go`, commit the code change, and mark aligned again:
@@ -160,16 +160,16 @@ Update `main.go`, commit the code change, and mark aligned again:
 printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("Hello, git-syspec!") }\n' > main.go
 git add main.go
 git commit -m "feat: update greeting message"
-git syspec mark greeting --commit-config
+git syspec mark greeting
 git syspec drift --fail-on-drift        # exits 0 (ALIGNED)
 ```
 
 ## Step 8 — Graduate to `remote` Mode (`1:N` Topology)
 
-When a second code repository needs to share the same canonical specifications, push `.specs/` to a dedicated Git remote and migrate without losing any mappings or history (pass `--this-repo` so unmapped specs targeting other repositories are skipped cleanly):
+When a second code repository needs to share the same canonical specifications, push `.specs/` to a dedicated Git remote and migrate without losing any mappings or history (remote mode auto-detects the default branch and defaults to `this-repo` scope so unmapped specs targeting other repositories are skipped cleanly):
 
 ```bash
-git syspec init --mode remote --remote https://github.com/<org>/<specs-repo>.git --ref main --dir specs --this-repo
+git syspec init https://github.com/<org>/<specs-repo>.git --dir specs
 ```
 
 All existing mappings, `history`, `watchedFiles`, and `sharedFiles` are preserved automatically.

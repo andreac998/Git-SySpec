@@ -224,8 +224,7 @@
     <text x="26" y="261" class="mono">
       <tspan class="prompt">$</tspan>
       <tspan class="cmd"> git syspec mark </tspan>
-      <tspan class="text">auth </tspan>
-      <tspan class="flag">--commit-config</tspan>
+      <tspan class="text">auth</tspan>
     </text>
   </g>
 
