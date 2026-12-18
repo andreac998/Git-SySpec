@@ -58,7 +58,7 @@ func NewServer(opts ServerOptions) *Server {
 		opts.Stderr = os.Stderr
 	}
 	if opts.Version == "" {
-		opts.Version = "0.8.0"
+		opts.Version = "0.9.0"
 	}
 	return &Server{opts: opts}
 }
