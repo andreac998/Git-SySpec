@@ -56,7 +56,7 @@ Never embed credentials in `.syspec.json` (`CREDENTIALS_IN_URL_FORBIDDEN`). Pass
       - name: Check specification drift
         shell: bash
         run: |
-          VER="0.9.0"
+          VER="0.10.0"
           curl -fsSL "https://github.com/andreac998/Git-SySpec/releases/download/v${VER}/git-syspec_${VER}_linux_amd64.tar.gz" -o git-syspec.tar.gz
           curl -fsSL "https://github.com/andreac998/Git-SySpec/releases/download/v${VER}/SHA256SUMS" -o SHA256SUMS
           grep "git-syspec_${VER}_linux_amd64.tar.gz" SHA256SUMS | sed "s/git-syspec_${VER}_linux_amd64.tar.gz/git-syspec.tar.gz/" | sha256sum -c -
@@ -77,7 +77,7 @@ syspec-drift:
   image: alpine:3.20
   variables:
     GIT_DEPTH: "0"
-    SYSPEC_VERSION: "0.9.0"
+    SYSPEC_VERSION: "0.10.0"
   before_script:
     - apk add --no-cache git curl tar coreutils
     - curl -fsSL "https://github.com/andreac998/Git-SySpec/releases/download/v${SYSPEC_VERSION}/git-syspec_${SYSPEC_VERSION}_linux_amd64.tar.gz" -o archive.tar.gz
@@ -119,7 +119,7 @@ Add to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/andreac998/Git-SySpec
-    rev: v0.9.0
+    rev: v0.10.0
     hooks:
       - id: git-syspec-drift
       # Or use `git-syspec-drift-strict` to also block on CODE_SHIFTED / REVERTED_COMMIT

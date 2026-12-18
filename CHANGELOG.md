@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
+### Added
+- **First-Class Multi-Agent Presets + Native `SKILL.md` Installation:** Added `--agent-preset` targets for **Google Antigravity** (`antigravity` / alias `agy` → `.agents/rules/git-syspec.md` + `.agents/skills/git-syspec/SKILL.md`), **Pi** (`pi` → `AGENTS.md` + `.pi/skills/git-syspec/SKILL.md`), **OMP / `oh-my-pi`** (`omp` → `.omp/rules/git-syspec.md` + `.omp/skills/git-syspec/SKILL.md`), **Visual Studio Code** (`vscode` → `.github/copilot-instructions.md` + `.github/skills/git-syspec/SKILL.md`), and upgraded `claude`, `copilot`, `cursor`, `windsurf`, and `aaif` presets to install their native `SKILL.md` files atomically with `<!-- syspec:start -->` / `<!-- syspec:end -->` markers (verified byte-for-byte against `skills/git-syspec/SKILL.md` via anti-drift unit test).
+- **Auto-Detect Agent Preset (`--agent-preset auto`):** Inspects existing repository directories (`.agents/`, `.agent/`, `.pi/`, `.omp/`, `.vscode/`, `.github/`, `.claude/`, `CLAUDE.md`, `.cursor/`, `.windsurf/`) read-only and configures only the matching tools without cluttering the repo.
+- **Non-Destructive MCP Config Scaffolding (`git syspec init --mcp`):** Creates or safely merges `"git-syspec"` into tool-specific project MCP configs (`.vscode/mcp.json` using `"servers"` + `"type": "stdio"`, `.omp/mcp.json`, `.mcp.json`, `.cursor/mcp.json`) while preserving existing servers and failing closed on malformed JSON.
+- **Silent `git syspec status` Alias & Guided `Next:` Tips:** `git syspec status` transparently aliases `git syspec drift`, and `git syspec init` displays concise contextual `Next:` onboarding steps in human TTY output.
+- **Dedicated Agent Guides & Updated 8-Language Landing Page:** Added `docs/agents/antigravity.md`, `docs/agents/pi.md`, `docs/agents/omp.md`, and `docs/agents/vscode.md`; refreshed `README.md`, `docs/agents/README.md`, `docs/mcp.md`, and `site/` (`index.html`, `styles.css`, all 8 languages in `i18n.js`) highlighting `npx skills add andreac998/Git-SySpec` and `--agent-preset auto --mcp`.
+
+### Changed
+- **100% Zero-Flag Demos & Cleaned Residual CLI Hints:** Removed `--fetch` and `--fail-on-drift` from `assets/demo.svg` and `site/app.js`, and updated remaining legacy flag hints in Markdown PR reports (`formats.go`), `doctor` remediation messages, and remote `propose` errors.
+
 ## [0.9.0] - 2026-12-18
 
 ### Added
