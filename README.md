@@ -36,7 +36,7 @@
 
 - **Zero-flag daily workflow & instant visibility:** Start locally with bare `git syspec init` or connect a `1:N` hub with `git syspec init <remote-url>` (auto-detecting default branch and `this-repo` scope). See at a glance which specs are `ALIGNED`, `BUILDING` (`git syspec start`), `UNKNOWN`, or `SPEC_DRIFT` — powered by an amortized Git `HistoryCache`.
 - **Zero-checkout `1:N` inspection & offline Spec Viewer:** Read (`git syspec show <spec>`), diff all drifted specs (`git syspec diff`), or browse specs in your browser (`git syspec view` or standalone `git syspec view <remote-url>`) directly from the shared bare cache without cloning or checking out the specs repo.
-- **Built for humans, CI, and AI agents:** Colored TTY output, strict `--json`, `--format markdown|github` PR gates (`exit code 2`), multi-agent presets (`AGENTS.md`, `CLAUDE.md`, Copilot, Cursor, Windsurf), portable [SKILL.md](skills/git-syspec/SKILL.md), and a zero-dependency native MCP server (`git syspec mcp`).
+- **Built for humans, CI, and every AI coding agent:** Colored TTY output, strict `--json`, `--format markdown|github` PR gates (`exit code 2`), multi-agent rules + native `SKILL.md` presets (`Antigravity`, `Pi`, `OMP`, `VS Code`, `Claude Code`, `Copilot`, `Cursor`, `Windsurf`, plus `--agent-preset auto` and non-destructive `--mcp` scaffolding), 1-command `npx skills add andreac998/Git-SySpec`, and a zero-dependency native MCP server (`git syspec mcp`).
 - **Deterministic & secure by construction:** Cross-OS canonical streaming SHA-256 (`CRLF`/`LF`, UTF-8 BOM, Unicode NFC), atomic `.syspec.json` writes with PID+UTC locks, `GIT_TERMINAL_PROMPT=0`, and zero credentials in URLs.
 
 ## 5-Minute Quickstart
@@ -70,6 +70,10 @@ git syspec view
 - **PyPI (`pip` / `uvx`):** `pip install git-syspec`
 - **Go:** `go install github.com/andreac998/Git-SySpec/cmd/git-syspec@latest`
 
+### Agent Skill (`skills.sh`)
+- **Universal Agent Skill (Antigravity, Pi, OMP, VS Code, Claude Code, Cursor, Codex):** `npx skills add andreac998/Git-SySpec`
+- **Or auto-detect & configure project rules + skills + MCP in one command:** `git syspec init --agent-preset auto --mcp`
+
 ### Prebuilt Static Binaries
 Download archives for `linux`/`darwin`/`windows` (`amd64`/`arm64`) from [GitHub Releases](https://github.com/andreac998/Git-SySpec/releases), verify against `SHA256SUMS`, and place `git-syspec` (`git-syspec.exe` on Windows) on your `PATH`:
 
@@ -85,8 +89,8 @@ git syspec doctor
 
 | Command | Purpose |
 | :--- | :--- |
-| `git syspec init [<url>\|<dir>]` | Initialize embedded `.specs/` (zero args) or remote `1:N` specs (auto-detects default branch & `this-repo` scope) |
-| `git syspec drift [<spec>...]` | List specs (`ALIGNED`, `BUILDING`, `UNKNOWN`, `SPEC_DRIFT`), optional positional filter, `--branch`, `--format markdown\|github` |
+| `git syspec init [<url>\|<dir>]` | Initialize embedded `.specs/` (zero args) or remote `1:N` specs; `--agent-preset auto` & `--mcp` for agent rules/skills/MCP |
+| `git syspec drift [<spec>...]` | List specs (`ALIGNED`, `BUILDING`, `UNKNOWN`, `SPEC_DRIFT`), alias `status`, positional filter, `--branch`, `--format markdown\|github` |
 | `git syspec start <spec>` | Claim a spec as `BUILDING` (auto-commits `.syspec.json`; `--no-commit`/`--stage` opt-out) or release with `--cancel` |
 | `git syspec show` / `diff` | Read canonical spec (`show <spec>` / `show <dir>/<file>`) or diff all drifted specs (`diff`) zero-checkout |
 | `git syspec view [<spec>\|<url>]` | Open the built-in local offline read-only Spec Viewer (`127.0.0.1`, supports standalone `view <remote-url> [dir]`) |

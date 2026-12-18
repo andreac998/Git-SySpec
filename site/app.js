@@ -156,7 +156,7 @@
   // 2. 12-Second Animated Terminal Demo (4 steps x 3s = 12s loop)
   var DEMO_STEPS = [
     {
-      cmd: 'git syspec drift --fetch',
+      cmd: 'git syspec drift',
       lines: [
         '<span class="t-dim">git-syspec drift  mode=remote  ref=main  commit=dd665e68f6</span>',
         '',
@@ -166,7 +166,7 @@
         'specs/03-mcp.md      <span class="t-cyan">? UNKNOWN</span>     -           -',
         'specs/00-core.md     <span class="t-green">✓ ALIGNED</span>     7f2b910d44  -',
         '',
-        '<span class="t-red">exit 2</span> <span class="t-dim">(spec changed upstream: specs/01-auth.md)</span>'
+        '<span class="t-red">1 spec drifted</span> <span class="t-dim">(specs/01-auth.md) · run \'git syspec diff\'</span>'
       ]
     },
     {
@@ -195,7 +195,7 @@
       ]
     },
     {
-      cmd: 'git syspec drift --fail-on-drift',
+      cmd: 'git syspec drift',
       lines: [
         '<span class="t-dim">git-syspec drift  mode=remote  ref=main  commit=dd665e68f6</span>',
         '<span class="t-dim">  code repo: clean</span>',
@@ -206,7 +206,7 @@
         'specs/03-mcp.md      <span class="t-cyan">? UNKNOWN</span>     -           -',
         'specs/00-core.md     <span class="t-green">✓ ALIGNED</span>     7f2b910d44  branch main',
         '',
-        '<span class="t-green">exit 0</span> <span class="t-dim">(all implemented specifications aligned)</span>'
+        '<span class="t-green">✓ 4/4 tracked</span> <span class="t-dim">· 0 blocking drift</span>'
       ]
     }
   ];
@@ -301,7 +301,7 @@
       json: '{\n  "specPath": "specs/01-auth.md",\n  "status": "ALIGNED",\n  "expectedSha256": "92f41bc08e...",\n  "currentSha256": "92f41bc08e...",\n  "commitSha": "9c4f1e28a1..."\n}'
     },
     drift: {
-      cmd: 'git syspec drift --fetch --fail-on-drift && git syspec diff',
+      cmd: 'git syspec drift && git syspec diff',
       json: '{\n  "specPath": "specs/01-auth.md",\n  "status": "SPEC_DRIFT",\n  "expectedSha256": "221f228491...",\n  "currentSha256": "92f41bc08e...",\n  "commitSha": "a91c4e0b12..."\n}'
     }
   };

@@ -8,6 +8,13 @@
 git syspec mcp [<repo-dir>] [--read-only] [--timeout <sec>]
 ```
 
+Or scaffold the right MCP config JSON for your tool automatically (non-destructive merge preserving existing servers):
+
+```bash
+git syspec init --agent-preset auto --mcp
+# e.g. writes .vscode/mcp.json ("servers"), .omp/mcp.json, .mcp.json, or .cursor/mcp.json
+```
+
 - `<repo-dir>` (or legacy `--repo <dir>`): confines every tool and resource call to the given repository directory (any path outside is rejected with `PATH_OUT_OF_BOUNDS`).
 - `--read-only`: hides and rejects all mutation tools (`syspec_start`, `syspec_mark`, `syspec_propose`, `syspec_sync`) with `READ_ONLY_MODE`. Recommended for analysis-only agents or sensitive environments.
 - `--timeout <sec>`: overrides Git network timeouts.
@@ -77,7 +84,33 @@ Or in `.mcp.json`:
 }
 ```
 
+### Google Antigravity (`mcp_config.json`)
+```json
+{
+  "mcpServers": {
+    "git-syspec": {
+      "command": "git-syspec",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+### OMP / `oh-my-pi` (`.omp/mcp.json`)
+Generate automatically via `git syspec init --agent-preset omp --mcp`, or configure manually:
+```json
+{
+  "mcpServers": {
+    "git-syspec": {
+      "command": "git-syspec",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
 ### VS Code Copilot (`.vscode/mcp.json`)
+Generate automatically via `git syspec init --agent-preset vscode --mcp`, or configure manually:
 ```json
 {
   "servers": {

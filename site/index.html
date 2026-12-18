@@ -331,16 +331,17 @@
           <span class="section-kicker" data-i18n="agentsKicker">AI Agent Ready</span>
           <h2 data-i18n="agentsTitle">Works with any coding agent.</h2>
           <p data-i18n-html="agentsDesc">
-            One shared <code>AGENTS.md</code> (Linux Foundation / AAIF standard), ready-to-use configs for Claude Code, Copilot, Cursor, and Windsurf, a portable <code>SKILL.md</code>, and a built-in MCP server.
+            One shared <code>AGENTS.md</code> (AAIF standard), native rules &amp; <code>SKILL.md</code> presets for <strong>Google Antigravity</strong>, <strong>Pi</strong>, <strong>OMP</strong>, <strong>VS Code</strong>, <strong>Claude Code</strong>, <strong>Copilot</strong>, <strong>Cursor</strong>, and <strong>Windsurf</strong>, 1-command <code>npx skills add</code>, and a built-in MCP server.
           </p>
         </div>
 
         <div class="aaif-banner">
           <div class="aaif-left">
-            <span class="badge badge-blue" data-i18n="aaifBadge">AAIF / Linux Foundation Standard</span>
+            <span class="badge badge-blue" data-i18n="aaifBadge">AAIF &amp; Agent Skills Standard</span>
             <h3 data-i18n-html="aaifTitle">One <code>AGENTS.md</code>. Consistent rules across every tool.</h3>
-            <p data-i18n-html="aaifDesc">Generate config files for your whole team in one command &mdash; re-running it updates only the <code>git-syspec</code> section and never overwrites your own rules:</p>
-            <pre class="inline-code"><code>git syspec init --agent-preset aaif,claude,copilot,cursor,windsurf</code></pre>
+            <p data-i18n-html="aaifDesc">Auto-detect agent folders in your repo (rules + native <code>SKILL.md</code> + non-destructive MCP config) or install the universal skill in one command:</p>
+            <pre class="inline-code"><code>git syspec init --agent-preset auto --mcp
+npx skills add andreac998/Git-SySpec</code></pre>
           </div>
           <div class="aaif-right">
             <div class="mcp-snippet-head">
@@ -361,31 +362,45 @@
         <div class="agent-grid">
           <div class="agent-card">
             <div class="agent-top">
-              <strong>AGENTS.md (AAIF)</strong>
-              <span class="chip" data-i18n="agent0Chip">Default</span>
+              <strong>Google Antigravity</strong>
+              <span class="chip">.agents/ + SKILL.md</span>
             </div>
-            <p data-i18n-html="agent0Desc">Shared project instructions and workflow guardrails checked automatically by <code>drift</code> and <code>doctor</code>.</p>
+            <p data-i18n-html="agent4Desc">Preset <code>antigravity</code> (<code>agy</code>) generates an always-on rule in <code>.agents/rules/</code>, installs <code>.agents/skills/git-syspec/SKILL.md</code>, and pairs with native MCP.</p>
+          </div>
+          <div class="agent-card">
+            <div class="agent-top">
+              <strong>Pi &amp; OMP (<code>oh-my-pi</code>)</strong>
+              <span class="chip">.pi/ · .omp/ · MCP</span>
+            </div>
+            <p data-i18n-html="agent5Desc">Presets <code>pi</code> and <code>omp</code> install native skills (<code>/skill:git-syspec</code>), <code>.omp/rules/</code> sticky rules, and non-destructive <code>.omp/mcp.json</code> scaffolding.</p>
+          </div>
+          <div class="agent-card">
+            <div class="agent-top">
+              <strong>VS Code &amp; Copilot</strong>
+              <span class="chip">.github/skills + MCP</span>
+            </div>
+            <p data-i18n-html="agent2Desc">Preset <code>vscode</code> installs <code>.github/copilot-instructions.md</code>, <code>.github/skills/git-syspec/SKILL.md</code>, and <code>.vscode/mcp.json</code> (<code>"servers"</code> schema).</p>
           </div>
           <div class="agent-card">
             <div class="agent-top">
               <strong>Claude Code</strong>
-              <span class="chip">CLAUDE.md + MCP</span>
+              <span class="chip">CLAUDE.md + .claude/</span>
             </div>
-            <p data-i18n-html="agent1Desc">Generates <code>CLAUDE.md</code>, ships a portable <code>SKILL.md</code>, connects via native MCP, and warns before amending tracked commits.</p>
-          </div>
-          <div class="agent-card">
-            <div class="agent-top">
-              <strong>GitHub Copilot</strong>
-              <span class="chip">copilot-instructions</span>
-            </div>
-            <p data-i18n-html="agent2Desc">Generates <code>.github/copilot-instructions.md</code> and posts clean Markdown drift summaries inside Pull Requests.</p>
+            <p data-i18n-html="agent1Desc">Generates <code>CLAUDE.md</code>, installs <code>.claude/skills/git-syspec/SKILL.md</code>, scaffolds <code>.mcp.json</code>, and guards against amending tracked commits.</p>
           </div>
           <div class="agent-card">
             <div class="agent-top">
               <strong>Cursor &amp; Windsurf</strong>
-              <span class="chip">.mdc + Open VSX</span>
+              <span class="chip">.mdc + .agents/skills</span>
             </div>
-            <p data-i18n-html="agent3Desc">Updates <code>.cursor/rules/git-syspec.mdc</code> without touching your custom rule settings, and pairs with the IDE extension.</p>
+            <p data-i18n-html="agent3Desc">Updates <code>.cursor/rules/git-syspec.mdc</code> and <code>.windsurf/rules/</code> without touching custom rules, plus <code>.cursor/mcp.json</code> and shared skills.</p>
+          </div>
+          <div class="agent-card">
+            <div class="agent-top">
+              <strong>AGENTS.md (AAIF)</strong>
+              <span class="chip" data-i18n="agent0Chip">Default</span>
+            </div>
+            <p data-i18n-html="agent0Desc">Single source of truth checked automatically by <code>drift</code> and <code>doctor</code>, with universal <code>npx skills add andreac998/Git-SySpec</code> distribution.</p>
           </div>
         </div>
       </div>
