@@ -58,7 +58,7 @@ func NewServer(opts ServerOptions) *Server {
 		opts.Stderr = os.Stderr
 	}
 	if opts.Version == "" {
-		opts.Version = "0.10.0"
+		opts.Version = "1.0.0"
 	}
 	return &Server{opts: opts}
 }
@@ -332,22 +332,24 @@ func (s *Server) listTools() []toolDefinition {
 			},
 			toolDefinition{
 				Name:        "syspec_mark",
-				Description: "Bind a spec (or active BUILDING specs when spec is omitted) to a reachable code commit and auto-commit .syspec.json.",
+				Description: "Bind a spec (or active BUILDING specs when spec is omitted) to a reachable code commit, or remove obsolete mappings with remove/removeMissing, and auto-commit .syspec.json.",
 				Annotations: mutAnnot,
 				InputSchema: map[string]any{
 					"type": "object",
 					"properties": map[string]any{
-						"spec":         map[string]any{"type": "string", "description": "Optional spec path/short name (omit to mark active BUILDING specs on current branch)"},
-						"commit":       map[string]any{"type": "string", "description": "Code commit SHA or ref reachable from HEAD (defaults to latest code commit)"},
-						"branch":       map[string]any{"type": "string", "description": "Optional implementation branch name (defaults to current Git branch)"},
-						"files":        map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-						"filesMode":    map[string]any{"type": "string", "enum": []string{"merge", "replace"}},
-						"watch":        map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-						"sharedFiles":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-						"stage":        map[string]any{"type": "boolean", "description": "Stage .syspec.json without committing"},
-						"noCommit":     map[string]any{"type": "boolean", "description": "Save .syspec.json without creating a commit"},
-						"commitConfig": map[string]any{"type": "boolean", "description": "Legacy alias (auto-commit is enabled by default)"},
-						"repo":         map[string]any{"type": "string"},
+						"spec":          map[string]any{"type": "string", "description": "Optional spec path/short name (omit to mark active BUILDING specs on current branch)"},
+						"remove":        map[string]any{"type": "boolean", "description": "Remove the specified spec mapping from .syspec.json"},
+						"removeMissing": map[string]any{"type": "boolean", "description": "Remove all mappings whose specs no longer exist (SPEC_REMOVED)"},
+						"commit":        map[string]any{"type": "string", "description": "Code commit SHA or ref reachable from HEAD (defaults to latest code commit)"},
+						"branch":        map[string]any{"type": "string", "description": "Optional implementation branch name (defaults to current Git branch)"},
+						"files":         map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"filesMode":     map[string]any{"type": "string", "enum": []string{"merge", "replace"}},
+						"watch":         map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"sharedFiles":   map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"stage":         map[string]any{"type": "boolean", "description": "Stage .syspec.json without committing"},
+						"noCommit":      map[string]any{"type": "boolean", "description": "Save .syspec.json without creating a commit"},
+						"commitConfig":  map[string]any{"type": "boolean", "description": "Legacy alias (auto-commit is enabled by default)"},
+						"repo":          map[string]any{"type": "string"},
 					},
 				},
 			},
@@ -623,23 +625,56 @@ func (s *Server) callTool(ctx context.Context, rawParams json.RawMessage) (any, 
 
 	case "syspec_mark":
 		var args struct {
-			Spec         string   `json:"spec"`
-			Commit       string   `json:"commit"`
-			Branch       string   `json:"branch"`
-			Files        []string `json:"files"`
-			FilesMode    string   `json:"filesMode"`
-			Watch        []string `json:"watch"`
-			SharedFiles  []string `json:"sharedFiles"`
-			Stage        bool     `json:"stage"`
-			NoCommit     bool     `json:"noCommit"`
-			CommitConfig bool     `json:"commitConfig"`
-			Repo         string   `json:"repo"`
+			Spec          string   `json:"spec"`
+			Remove        bool     `json:"remove"`
+			RemoveMissing bool     `json:"removeMissing"`
+			Commit        string   `json:"commit"`
+			Branch        string   `json:"branch"`
+			Files         []string `json:"files"`
+			FilesMode     string   `json:"filesMode"`
+			Watch         []string `json:"watch"`
+			SharedFiles   []string `json:"sharedFiles"`
+			Stage         bool     `json:"stage"`
+			NoCommit      bool     `json:"noCommit"`
+			CommitConfig  bool     `json:"commitConfig"`
+			Repo          string   `json:"repo"`
 		}
 		if err := json.Unmarshal(p.Arguments, &args); err != nil {
 			return toolErrorResult(errs.Wrap(errs.ErrInvalidArgument, "invalid arguments", err)), nil
 		}
 		if args.CommitConfig && (args.NoCommit || args.Stage) {
 			return toolErrorResult(errs.New(errs.ErrInvalidArgument, "commitConfig cannot be combined with noCommit or stage")), nil
+		}
+		if args.Remove || args.RemoveMissing {
+			if args.Commit != "" || args.Branch != "" || len(args.Files) > 0 || strings.TrimSpace(args.FilesMode) != "" || len(args.Watch) > 0 || len(args.SharedFiles) > 0 {
+				return toolErrorResult(errs.New(errs.ErrInvalidArgument, "remove/removeMissing cannot be combined with commit, branch, files, filesMode, watch, or sharedFiles")), nil
+			}
+			if !args.RemoveMissing && strings.TrimSpace(args.Spec) == "" {
+				return toolErrorResult(errs.New(errs.ErrInvalidArgument, "remove requires spec (or set removeMissing=true)")), nil
+			}
+			repoDir, err := s.resolveTargetRepo(args.Repo)
+			if err != nil {
+				return toolErrorResult(err), nil
+			}
+			codeCtx, err := s.opts.Runner.ResolveRepoContext(ctx, repoDir)
+			if err != nil {
+				return toolErrorResult(err), nil
+			}
+			commitCfg := !args.NoCommit && !args.Stage && (!codeCtx.UnbornHead || args.CommitConfig)
+			var specList []string
+			if strings.TrimSpace(args.Spec) != "" {
+				specList = []string{strings.TrimSpace(args.Spec)}
+			}
+			res, uErr := drift.UnmarkSpecs(ctx, s.opts.Runner, codeCtx, drift.UnmarkOptions{
+				Specs:         specList,
+				RemoveMissing: args.RemoveMissing,
+				Stage:         args.Stage,
+				CommitConfig:  commitCfg,
+			})
+			if uErr != nil {
+				return toolErrorResult(uErr), nil
+			}
+			return toolJSONResult(res), nil
 		}
 		if strings.TrimSpace(args.FilesMode) == "" {
 			args.FilesMode = "merge" // Safe agentic default per Spec 16 §3.1

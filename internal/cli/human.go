@@ -136,6 +136,10 @@ func renderHuman(stdout, stderr io.Writer, env Envelope) int {
 			return env.ExitCode
 		}
 	case "mark":
+		if res, ok := env.Data.(*drift.UnmarkResult); ok && res != nil {
+			renderHumanUnmarkResult(stdout, st, res)
+			return env.ExitCode
+		}
 		if res, ok := env.Data.(*drift.BatchMarkResult); ok && res != nil {
 			renderHumanBatchMarkResult(stdout, st, res)
 			return env.ExitCode
@@ -327,6 +331,30 @@ func renderHumanBatchMarkResult(w io.Writer, st styler, res *drift.BatchMarkResu
 	}
 	for _, r := range res.Results {
 		fmt.Fprintf(w, "  - %s (sha256=%s)\n", r.SpecPath, shortSHA(r.SpecSHA256))
+	}
+	if res.Committed {
+		fmt.Fprintf(w, "  committed:   %s\n", shortSHA(res.ConfigCommitSHA))
+	} else {
+		fmt.Fprintf(w, "  staged:      %v  (configDirty=%v)\n", res.Staged, res.ConfigDirty)
+	}
+}
+
+func renderHumanUnmarkResult(w io.Writer, st styler, res *drift.UnmarkResult) {
+	if res.Count == 0 {
+		fmt.Fprintf(w, "%s\n", st.wrap(ansiGreen, "✓ no missing mappings to remove"))
+		return
+	}
+	noun := "mappings"
+	if res.Count == 1 {
+		noun = "mapping"
+	}
+	fmt.Fprintf(w, "%s %d %s\n",
+		st.wrap(ansiGreen, "✓ removed"),
+		res.Count,
+		noun,
+	)
+	for _, p := range res.Removed {
+		fmt.Fprintf(w, "  - %s\n", p)
 	}
 	if res.Committed {
 		fmt.Fprintf(w, "  committed:   %s\n", shortSHA(res.ConfigCommitSHA))

@@ -136,10 +136,12 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"git syspec mark",
 			"git syspec mark greeting",
 			"git syspec mark auth billing",
-			"git syspec mark greeting --no-commit",
+			"git syspec mark --remove-missing",
 		},
 		Flags: []FlagHelp{
 			{Name: "--commit", Type: "string", Description: "Code commit SHA or ref reachable from HEAD (default: latest code commit)"},
+			{Name: "--remove", Type: "bool", Description: "Remove the specified mapping(s) from .syspec.json"},
+			{Name: "--remove-missing", Type: "bool", Description: "Remove all mappings whose specs no longer exist (SPEC_REMOVED)"},
 			{Name: "--no-commit", Type: "bool", Description: "Save .syspec.json without creating a commit"},
 			{Name: "--stage", Type: "bool", Description: "Stage .syspec.json without committing"},
 			{Name: "--watch", Type: "string[]", Description: "Per-spec glob patterns monitored for CODE_SHIFTED"},
@@ -350,6 +352,9 @@ var commandHelpCatalog = map[string]CommandHelp{
 }
 
 func (a *App) runCommandHelp(cmd string, jsonMode bool) int {
+	if cmd == "status" {
+		cmd = "drift"
+	}
 	ch, ok := commandHelpCatalog[cmd]
 	if !ok {
 		return WriteResponse(a.Stdout, a.Stderr, jsonMode, Envelope{

@@ -89,27 +89,29 @@ type ViewerItem struct {
 
 // OverviewPayload is returned by GET /api/overview.
 type OverviewPayload struct {
-	Standalone       bool                 `json:"standalone"`
-	Mode             string               `json:"mode"`
-	CodeRepoName     string               `json:"codeRepoName,omitempty"`
-	CodeRepoURL      string               `json:"codeRepoUrl,omitempty"`
-	CodeRepoPath     string               `json:"codeRepoPath,omitempty"`
-	SpecsRepoLabel   string               `json:"specsRepoLabel,omitempty"`
-	RemoteURL        string               `json:"remoteUrl,omitempty"`
-	EmbeddedDir      string               `json:"embeddedDir,omitempty"`
-	PinnedRef        string               `json:"pinnedRef,omitempty"`
-	ResolvedCommit   string               `json:"resolvedCommit,omitempty"`
-	BaseBranch       string               `json:"baseBranch,omitempty"`
-	CurrentBranch    string               `json:"currentBranch,omitempty"`
-	InitialSpec      string               `json:"initialSpec,omitempty"`
-	HeuristicsReady  bool                 `json:"heuristicsReady"`
-	UpdateAvailable  bool                 `json:"updateAvailable"`
-	UpstreamLatest   string               `json:"upstreamLatest,omitempty"`
-	RefDiverged      bool                 `json:"refDiverged"`
-	HasBlockingDrift bool                 `json:"hasBlockingDrift"`
-	Collections      []Collection         `json:"collections"`
-	OpenProposals    []drift.OpenProposal `json:"openProposals"`
-	Warnings         []errs.Warning       `json:"warnings,omitempty"`
+	Standalone        bool                 `json:"standalone"`
+	Mode              string               `json:"mode"`
+	RepoScope         string               `json:"repoScope,omitempty"`
+	SkippedOtherRepos int                  `json:"skippedOtherRepos,omitempty"`
+	CodeRepoName      string               `json:"codeRepoName,omitempty"`
+	CodeRepoURL       string               `json:"codeRepoUrl,omitempty"`
+	CodeRepoPath      string               `json:"codeRepoPath,omitempty"`
+	SpecsRepoLabel    string               `json:"specsRepoLabel,omitempty"`
+	RemoteURL         string               `json:"remoteUrl,omitempty"`
+	EmbeddedDir       string               `json:"embeddedDir,omitempty"`
+	PinnedRef         string               `json:"pinnedRef,omitempty"`
+	ResolvedCommit    string               `json:"resolvedCommit,omitempty"`
+	BaseBranch        string               `json:"baseBranch,omitempty"`
+	CurrentBranch     string               `json:"currentBranch,omitempty"`
+	InitialSpec       string               `json:"initialSpec,omitempty"`
+	HeuristicsReady   bool                 `json:"heuristicsReady"`
+	UpdateAvailable   bool                 `json:"updateAvailable"`
+	UpstreamLatest    string               `json:"upstreamLatest,omitempty"`
+	RefDiverged       bool                 `json:"refDiverged"`
+	HasBlockingDrift  bool                 `json:"hasBlockingDrift"`
+	Collections       []Collection         `json:"collections"`
+	OpenProposals     []drift.OpenProposal `json:"openProposals"`
+	Warnings          []errs.Warning       `json:"warnings,omitempty"`
 }
 
 // Server serves the offline, read-only Spec Viewer on 127.0.0.1.
@@ -527,8 +529,19 @@ func (s *Server) loadFastOverview(ctx context.Context, fetch bool) (*OverviewPay
 			History:        m.History,
 		})
 	}
+	effectiveRepoScope := strings.ToLower(strings.TrimSpace(cfg.RepoScope))
+	if effectiveRepoScope == "" {
+		effectiveRepoScope = config.RepoScopeAll
+	}
+	codeRepoURL, _ := specs.CanonicalRepoURL(s.runner.OriginURL(ctx, codeCtx.TopLevel))
+	skippedOtherRepos := 0
+
 	for _, sp := range idxRes.Specs {
 		if _, mapped := mappedByPath[sp.SpecPath]; mapped {
+			continue
+		}
+		if effectiveRepoScope == config.RepoScopeThisRepo && codeRepoURL != "" && len(sp.TargetRepos) > 0 && !containsRepoURL(sp.TargetRepos, codeRepoURL) {
+			skippedOtherRepos++
 			continue
 		}
 		items = append(items, ViewerItem{
@@ -542,27 +555,27 @@ func (s *Server) loadFastOverview(ctx context.Context, fetch bool) (*OverviewPay
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].SpecPath < items[j].SpecPath })
 
-	codeRepoURL, _ := specs.CanonicalRepoURL(s.runner.OriginURL(ctx, codeCtx.TopLevel))
-
 	return &OverviewPayload{
-		Standalone:       false,
-		Mode:             cfg.Specs.Mode,
-		CodeRepoName:     filepath.Base(codeCtx.TopLevel),
-		CodeRepoURL:      codeRepoURL,
-		CodeRepoPath:     codeCtx.TopLevel,
-		SpecsRepoLabel:   formatSpecsRepoLabel(cfg),
-		RemoteURL:        cfg.Specs.URL,
-		EmbeddedDir:      cfg.Specs.EmbeddedDir,
-		PinnedRef:        cfg.Specs.PinnedRef,
-		ResolvedCommit:   idxRes.ResolvedCommit,
-		BaseBranch:       cfg.BaseBranch,
-		CurrentBranch:    codeCtx.HeadBranch,
-		InitialSpec:      s.initialSpecPath,
-		HeuristicsReady:  false,
-		UpdateAvailable:  idxRes.UpdateAvailable,
-		UpstreamLatest:   idxRes.UpstreamLatest,
-		RefDiverged:      idxRes.RefDiverged,
-		HasBlockingDrift: hasBlocking,
+		Standalone:        false,
+		Mode:              cfg.Specs.Mode,
+		RepoScope:         effectiveRepoScope,
+		SkippedOtherRepos: skippedOtherRepos,
+		CodeRepoName:      filepath.Base(codeCtx.TopLevel),
+		CodeRepoURL:       codeRepoURL,
+		CodeRepoPath:      codeCtx.TopLevel,
+		SpecsRepoLabel:    formatSpecsRepoLabel(cfg),
+		RemoteURL:         cfg.Specs.URL,
+		EmbeddedDir:       cfg.Specs.EmbeddedDir,
+		PinnedRef:         cfg.Specs.PinnedRef,
+		ResolvedCommit:    idxRes.ResolvedCommit,
+		BaseBranch:        cfg.BaseBranch,
+		CurrentBranch:     codeCtx.HeadBranch,
+		InitialSpec:       s.initialSpecPath,
+		HeuristicsReady:   false,
+		UpdateAvailable:   idxRes.UpdateAvailable,
+		UpstreamLatest:    idxRes.UpstreamLatest,
+		RefDiverged:       idxRes.RefDiverged,
+		HasBlockingDrift:  hasBlocking,
 		Collections: []Collection{
 			{ID: "specs", Label: "Specifications", Items: items},
 		},
@@ -675,24 +688,26 @@ func (s *Server) loadOverview(ctx context.Context, fetch bool) (*OverviewPayload
 	codeRepoURL, _ := specs.CanonicalRepoURL(s.runner.OriginURL(ctx, codeCtx.TopLevel))
 
 	return &OverviewPayload{
-		Standalone:       false,
-		Mode:             rep.Mode,
-		CodeRepoName:     filepath.Base(codeCtx.TopLevel),
-		CodeRepoURL:      codeRepoURL,
-		CodeRepoPath:     codeCtx.TopLevel,
-		SpecsRepoLabel:   formatSpecsRepoLabel(cfg),
-		RemoteURL:        cfg.Specs.URL,
-		EmbeddedDir:      cfg.Specs.EmbeddedDir,
-		PinnedRef:        rep.PinnedRef,
-		ResolvedCommit:   rep.ResolvedCommit,
-		BaseBranch:       cfg.BaseBranch,
-		CurrentBranch:    codeCtx.HeadBranch,
-		InitialSpec:      s.initialSpecPath,
-		HeuristicsReady:  true,
-		UpdateAvailable:  rep.UpdateAvailable,
-		UpstreamLatest:   rep.UpstreamLatest,
-		RefDiverged:      rep.RefDiverged,
-		HasBlockingDrift: rep.HasBlockingDrift,
+		Standalone:        false,
+		Mode:              rep.Mode,
+		RepoScope:         rep.RepoScope,
+		SkippedOtherRepos: rep.SkippedOtherRepos,
+		CodeRepoName:      filepath.Base(codeCtx.TopLevel),
+		CodeRepoURL:       codeRepoURL,
+		CodeRepoPath:      codeCtx.TopLevel,
+		SpecsRepoLabel:    formatSpecsRepoLabel(cfg),
+		RemoteURL:         cfg.Specs.URL,
+		EmbeddedDir:       cfg.Specs.EmbeddedDir,
+		PinnedRef:         rep.PinnedRef,
+		ResolvedCommit:    rep.ResolvedCommit,
+		BaseBranch:        cfg.BaseBranch,
+		CurrentBranch:     codeCtx.HeadBranch,
+		InitialSpec:       s.initialSpecPath,
+		HeuristicsReady:   true,
+		UpdateAvailable:   rep.UpdateAvailable,
+		UpstreamLatest:    rep.UpstreamLatest,
+		RefDiverged:       rep.RefDiverged,
+		HasBlockingDrift:  rep.HasBlockingDrift,
 		Collections: []Collection{
 			{ID: "specs", Label: "Specifications", Items: items},
 		},
@@ -774,4 +789,13 @@ func writeJSONError(w http.ResponseWriter, status int, err error) {
 		"ok":    false,
 		"error": ae,
 	})
+}
+
+func containsRepoURL(repos []string, target string) bool {
+	for _, r := range repos {
+		if strings.EqualFold(r, target) {
+			return true
+		}
+	}
+	return false
 }

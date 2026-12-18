@@ -50,7 +50,7 @@ Use this skill whenever a repository contains a ` + "`.syspec.json`" + ` file or
 ## 3. Human-in-the-Loop Confirmation Gates
 
 Always stop and ask the developer for explicit confirmation before:
-1. Acting on structural anomalies: ` + "`SPEC_REMOVED`" + `, ` + "`COMMIT_ORPHANED`" + `, ` + "`REF_DIVERGED`" + `, ` + "`FILTER_CHANGED`" + `, ` + "`CASE_MISMATCH`" + `.
+1. Acting on structural anomalies: ` + "`SPEC_REMOVED`" + ` (once confirmed intentional, remove obsolete mappings cleanly via ` + "`git syspec mark --remove <spec>`" + ` or ` + "`git syspec mark --remove-missing`" + ` rather than hand-editing ` + "`.syspec.json`" + `), ` + "`COMMIT_ORPHANED`" + `, ` + "`REF_DIVERGED`" + `, ` + "`FILTER_CHANGED`" + `, ` + "`CASE_MISMATCH`" + `.
 2. Running ` + "`git syspec propose <spec> [file]`" + ` — especially with ` + "`--new`" + `, ` + "`--push`" + `, or ` + "`--create-pr`" + ` (` + "`--create-pr`" + ` automatically pushes the proposal branch). Piped stdin is detected automatically; on ` + "`--new`" + ` under ` + "`this-repo`" + ` scope, canonical ` + "`repo:`" + ` YAML frontmatter is injected automatically (pass ` + "`--all-repos`" + ` for shared specs or ` + "`--repo <url>`" + ` for explicit targets).
 3. Running ` + "`git syspec sync --allow-diverged`" + ` or switching refs (` + "`git syspec sync <ref>`" + `).
 

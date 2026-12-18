@@ -12,6 +12,8 @@ import (
 const (
 	// CurrentSchemaVersion is the highest .syspec.json schema supported by this binary.
 	CurrentSchemaVersion = 1
+	// DefaultSchemaURL is the canonical JSON Schema URL written to freshly initialized .syspec.json files.
+	DefaultSchemaURL = "https://raw.githubusercontent.com/andreac998/Git-SySpec/main/schemas/syspec.v1.schema.json"
 	// DefaultHistoryLimit bounds compact history per mapping.
 	DefaultHistoryLimit = 20
 	// ConfigFileName is the repository-local sync state file.

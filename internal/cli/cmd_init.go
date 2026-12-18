@@ -216,6 +216,7 @@ func (a *App) runInit(ctx context.Context, args []string, jsonMode bool) int {
 		}
 	} else {
 		cfg = config.Config{
+			Schema:        config.DefaultSchemaURL,
 			SchemaVersion: config.CurrentSchemaVersion,
 			HistoryLimit:  config.DefaultHistoryLimit,
 			Specs: config.SpecsConfig{

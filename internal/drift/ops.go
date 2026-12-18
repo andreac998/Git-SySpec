@@ -77,6 +77,161 @@ type BatchMarkResult struct {
 	Warnings        []errs.Warning `json:"-"`
 }
 
+// UnmarkOptions configures removing specification mappings from `.syspec.json`.
+type UnmarkOptions struct {
+	Specs         []string
+	RemoveMissing bool
+	Stage         bool
+	CommitConfig  bool
+	ForceUnlock   bool
+}
+
+// UnmarkResult is the structured output of `git syspec mark --remove` / `--remove-missing`.
+type UnmarkResult struct {
+	Removed         []string       `json:"removed"`
+	Count           int            `json:"count"`
+	Staged          bool           `json:"staged"`
+	Committed       bool           `json:"committed,omitempty"`
+	ConfigCommitSHA string         `json:"configCommitSha,omitempty"`
+	ConfigDirty     bool           `json:"configDirty"`
+	Warnings        []errs.Warning `json:"-"`
+}
+
+// UnmarkSpecs removes explicit specification mappings and/or all mappings whose specs no longer exist
+// in the specs tree (`SPEC_REMOVED`) in one atomic `.syspec.json` update.
+func UnmarkSpecs(
+	ctx context.Context,
+	runner *gitx.Runner,
+	codeCtx *gitx.RepoContext,
+	opts UnmarkOptions,
+) (*UnmarkResult, error) {
+	if !opts.RemoveMissing && len(opts.Specs) == 0 {
+		return nil, errs.New(errs.ErrInvalidArgument, "specify at least one spec to remove or pass --remove-missing")
+	}
+	for _, s := range opts.Specs {
+		if err := security.ValidateSpecArg(s); err != nil {
+			return nil, err
+		}
+	}
+
+	var warnings []errs.Warning
+	fl, err := lock.Acquire(filepath.Join(codeCtx.GitDir, "syspec.lock"), "mark-remove", opts.ForceUnlock, lock.DefaultTTL)
+	if err != nil {
+		return nil, err
+	}
+	defer fl.Release()
+	if fl.Recovered {
+		warnings = append(warnings, errs.Warning{
+			Code:    errs.WarnStaleLockRecovered,
+			Message: "recovered stale repository lock",
+			Details: map[string]any{"lockPath": fl.Path},
+		})
+	}
+
+	cfg, err := config.Load(codeCtx.TopLevel)
+	if err != nil {
+		return nil, err
+	}
+
+	toRemoveSet := make(map[string]struct{})
+	if opts.RemoveMissing {
+		var idxRes *specs.IndexResult
+		if cfg.Specs.Mode == config.ModeRemote {
+			idxRes, err = specs.IndexRemote(ctx, runner, codeCtx.GitCommonDir, cfg, false, opts.ForceUnlock)
+		} else {
+			idxRes, err = specs.IndexEmbedded(ctx, runner, codeCtx, cfg)
+		}
+		if err != nil {
+			return nil, err
+		}
+		warnings = append(warnings, idxRes.Warnings...)
+		// Reuse the drift engine so only mappings reported exactly as SPEC_REMOVED are removed
+		// (never SPEC_MOVED, CASE_MISMATCH, or sparse-checkout hidden specs).
+		rep, aErr := Analyze(ctx, runner, codeCtx, cfg, idxRes)
+		if aErr != nil {
+			return nil, aErr
+		}
+		for _, item := range rep.Specs {
+			if item.Status == errs.StatusSpecRemoved {
+				toRemoveSet[item.SpecPath] = struct{}{}
+			}
+		}
+	}
+
+	if len(opts.Specs) > 0 {
+		mappingCands := make([]config.SpecCandidate, 0, len(cfg.Mappings))
+		for _, m := range cfg.Mappings {
+			mappingCands = append(mappingCands, config.SpecCandidate{
+				SpecPath:   m.SpecPath,
+				Kind:       m.Kind,
+				SpecSHA256: m.SpecSHA256,
+			})
+		}
+		for _, q := range opts.Specs {
+			c, rErr := config.ResolveSpec(mappingCands, q, "")
+			if rErr != nil {
+				return nil, rErr
+			}
+			toRemoveSet[c.SpecPath] = struct{}{}
+		}
+	}
+
+	removed := make([]string, 0, len(toRemoveSet))
+	for p := range toRemoveSet {
+		removed = append(removed, p)
+	}
+	sort.Strings(removed)
+
+	if len(removed) == 0 {
+		return &UnmarkResult{
+			Removed:     []string{},
+			Count:       0,
+			ConfigDirty: isConfigDirty(ctx, runner, codeCtx.TopLevel),
+			Warnings:    warnings,
+		}, nil
+	}
+
+	for _, p := range removed {
+		cfg.RemoveMappingByPath(p)
+	}
+
+	if err := config.Save(codeCtx.TopLevel, cfg); err != nil {
+		return nil, err
+	}
+
+	staged := false
+	committed := false
+	configCommitSHA := ""
+	if opts.CommitConfig {
+		msg := fmt.Sprintf("chore(syspec): unmark %d specs", len(removed))
+		if len(removed) == 1 {
+			msg = "chore(syspec): unmark " + removed[0]
+		}
+		sha, didCommit, cErr := runner.CommitFile(ctx, codeCtx.TopLevel, config.ConfigFileName, msg)
+		if cErr != nil {
+			return nil, cErr
+		}
+		committed = didCommit
+		configCommitSHA = sha
+		staged = didCommit
+	} else if opts.Stage {
+		if addRes, addErr := runner.RunWithPathspecs(ctx, gitx.RunOptions{Dir: codeCtx.TopLevel}, []string{"add"}, []string{config.ConfigFileName}); addErr != nil {
+			return nil, errs.Wrap(errs.ErrGitCommandFailed, "failed staging .syspec.json: "+addRes.StderrStr(), addErr)
+		}
+		staged = true
+	}
+
+	return &UnmarkResult{
+		Removed:         removed,
+		Count:           len(removed),
+		Staged:          staged,
+		Committed:       committed,
+		ConfigCommitSHA: configCommitSHA,
+		ConfigDirty:     isConfigDirty(ctx, runner, codeCtx.TopLevel),
+		Warnings:        warnings,
+	}, nil
+}
+
 // MarkSpec binds a canonical specification to a reachable code commit in `.syspec.json`.
 func MarkSpec(
 	ctx context.Context,

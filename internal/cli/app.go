@@ -48,7 +48,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 			return a.runCommandHelp(sub, jsonMode)
 		}
 		return a.runHelp(jsonMode)
-	case "version", "--version":
+	case "version", "--version", "-v", "-V":
 		if HasHelpFlag(rest) {
 			return a.runCommandHelp("version", jsonMode)
 		}

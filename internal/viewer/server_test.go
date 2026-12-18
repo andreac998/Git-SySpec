@@ -242,3 +242,81 @@ func TestViewerRepoAndStandaloneModes(t *testing.T) {
 		t.Fatalf("expected CREDENTIALS_IN_URL_FORBIDDEN, got %v", err)
 	}
 }
+
+func TestViewerFastAndFullOverviewRepoScopeParity(t *testing.T) {
+	ctx := context.Background()
+	r := gitx.NewRunner()
+	tmp := t.TempDir()
+
+	specsWork := filepath.Join(tmp, "hub-work")
+	specsBare := filepath.Join(tmp, "hub.git")
+	initTestRepo(t, r, specsWork)
+	writeTestFile(t, filepath.Join(specsWork, "specs", "this-app.md"), "---\nrepo: https://github.com/acme/this-app\n---\n# This App\n")
+	writeTestFile(t, filepath.Join(specsWork, "specs", "other-app.md"), "---\nrepo: https://github.com/acme/other-app\n---\n# Other App\n")
+	writeTestFile(t, filepath.Join(specsWork, "specs", "shared.md"), "# Shared Spec\n")
+	runGitHelper(t, r, specsWork, "add", ".")
+	runGitHelper(t, r, specsWork, "commit", "-m", "add multi-repo specs")
+	runGitHelper(t, r, tmp, "clone", "--bare", specsWork, specsBare)
+	runGitHelper(t, r, specsBare, "symbolic-ref", "HEAD", "refs/heads/main")
+	specsHead := runGitHelper(t, r, specsWork, "rev-parse", "HEAD")
+
+	codeDir := filepath.Join(tmp, "this-app")
+	initTestRepo(t, r, codeDir)
+	runGitHelper(t, r, codeDir, "remote", "add", "origin", "https://github.com/acme/this-app.git")
+	writeTestFile(t, filepath.Join(codeDir, "README.md"), "# this-app\n")
+	cfg := &config.Config{
+		SchemaVersion: config.CurrentSchemaVersion,
+		RepoScope:     config.RepoScopeThisRepo,
+		HistoryLimit:  config.DefaultHistoryLimit,
+		Specs: config.SpecsConfig{
+			Mode:           config.ModeRemote,
+			URL:            specsBare,
+			PinnedRef:      "main",
+			ResolvedCommit: specsHead,
+			SpecRoots:      []string{"specs/**/*"},
+			Filters:        canon.DefaultFilterRules(),
+		},
+		Mappings: []config.Mapping{},
+	}
+	if err := config.Save(codeDir, cfg); err != nil {
+		t.Fatal(err)
+	}
+	runGitHelper(t, r, codeDir, "add", ".")
+	runGitHelper(t, r, codeDir, "commit", "-m", "init repo")
+
+	srv, err := New(ctx, Options{WorkDir: codeDir, Runner: r})
+	if err != nil {
+		t.Fatalf("viewer.New failed: %v", err)
+	}
+	defer srv.Cleanup()
+
+	fast, err := srv.loadFastOverview(ctx, false)
+	if err != nil {
+		t.Fatalf("loadFastOverview failed: %v", err)
+	}
+	full, err := srv.loadOverview(ctx, false)
+	if err != nil {
+		t.Fatalf("loadOverview failed: %v", err)
+	}
+
+	check := func(name string, ov *OverviewPayload) {
+		t.Helper()
+		if ov.RepoScope != config.RepoScopeThisRepo {
+			t.Fatalf("%s: expected repoScope=this-repo, got %q", name, ov.RepoScope)
+		}
+		if ov.SkippedOtherRepos != 1 {
+			t.Fatalf("%s: expected skippedOtherRepos=1, got %d", name, ov.SkippedOtherRepos)
+		}
+		items := ov.Collections[0].Items
+		if len(items) != 2 {
+			t.Fatalf("%s: expected 2 visible specs (this-app + shared), got %d: %+v", name, len(items), items)
+		}
+		for _, it := range items {
+			if it.SpecPath == "specs/other-app.md" {
+				t.Fatalf("%s: other-app.md should have been skipped under this-repo scope", name)
+			}
+		}
+	}
+	check("fast", fast)
+	check("full", full)
+}
