@@ -1,4 +1,5 @@
 {
+  "$schema": "https://raw.githubusercontent.com/andreac998/Git-SySpec/main/schemas/syspec.v1.schema.json",
   "schemaVersion": 1,
   "baseBranch": "main",
   "repoScope": "this-repo",
