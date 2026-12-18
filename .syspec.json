@@ -1031,6 +1031,32 @@
         "site/index.html",
         "site/styles.css"
       ]
+    },
+    {
+      "specPath": "specs/24-v1-readiness-and-contract.md",
+      "kind": "file",
+      "specSha256": "02c26636ac3c5544cdf4d313ad7a084d8c4257e9928c978e66052940b986cda7",
+      "specCommitSha": "c136831f88f117241403cfc1b0d210f83fbd54c0",
+      "filterFingerprint": "569cbf77087f3db9d834f4b22e4e0e5335bc9f4ae2e8bcee1bf19e6978c573cc",
+      "commitSha": "feb9081d5e72301c2f9cc2877c08a8f06f3da26e",
+      "branch": "main",
+      "markedAt": "2026-12-18T16:10:16Z",
+      "files": [
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "README.md",
+        "SECURITY.md",
+        "assets/social-preview.png",
+        "assets/social-preview.svg",
+        "docs/ci-cd.md",
+        "docs/comparisons.md",
+        "docs/edge-cases.md",
+        "docs/mcp.md",
+        "docs/quickstart.md",
+        "docs/stability.md",
+        "site/index.html"
+      ]
     }
   ]
 }
