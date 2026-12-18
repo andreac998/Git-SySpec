@@ -9,7 +9,7 @@
  * Optionally copies and stamps the root wrapper package (`git-syspec`) when --out-root is given.
  *
  * Usage:
- *   node packaging/npm/scripts/generate-platform-packages.js --version 0.4.1 --dist dist --out dist/npm [--out-root dist/npm/git-syspec]
+ *   node packaging/npm/scripts/generate-platform-packages.js --version 1.0.0 --dist dist --out dist/npm [--out-root dist/npm/git-syspec]
  */
 const fs = require("fs");
 const path = require("path");
@@ -53,7 +53,7 @@ function findBinary(distDir, goOs, goArch, binName) {
   return null;
 }
 
-const version = argValue("--version", "0.4.1");
+const version = argValue("--version", "1.0.0");
 const distDir = path.resolve(argValue("--dist", "dist"));
 const outDir = path.resolve(argValue("--out", path.join(distDir, "npm")));
 const outRoot = argValue("--out-root", "");
@@ -96,9 +96,12 @@ for (const t of TARGETS) {
 
 function rewriteReadmeForRegistry(raw, ver) {
   const ref = `v${ver}`;
+  const rawBase = `https://raw.githubusercontent.com/andreac998/Git-SySpec/${ref}/`;
+  const blobBase = `https://github.com/andreac998/Git-SySpec/blob/${ref}/`;
   return raw
-    .replace(/src="assets\/([^"]+)"/g, `src="https://raw.githubusercontent.com/andreac998/Git-SySpec/${ref}/assets/$1"`)
-    .replace(/\]\((LICENSE|go\.mod|packaging\/README\.md)\)/g, `](https://github.com/andreac998/Git-SySpec/blob/${ref}/$1)`);
+    .replace(/src="assets\/([^"]+)"/g, `src="${rawBase}assets/$1"`)
+    .replace(/href="(?!https?:\/\/|#|mailto:)([^"]+)"/g, `href="${blobBase}$1"`)
+    .replace(/\]\((?!https?:\/\/|#|mailto:)([^)]+)\)/g, `](${blobBase}$1)`);
 }
 
 if (outRoot) {

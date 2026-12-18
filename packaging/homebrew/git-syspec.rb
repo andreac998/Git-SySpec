@@ -3,7 +3,7 @@
 class GitSyspec < Formula
   desc "Git-native, language-agnostic CLI extension for syncing canonical specs with code repos (1:N)"
   homepage "https://github.com/andreac998/Git-SySpec"
-  version "0.3.0"
+  version "1.0.0"
   license "MIT"
 
   on_macos do

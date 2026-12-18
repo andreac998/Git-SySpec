@@ -19,7 +19,7 @@ Configure any of the following repository secrets under **Settings → Secrets a
 All packaging scripts are verified automatically in CI (`packaging-dry-run`), and can also be tested locally:
 
 ```powershell
-$VER = "0.5.0" # set to the target SemVer release (without leading "v")
+$VER = "1.0.0" # set to the target SemVer release (without leading "v")
 
 # 1. Cross-compile all 6 binaries + archives + SHA256SUMS
 powershell -ExecutionPolicy Bypass -File .\packaging\scripts\verify-release.ps1 -Version $VER -OutDir dist

@@ -90,7 +90,7 @@ jobs:
 
       - name: Download release dist
         if: steps.check.outputs.enabled == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: release-dist
           path: dist
@@ -144,7 +144,7 @@ jobs:
 
       - name: Download release dist
         if: steps.check.outputs.enabled == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: release-dist
           path: dist
@@ -190,7 +190,7 @@ jobs:
 
       - name: Download release dist
         if: steps.check.outputs.enabled == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: release-dist
           path: dist
